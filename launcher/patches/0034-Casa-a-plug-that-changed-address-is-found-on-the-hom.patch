@@ -1,0 +1,275 @@
+From 5ef02ff5033f7cda11db9f9915e9912597b57caa Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 22:24:07 +0100
+Subject: [PATCH] Casa: a plug that changed address is found on the home
+ network
+
+When a plug does not answer, Casa listens up to 10 s for its own announcement
+(UDP 6667, every 5-6 s, 55AA or 6699 under Tuya's shared broadcast key), keeps
+the new address and tries there once. A router handing out another address
+after a power cut no longer leaves the switch failing until the PC pushes the
+configuration again.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ addons/casa/README.md                         |  2 +
+ addons/casa/app/src/main/AndroidManifest.xml  |  2 +
+ .../io/github/ignaciopd3/casa/Devices.java    | 14 ++++
+ .../io/github/ignaciopd3/casa/Discovery.java  | 75 ++++++++++++++++++
+ .../github/ignaciopd3/casa/ToggleService.java | 13 +++-
+ .../github/ignaciopd3/casa/DiscoveryTest.java | 76 +++++++++++++++++++
+ 6 files changed, 180 insertions(+), 2 deletions(-)
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Discovery.java
+ create mode 100644 addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DiscoveryTest.java
+
+diff --git a/addons/casa/README.md b/addons/casa/README.md
+index d07516e..8c77d5f 100644
+--- a/addons/casa/README.md
++++ b/addons/casa/README.md
+@@ -13,6 +13,7 @@ Built with tv-opt (`run.py casa` sets up Home Assistant from the PC); see tv-opt
+ |---|---|
+ | `Frames` | Tuya LAN frames for protocols 3.3 (AES-ECB, CRC32) and 3.5 (AES-GCM, session key), ported from tinytuya and checked byte for byte against frames it builds (`FramesTest`, `vectors.json` from tv-opt's `tools/casa_vectors.py`, fake key) |
+ | `TuyaLocal` | One TCP conversation with a plug (port 6668): reads and flips data point 1 |
++| `Discovery` | When a plug does not answer, listens up to 10 s for its own announcement (UDP 6667, every 5-6 s) and keeps its new address, so a router handing out another one after a power cut needs nothing from the PC (`DiscoveryTest`) |
+ | `Devices` | Each plug's id, local key, address and protocol, the TV's Tuya session and Home Assistant's configuration, kept in private preferences only |
+ | `ImportActivity` | Takes the Tuya configuration from the PC (`tools/casa_probe.py push` in tv-opt); `--es simulate …` tests the messages and the doorbell card |
+ | `LuzActivity`, `CalefactorActivity`, `ToggleService` | The switches (Tuya on the home network, or `homeassistant.toggle`); a short message only when it fails |
+@@ -30,6 +31,7 @@ Built with tv-opt (`run.py casa` sets up Home Assistant from the PC); see tv-opt
+ |---|---|
+ | `INTERNET` | The plugs on the home network, Tuya's cloud for the sensors, and your Home Assistant; nothing else |
+ | `SYSTEM_ALERT_WINDOW` | The door, gas and doorbell messages over any channel or app (granted from the PC) |
++| `CHANGE_WIFI_MULTICAST_STATE` | Only while `Discovery` listens, so Wi-Fi lets the plugs' broadcasts through (normal permission) |
+ | `ACCESS_NETWORK_STATE`, `MODIFY_AUDIO_SETTINGS` | libwebrtc watches the network and routes the doorbell's sound (normal permissions) |
+ | `io.github.ignaciopd3.casa.permission.CONTROL` (own, signature) | Only apps signed with the same key, the launcher, may open the switches and the doorbell |
+ | `android.permission.DUMP` on `ImportActivity`, `WRITE_SECURE_SETTINGS` on `ConfigProvider` | Only the ADB shell can hand over a configuration |
+diff --git a/addons/casa/app/src/main/AndroidManifest.xml b/addons/casa/app/src/main/AndroidManifest.xml
+index a25fa96..4349808 100644
+--- a/addons/casa/app/src/main/AndroidManifest.xml
++++ b/addons/casa/app/src/main/AndroidManifest.xml
+@@ -5,6 +5,8 @@
+ 
+     <!-- Talking to the smart plugs over the home network (Tuya LAN protocol, port 6668) and to Home Assistant. -->
+     <uses-permission android:name="android.permission.INTERNET" />
++    <!-- Discovery: while it listens for a plug that changed address, so Wi-Fi lets broadcasts through (normal). -->
++    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+     <!-- libwebrtc, for the doorbell's live video: it watches the network and sets the audio route (normal permissions). -->
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
+index 23fc606..bbec986 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
+@@ -93,6 +93,20 @@ final class Devices {
+         }
+     }
+ 
++    /** Moves a configured device to the address it now announces (Discovery); the device there, or null if refused. */
++    static Device moveTo(Context ctx, String role, String ip) {
++        String s = prefs(ctx).getString(role, null);
++        if (s == null) return null;
++        try {
++            JSONObject moved = new JSONObject(s).put("ip", ip);
++            Device d = parse(new JSONObject().put(role, moved).toString()).get(role);   // checks the address too
++            prefs(ctx).edit().putString(role, moved.toString()).apply();
++            return d;
++        } catch (JSONException e) {
++            return null;
++        }
++    }
++
+     static void saveSession(Context ctx, CloudApi.Session session) throws JSONException {
+         prefs(ctx).edit().putString(SESSION, session.toJson()).apply();
+     }
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Discovery.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Discovery.java
+new file mode 100644
+index 0000000..58f42a7
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Discovery.java
+@@ -0,0 +1,75 @@
++package io.github.ignaciopd3.casa;
++
++import android.content.Context;
++import android.net.wifi.WifiManager;
++import android.os.SystemClock;
++import java.io.IOException;
++import java.net.DatagramPacket;
++import java.net.DatagramSocket;
++import java.net.InetSocketAddress;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.security.NoSuchAlgorithmException;
++import java.util.Arrays;
++import org.json.JSONException;
++import org.json.JSONObject;
++
++/**
++ * Where a plug is now. Tuya devices announce themselves on UDP 6667 every 5 to 6 s ({"ip", "gwId", "version", ...}):
++ * 3.3 in a 55AA frame, 3.5 in a 6699 one, both under a key every Tuya firmware shares (tinytuya's udpkey). When the
++ * router hands a plug another address, after a power cut for instance, Casa finds it there instead of failing until
++ * the PC pushes the configuration again.
++ */
++final class Discovery {
++    static final int PORT = 6667;
++    static final int LISTEN_MS = 10_000;   // two announcements' worth: one lost on Wi-Fi is not enough to miss it
++    static final byte[] UDP_KEY = md5("yGAdlopoPVldABfn");
++
++    private Discovery() {
++    }
++
++    /** The address one announcement gives for this device id, or null when it is another device's or not Tuya's. */
++    static String announcedIp(byte[] packet, String id) {
++        try {
++            boolean v35 = packet.length > 3 && packet[3] == (byte) 0x99;   // 00006699 (3.5) or 000055AA (3.3)
++            Frames.Message m = v35 ? Frames.decode6699(packet, UDP_KEY) : Frames.decode55aa(packet, UDP_KEY);
++            JSONObject j = new JSONObject(new String(m.payload, StandardCharsets.UTF_8));
++            return id.equals(j.optString("gwId")) ? j.optString("ip", null) : null;
++        } catch (IOException | JSONException e) {
++            return null;
++        }
++    }
++
++    /** Listens until the device announces itself or LISTEN_MS pass; its address, or null when it was not heard. */
++    static String find(Context ctx, String id) {
++        WifiManager wifi = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
++        WifiManager.MulticastLock lock = wifi == null ? null : wifi.createMulticastLock("casa-discovery");
++        if (lock != null) lock.acquire();   // on Wi-Fi, Android may drop broadcasts without it
++        try (DatagramSocket socket = new DatagramSocket(null)) {
++            socket.setReuseAddress(true);
++            socket.bind(new InetSocketAddress(PORT));
++            byte[] buf = new byte[1024];
++            long end = SystemClock.elapsedRealtime() + LISTEN_MS;
++            for (long left = LISTEN_MS; left > 0; left = end - SystemClock.elapsedRealtime()) {
++                socket.setSoTimeout((int) left);
++                DatagramPacket p = new DatagramPacket(buf, buf.length);
++                socket.receive(p);
++                String ip = announcedIp(Arrays.copyOf(buf, p.getLength()), id);
++                if (ip != null && ip.equals(p.getAddress().getHostAddress())) return ip;   // said by the plug itself
++            }
++        } catch (IOException e) {   // SocketTimeoutException too: not heard in time
++            return null;
++        } finally {
++            if (lock != null) lock.release();
++        }
++        return null;
++    }
++
++    private static byte[] md5(String s) {
++        try {
++            return MessageDigest.getInstance("MD5").digest(s.getBytes(StandardCharsets.US_ASCII));
++        } catch (NoSuchAlgorithmException e) {
++            throw new IllegalStateException(e);
++        }
++    }
++}
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ToggleService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ToggleService.java
+index 5279351..99197eb 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ToggleService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ToggleService.java
+@@ -38,11 +38,20 @@ public class ToggleService extends Service {
+         if (role != null && casa != null && casa.haHas(role)) return casa.haToggle(role) ? 0 : R.string.ha_failed;
+         Devices.Device d = role == null ? null : Devices.load(this, role);
+         if (d == null) return R.string.not_configured;
++        if (flip(role, d)) return 0;
++        // The router may have given the plug another address (after a power cut, say): find it and try there, once.
++        String ip = Discovery.find(this, d.id);
++        Devices.Device moved = ip == null || ip.equals(d.ip) ? null : Devices.moveTo(this, role, ip);
++        if (moved != null && flip(role, moved)) return 0;
++        return Devices.LUZ.equals(role) ? R.string.light_failed : R.string.heater_failed;
++    }
++
++    private static boolean flip(String role, Devices.Device d) {
+         try (TuyaLocal t = TuyaLocal.connect(d)) {
+             CasaService.reportSwitch(role, t.toggle());
+-            return 0;
++            return true;
+         } catch (IOException | RuntimeException e) {
+-            return Devices.LUZ.equals(role) ? R.string.light_failed : R.string.heater_failed;
++            return false;
+         }
+     }
+ 
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DiscoveryTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DiscoveryTest.java
+new file mode 100644
+index 0000000..9d4d901
+--- /dev/null
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DiscoveryTest.java
+@@ -0,0 +1,76 @@
++package io.github.ignaciopd3.casa;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertNull;
++
++import java.nio.ByteBuffer;
++import java.nio.charset.StandardCharsets;
++import java.util.Arrays;
++import java.util.zip.CRC32;
++import javax.crypto.Cipher;
++import javax.crypto.spec.SecretKeySpec;
++import org.junit.Test;
++
++/** Announcements built the way real plugs send them on UDP 6667 (checked against captured ones, kept out of here). */
++public class DiscoveryTest {
++    private static final String ID = "fakedevice000001";
++    private static final String JSON = "{\"ip\":\"192.168.0.42\",\"gwId\":\"" + ID + "\",\"active\":2,\"encrypt\":true,"
++            + "\"productKey\":\"fakeproduct00001\",\"version\":\"3.5\"}";
++
++    @Test
++    public void finds_the_address_in_a_35_announcement() {
++        assertEquals("192.168.0.42", Discovery.announcedIp(announce35(JSON), ID));
++    }
++
++    @Test
++    public void finds_the_address_in_a_33_announcement() {
++        assertEquals("192.168.0.42", Discovery.announcedIp(announce33(JSON), ID));
++    }
++
++    @Test
++    public void ignores_other_devices_and_noise() {
++        assertNull(Discovery.announcedIp(announce35(JSON), "otherdevice00001"));
++        assertNull(Discovery.announcedIp(announce33(JSON), "otherdevice00001"));
++        assertNull(Discovery.announcedIp(announce33("{\"ip\":\"192.168.0.42\"}"), ID));
++        assertNull(Discovery.announcedIp("not a tuya frame".getBytes(StandardCharsets.US_ASCII), ID));
++        byte[] tampered = announce35(JSON);
++        tampered[40] ^= 1;
++        assertNull(Discovery.announcedIp(tampered, ID));
++        assertNull(Discovery.announcedIp(new byte[0], ID));
++    }
++
++    /** 6699, command 19, a zero return code in front of the JSON, all sealed with the shared UDP key. */
++    private static byte[] announce35(String json) {
++        byte[] raw = concat(new byte[4], json.getBytes(StandardCharsets.UTF_8));
++        byte[] iv = new byte[12];
++        Arrays.fill(iv, (byte) 7);
++        return Frames.encode6699(1, 19, raw, Discovery.UDP_KEY, iv);
++    }
++
++    /** 55AA, command 19, a zero return code, then the JSON in AES-ECB under the shared UDP key, CRC32 at the end. */
++    private static byte[] announce33(String json) {
++        byte[] payload = concat(new byte[4], ecb(json.getBytes(StandardCharsets.UTF_8)));
++        ByteBuffer b = ByteBuffer.allocate(16 + payload.length + 8);
++        b.putInt(0x000055AA).putInt(0).putInt(19).putInt(payload.length + 8).put(payload);
++        CRC32 crc = new CRC32();
++        crc.update(b.array(), 0, 16 + payload.length);
++        b.putInt((int) crc.getValue()).putInt(0x0000AA55);
++        return b.array();
++    }
++
++    private static byte[] ecb(byte[] data) {
++        try {
++            Cipher c = Cipher.getInstance("AES/ECB/PKCS5Padding");
++            c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(Discovery.UDP_KEY, "AES"));
++            return c.doFinal(data);
++        } catch (Exception e) {
++            throw new IllegalStateException(e);
++        }
++    }
++
++    private static byte[] concat(byte[] a, byte[] b) {
++        byte[] out = Arrays.copyOf(a, a.length + b.length);
++        System.arraycopy(b, 0, out, a.length, b.length);
++        return out;
++    }
++}
+-- 
+2.54.0.windows.1
+
