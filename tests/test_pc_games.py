@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import pc_games_setup
 import pc_monitors
 import stream_fps
 import sunshine_apps
@@ -92,3 +94,23 @@ def test_frames_are_counted_by_the_gap_between_them() -> None:
     gaps = stream_fps.gaps_ms(stamps)
     assert [round(g, 1) for g in gaps] == [16.7, 16.7, 33.4, 83.2]
     assert stream_fps.classify(gaps) == (2, 1, 1)
+
+
+def test_the_installer_is_picked_by_name_and_saved_by_project_and_version(tmp_path: Path) -> None:
+    release = {"tag_name": "v12.2", "assets": [{"name": "app-root-release.apk"}, {"name": "app-nonRoot-release.apk"}]}
+    repo, pattern, _hint = pc_games_setup.PROGRAMS["android"]
+    asset = pc_games_setup.pick(release, pattern)
+    assert asset is not None
+    assert asset == {"name": "app-nonRoot-release.apk"}
+    assert pc_games_setup.target(tmp_path, repo, release, asset) == tmp_path / "moonlight-android-v12.2.apk"
+    assert pc_games_setup.pick({"assets": [{"name": "otro.zip"}]}, pattern) is None
+    assert pc_games_setup.pick({}, pattern) is None
+
+
+def test_a_download_is_only_good_with_the_published_fingerprint(tmp_path: Path) -> None:
+    path = tmp_path / "x.apk"
+    path.write_bytes(b"moonlight")
+    good = "sha256:" + hashlib.sha256(b"moonlight").hexdigest()
+    assert pc_games_setup.matches(path, good)
+    assert not pc_games_setup.matches(path, "sha256:" + "0" * 64)
+    assert not pc_games_setup.matches(path, good.removeprefix("sha256:"))

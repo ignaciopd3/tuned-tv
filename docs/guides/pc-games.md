@@ -18,7 +18,8 @@ TV, shows them and sends back to the PC what you do with the controller. No vide
 nothing leaves your home.
 
 Both are free software (GPLv3), installed from their official sites. Tuned TV neither bundles nor modifies them: it
-adds this guide and three small tools in [`tools/`](../../tools) for the game tiles, the PC monitors and measuring.
+adds this guide and four small tools in [`tools/`](../../tools) to download what has to be installed, for the game
+tiles, for the PC monitors and for measuring.
 
 ## What you need
 
@@ -28,6 +29,19 @@ adds this guide and three small tools in [`tools/`](../../tools) for the game ti
   or on a cable; on many TVs the network port is 100 Mbps and Wi-Fi is faster.
 - **A controller.** Paired with the PC if it is nearby, or with the TV.
 
+**Everything that has to be installed, in one go.** There are two programs: Sunshine on the PC and Moonlight on the
+TV. This command downloads the latest official version of both, for each kind of device, to `.tv-opt\pc-games` in
+your home folder:
+
+```powershell
+uv run python tools/pc_games_setup.py all
+```
+
+It brings Sunshine for Windows and Moonlight for Android TV and Fire TV, LG, Samsung and another Windows PC. Each file
+comes from the official project on GitHub and is checked against the fingerprint GitHub publishes; if it does not
+match, it is not kept. On Apple, Xbox and the rest, Moonlight is installed from their store. Steps 1 and 2 say how to
+install each one.
+
 ## 1. The PC: Sunshine
 
 1. Install it. On Windows:
@@ -36,7 +50,8 @@ adds this guide and three small tools in [`tools/`](../../tools) for the game ti
    winget install LizardByte.Sunshine
    ```
 
-   On Linux and macOS, from its [documentation](https://docs.lizardbyte.dev/projects/sunshine).
+   Or open the installer the command above downloaded. On Linux and macOS, from its
+   [documentation](https://docs.lizardbyte.dev/projects/sunshine).
 2. Open `https://localhost:47990` in the PC's browser (it warns about the certificate: it is your own) and create a
    user and a password. They are only for that page.
 
@@ -47,7 +62,7 @@ about 100 MB of memory and does not use the graphics card's encoder.
 
 | Device | Where to get it | Notes |
 |---|---|---|
-| **Android TV / Google TV** (TCL, Sony, Xiaomi, Philips, Chromecast, Shield…) | [Google Play](https://play.google.com/store/apps/details?id=com.limelight): "Moonlight Game Streaming" | With no store, the [official APK](https://github.com/moonlight-stream/moonlight-android/releases) over ADB: `adb install <file>.apk` ([how to connect](android-tv.md)) |
+| **Android TV / Google TV** (TCL, Sony, Xiaomi, Philips, Chromecast, Shield…) | [Google Play](https://play.google.com/store/apps/details?id=com.limelight): "Moonlight Game Streaming" | With no store, over ADB ([how to connect](android-tv.md)): `uv run python tools/pc_games_setup.py --install android` downloads the [official APK](https://github.com/moonlight-stream/moonlight-android/releases) and installs it once the TV is on its home screen |
 | **Fire TV** (Stick, Cube, Fire TV sets) | [Amazon Appstore](https://www.amazon.com/gp/product/B00JK4MFN2) | The same app as on Android |
 | **LG webOS** | [Moonlight TV](https://github.com/mariotaku/moonlight-tv), a community port | Not in LG's store. With [Developer Mode](lg-webos.md#2-turn-on-developer-mode) and [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop). Developer Mode expires and has to be renewed |
 | **Samsung Tizen** | [Moonlight Tizen](https://github.com/brightcraft/moonlight-tizen), a community port | Not in Samsung's store. TVs from 2020 on (Tizen 5.5); for 2019 sets there is [another build](https://github.com/WMP/moonlight-tizen50). Follow its [installation guide](https://github.com/brightcraft/moonlight-tizen/wiki/Installation-Guide); Developer Mode is turned on [like this](samsung-tizen.md#2-turn-on-developer-mode). Its author says active maintenance is ending |
@@ -127,11 +142,22 @@ The previous list is kept as `apps.json.original`. If you would rather do it by 
 
 ## 6. The controller
 
+- **Paired with the TV or device:** the simplest, with nothing else to install. Moonlight passes it to the PC and
+  Sunshine presents it to the game as an Xbox 360 controller or a DualShock 4, depending on what it is.
 - **Paired with the PC** (Bluetooth or cable), if the PC is near where you play: the least delay.
-- **Paired with the TV or device:** Moonlight passes it to the PC as an ordinary controller.
-- **DualSense (PS5) over Bluetooth:** some games do not see it. With
-  [DS4Windows](https://github.com/schmaldeo/DS4Windows) the PC presents it as a controller every game understands.
 - Many games stop listening to the controller when their window loses focus on the PC.
+
+**PlayStation controllers (DualSense, DualShock 4) paired with the PC.** Windows does not present them as an ordinary
+controller and, over Bluetooth, many games do not see them. From simplest to most involved:
+
+1. **Steam games: Steam Input.** It comes with Steam and is free: in Settings → Controller, turn on Steam Input for
+   PlayStation controllers. A game from elsewhere gets it too if you add it to Steam as a "non-Steam game".
+2. **Games that are not on Steam: [DS4Windows](https://github.com/schmaldeo/DS4Windows).** Free. The PC sees an Xbox
+   controller or a DualShock 4 that every game understands. It works, but it is no longer updated: the original
+   version (3.3.3) and its continuation (3.9.9) are archived.
+3. **Adaptive triggers and fine haptics of the DualSense:** [DSX](https://store.steampowered.com/app/1812620/DSX/),
+   paid. Only if you miss them.
+4. **Over a USB cable,** many recent games recognise the DualSense with nothing else.
 
 ## 7. Turn the PC monitors off while playing on the TV
 
@@ -208,6 +234,7 @@ On the TCL C845, 10 minutes of a demanding game at 1440p and 60: 93% of the fram
 - Tiles: copy `apps.json.original` over `apps.json` in Sunshine's folder and restart the service.
 - PC: `winget uninstall LizardByte.Sunshine`. TV: uninstall Moonlight like any app.
 - Monitors: delete the shortcut and the DS4Windows action.
+- Downloaded installers: delete the `.tv-opt\pc-games` folder.
 
 ## Credits
 

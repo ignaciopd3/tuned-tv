@@ -491,6 +491,46 @@ Environment: TV_SERIAL (the TV's ip:port), ADB (path to adb).
         "PC graphics card: {mean:.0f}% on average, {top}% at most · encoder, {encoder}% at most"
     ),
     "avisos de Sunshine en ese rato: {count}": "Sunshine warnings in that time: {count}",
+    # ---- tools/pc_games_setup.py
+    """Uso:  python tools/pc_games_setup.py [--install] sunshine | android | webos | tizen | windows | all
+  sunshine: Sunshine para el PC de los juegos (instalador de Windows).
+  android:  Moonlight para Android TV, Google TV y Fire TV. Con --install y TV_SERIAL (ip:puerto), lo instala por ADB.
+  webos:    Moonlight TV para teles LG.
+  tizen:    Moonlight para teles Samsung de 2020 en adelante.
+  windows:  Moonlight para otro PC con Windows.
+  all:      todos.
+Se pueden pedir varios. Los archivos quedan en .tv-opt/pc-games dentro de tu carpeta personal.
+""": """Usage:  python tools/pc_games_setup.py [--install] sunshine | android | webos | tizen | windows | all
+  sunshine: Sunshine for the gaming PC (Windows installer).
+  android:  Moonlight for Android TV, Google TV and Fire TV. With --install and TV_SERIAL (ip:port), installs over ADB.
+  webos:    Moonlight TV for LG TVs.
+  tizen:    Moonlight for Samsung TVs from 2020 on.
+  windows:  Moonlight for another Windows PC.
+  all:      all of them.
+You can ask for several. The files are kept in .tv-opt/pc-games in your home folder.
+""",
+    "Ábrelo en el PC de los juegos para instalarlo (pide permiso de administrador)": (
+        "Open it on the gaming PC to install it (it asks for administrator rights)"
+    ),
+    "Para instalarlo en la tele: repite con --install y TV_SERIAL (ip:puerto)": (
+        "To install it on the TV: run again with --install and TV_SERIAL (ip:port)"
+    ),
+    "Se instala con el modo desarrollador de LG: docs/guides/pc-games.es.md": (
+        "It is installed with LG's Developer Mode: docs/guides/pc-games.md"
+    ),
+    "Se instala con el modo desarrollador de Samsung: docs/guides/pc-games.es.md": (
+        "It is installed with Samsung's Developer Mode: docs/guides/pc-games.md"
+    ),
+    "Ábrelo en el otro PC para instalarlo": "Open it on the other PC to install it",
+    "GitHub no respondió para {repo}: {detail}": "GitHub did not answer for {repo}: {detail}",
+    "{repo} no publica ahora un archivo con huella que encaje con {pattern}": (
+        "{repo} does not currently publish a file with a fingerprint matching {pattern}"
+    ),
+    "{kind}: ya estaba, {path}": "{kind}: already there, {path}",
+    "La huella de {name} no es la que publica GitHub: no se guarda": (
+        "The fingerprint of {name} is not the one GitHub publishes: it is not kept"
+    ),
+    "{kind}: bajado y comprobado, {path}": "{kind}: downloaded and checked, {path}",
 }
 
 # Los textos propios de argparse, en español (en inglés salen tal cual).

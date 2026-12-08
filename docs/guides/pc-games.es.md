@@ -17,8 +17,8 @@ comprime con la gráfica y los manda por la red de casa. [Moonlight](https://moo
 enseña y devuelve al PC lo que haces con el mando. Sin cable de vídeo, sin cuentas y sin nube: nada sale de tu casa.
 
 Los dos son software libre (GPLv3) y se instalan de sus sitios oficiales. Tuned TV no los incluye ni los modifica:
-pone esta guía y tres herramientas pequeñas en [`tools/`](../../tools) para las fichas de los juegos, los monitores
-del PC y medir.
+pone esta guía y cuatro herramientas pequeñas en [`tools/`](../../tools) para bajar lo que hay que instalar, las
+fichas de los juegos, los monitores del PC y medir.
 
 ## Qué necesitas
 
@@ -28,6 +28,17 @@ del PC y medir.
   por cable; en muchas teles el puerto de red es de 100 Mbps y el Wi-Fi rinde más.
 - **Un mando.** Unido al PC si está cerca, o a la tele.
 
+**Todo lo que hay que instalar, de una vez.** Son dos programas: Sunshine en el PC y Moonlight en la tele. Esta orden
+baja la última versión oficial de los dos, para cada tipo de aparato, a `.tv-opt\pc-games` en tu carpeta personal:
+
+```powershell
+uv run python tools/pc_games_setup.py all
+```
+
+Trae Sunshine para Windows y Moonlight para Android TV y Fire TV, LG, Samsung y otro PC con Windows. Cada archivo
+sale del proyecto oficial en GitHub y se comprueba con la huella que GitHub publica; si no coincide, no se guarda. En
+Apple, Xbox y los demás, Moonlight se instala desde su tienda. Los pasos 1 y 2 dicen cómo instalar cada uno.
+
 ## 1. El PC: Sunshine
 
 1. Instálalo. En Windows:
@@ -36,7 +47,8 @@ del PC y medir.
    winget install LizardByte.Sunshine
    ```
 
-   En Linux y macOS, de su [documentación](https://docs.lizardbyte.dev/projects/sunshine).
+   O abre el instalador que bajó la orden de arriba. En Linux y macOS, de su
+   [documentación](https://docs.lizardbyte.dev/projects/sunshine).
 2. Abre `https://localhost:47990` en el navegador del PC (avisa del certificado: es el tuyo propio) y crea un usuario
    y una contraseña. Solo valen para esa página.
 
@@ -47,7 +59,7 @@ En Windows queda como servicio: arranca solo con el PC y no hay que abrir nada a
 
 | Aparato | De dónde sale | Notas |
 |---|---|---|
-| **Android TV / Google TV** (TCL, Sony, Xiaomi, Philips, Chromecast, Shield…) | [Google Play](https://play.google.com/store/apps/details?id=com.limelight): «Moonlight Game Streaming» | Sin tienda, el [APK oficial](https://github.com/moonlight-stream/moonlight-android/releases) por ADB: `adb install <archivo>.apk` ([cómo conectar](android-tv.es.md)) |
+| **Android TV / Google TV** (TCL, Sony, Xiaomi, Philips, Chromecast, Shield…) | [Google Play](https://play.google.com/store/apps/details?id=com.limelight): «Moonlight Game Streaming» | Sin tienda, por ADB ([cómo conectar](android-tv.es.md)): `uv run python tools/pc_games_setup.py --install android` baja el [APK oficial](https://github.com/moonlight-stream/moonlight-android/releases) y lo instala cuando la tele está en el inicio |
 | **Fire TV** (Stick, Cube, teles Fire TV) | [Amazon Appstore](https://www.amazon.com/gp/product/B00JK4MFN2) | La misma app que en Android |
 | **LG webOS** | [Moonlight TV](https://github.com/mariotaku/moonlight-tv), de la comunidad | No está en la tienda de LG. Con el [modo desarrollador](lg-webos.es.md#2-activa-el-modo-desarrollador) y [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop). El modo desarrollador caduca y hay que renovarlo |
 | **Samsung Tizen** | [Moonlight Tizen](https://github.com/brightcraft/moonlight-tizen), de la comunidad | No está en la tienda de Samsung. Teles de 2020 en adelante (Tizen 5.5); para las de 2019 hay [otra versión](https://github.com/WMP/moonlight-tizen50). Sigue su [guía de instalación](https://github.com/brightcraft/moonlight-tizen/wiki/Installation-Guide); el modo desarrollador se activa [así](samsung-tizen.es.md#2-activa-el-modo-desarrollador). Su autor avisa de que deja de mantenerlo activamente |
@@ -128,11 +140,22 @@ La lista de antes queda en `apps.json.original`. Si prefieres hacerlo a mano, se
 
 ## 6. El mando
 
+- **Unido a la tele o al aparato:** lo más simple, sin instalar nada más. Moonlight se lo pasa al PC y Sunshine se lo
+  presenta al juego como un mando de Xbox 360 o un DualShock 4, según el que sea.
 - **Unido al PC** (Bluetooth o cable), si el PC está cerca de donde juegas: es lo que menos retraso tiene.
-- **Unido a la tele o al aparato:** Moonlight se lo pasa al PC como un mando normal.
-- **DualSense (PS5) por Bluetooth:** algunos juegos no lo ven. Con [DS4Windows](https://github.com/schmaldeo/DS4Windows)
-  el PC lo presenta como un mando que todos entienden.
 - Muchos juegos dejan de atender al mando si su ventana pierde el foco en el PC.
+
+**Mandos de PlayStation (DualSense, DualShock 4) unidos al PC.** Windows no los presenta como un mando corriente y,
+por Bluetooth, muchos juegos no los ven. Por orden de sencillez:
+
+1. **Juegos de Steam: Steam Input.** Viene con Steam y es gratis: en Parámetros → Mando, activa Steam Input para
+   mandos de PlayStation. Un juego de fuera también lo aprovecha si lo añades a Steam como «juego que no es de Steam».
+2. **Juegos que no son de Steam: [DS4Windows](https://github.com/schmaldeo/DS4Windows).** Gratis. El PC ve un mando
+   de Xbox o un DualShock 4 que todos los juegos entienden. Funciona, pero ya no se actualiza: la versión original
+   (3.3.3) y su continuación (3.9.9) están archivadas.
+3. **Gatillos adaptativos y vibración fina del DualSense:** [DSX](https://store.steampowered.com/app/1812620/DSX/),
+   de pago. Solo si los echas de menos.
+4. **Por cable USB,** muchos juegos recientes reconocen el DualSense sin nada más.
 
 ## 7. Apagar los monitores del PC mientras se juega en la tele
 
@@ -209,6 +232,7 @@ vez y 0,1 % con un hueco mayor.
 - Fichas: copia `apps.json.original` sobre `apps.json` en la carpeta de Sunshine y reinicia el servicio.
 - PC: `winget uninstall LizardByte.Sunshine`. Tele: desinstala Moonlight como cualquier app.
 - Monitores: borra el acceso directo y la acción de DS4Windows.
+- Instaladores bajados: borra la carpeta `.tv-opt\pc-games`.
 
 ## Créditos
 
