@@ -56,6 +56,8 @@ Tuned TV switches it off with the TV's own developer tools, one reviewed step at
   UHD if your TV supports it, HD if not. You decide. [How](docs/guides/channels.md).
 - **Your home on the TV** (optional): door and gas alerts over whatever you watch, and light and heater on a button,
   with Smart Life / Tuya. [See below](#your-home-on-the-tv).
+- **Your PC games on the TV** (guide): no video cable, with Sunshine on the PC and Moonlight on any TV or device that
+  has it. With one tile per game and the PC monitors off while you play. [How](docs/guides/pc-games.md).
 - **Per-model profiles.** Each TV model gets a folder with its lists, settings and notes, so the next person with that
   model starts from a tested setup. [Add yours](CONTRIBUTING.md).
 

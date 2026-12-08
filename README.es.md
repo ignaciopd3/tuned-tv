@@ -55,6 +55,9 @@ Tuned TV lo apaga con las herramientas de desarrollo de la propia tele, paso a p
   número: la UHD si tu tele la admite, la HD si no. Tú decides. [Cómo](docs/guides/channels.es.md).
 - **Tu casa en la tele** (opcional): avisos de puerta y gas encima de lo que veas, y luz y calefactor a un botón, con
   Smart Life / Tuya. [Ver abajo](#tu-casa-en-la-tele).
+- **Los juegos del PC en la tele** (guía): sin cable de vídeo, con Sunshine en el PC y Moonlight en cualquier tele o
+  aparato que lo tenga. Con una ficha por juego y los monitores del PC apagados mientras juegas.
+  [Cómo](docs/guides/pc-games.es.md).
 - **Perfiles por modelo.** Cada modelo de tele tiene su carpeta con sus listas, ajustes y notas, para que el siguiente
   con ese modelo empiece desde algo probado. [Añade el tuyo](CONTRIBUTING.es.md).
 

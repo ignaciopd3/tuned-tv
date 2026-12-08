@@ -437,6 +437,60 @@ Environment: ADB (path to adb), TV_SERIAL (ip:port).
     "Casa no aceptó la configuración (¿Casa instalada y al día?): {detail}": (
         "Casa did not take the configuration (is Casa installed and up to date?): {detail}"
     ),
+    # ---- juegos del PC en la tele (tools/pc_monitors.py, tools/sunshine_apps.py, tools/stream_fps.py)
+    """Uso:  python tools/pc_monitors.py status | off | on | toggle | pad  [pantalla]
+  status: lo que dice cada monitor (modo de energía y los modos que anuncia). Tarda unos segundos por monitor.
+  off, on: apaga o enciende.
+  toggle: apaga si hay alguno encendido; si no, enciende. Para un atajo de teclado.
+  pad: como toggle, pero solo apaga si hay un aparato conectado a Sunshine. Para un botón del mando.
+  pantalla: solo ese monitor, con el nombre que da status (el que acaba en DISPLAY1, DISPLAY2…).
+""": """Usage:  python tools/pc_monitors.py status | off | on | toggle | pad  [display]
+  status: what each monitor reports (power mode and the modes it announces). Takes a few seconds per monitor.
+  off, on: turns them off or on.
+  toggle: turns them off if any is on; otherwise turns them on. For a keyboard shortcut.
+  pad: like toggle, but it only turns them off while a device is connected to Sunshine. For a controller button.
+  display: only that monitor, by the name status gives (the one ending in DISPLAY1, DISPLAY2…).
+""",
+    "Solo funciona en Windows": "Windows only",
+    "no anuncia D6": "does not announce D6",
+    "energía": "power",
+    "orden aceptada": "command accepted",
+    "el monitor no la acepta": "the monitor does not accept it",
+    """Uso:  python tools/sunshine_apps.py [--extra juegos.json] [carpeta]
+  carpeta: donde se dejan apps.json y covers/ (por defecto, .tv-opt/sunshine en tu carpeta personal).
+  --extra juegos.json: juegos que no son de Steam ni de Epic. Una lista de objetos con «name», «exe» (la ruta
+  entera al ejecutable) y, si quieres carátula, «steam» (el número del juego en la tienda de Steam).
+""": """Usage:  python tools/sunshine_apps.py [--extra games.json] [folder]
+  folder: where apps.json and covers/ are written (by default, .tv-opt/sunshine in your home folder).
+  --extra games.json: games that are neither on Steam nor on Epic. A list of objects with "name", "exe" (the
+  full path to the executable) and, for cover art, "steam" (the game's number in the Steam store).
+""",
+    "{name}: no encuentro {exe}; se queda sin ficha": "{name}: {exe} not found; it gets no tile",
+    "{name}: sin carátula": "{name}: no cover art",
+    "{count} fichas en {path}": "{count} tiles in {path}",
+    """Uso:  python tools/stream_fps.py <segundos>
+Entorno: TV_SERIAL (ip:puerto de la tele), ADB (ruta a adb).
+""": """Usage:  python tools/stream_fps.py <seconds>
+Environment: TV_SERIAL (the TV's ip:port), ADB (path to adb).
+""",
+    "Moonlight no está transmitiendo en {serial}: abre un juego en la tele y repite": (
+        "Moonlight is not streaming on {serial}: open a game on the TV and try again"
+    ),
+    "hora      fps   a tiempo  dobles  peores  max(ms)  GPU%  codif%": (
+        "time      fps    on time  double   worse  max(ms)  GPU%    enc%"
+    ),
+    "sin fotogramas nuevos (imagen parada o transmisión cerrada)": "no new frames (still picture or stream closed)",
+    "No se presentó ningún fotograma": "No frame was presented",
+    "{frames} fotogramas en {seconds:.0f} s: media de {fps:.1f} por segundo": (
+        "{frames} frames in {seconds:.0f} s: {fps:.1f} per second on average"
+    ),
+    "a tiempo {ok:.1f} % · repetidos una vez {double:.2f} % · huecos mayores {worse:.2f} % · peor hueco {gap:.0f} ms": (
+        "on time {ok:.1f}% · repeated once {double:.2f}% · longer gaps {worse:.2f}% · worst gap {gap:.0f} ms"
+    ),
+    "gráfica del PC: media {mean:.0f} %, máximo {top} % · codificador, máximo {encoder} %": (
+        "PC graphics card: {mean:.0f}% on average, {top}% at most · encoder, {encoder}% at most"
+    ),
+    "avisos de Sunshine en ese rato: {count}": "Sunshine warnings in that time: {count}",
 }
 
 # Los textos propios de argparse, en español (en inglés salen tal cual).
