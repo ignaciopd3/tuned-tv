@@ -135,6 +135,12 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "No se pudo dar al launcher los permisos de ajustes e historial de uso ni activar GuardRevival": (
         "Could not give the launcher settings and usage access, nor enable GuardRevival"
     ),
+    "Si el DNS privado deja de responder, la tele usa el de la red hasta que vuelva": (
+        "If the private DNS stops answering, the TV uses the network's own until it is back"
+    ),
+    "Sin permiso para el DNS de reserva: si el DNS privado cae, la tele se queda sin internet": (
+        "No permission for the fallback DNS: if the private DNS goes down, the TV is left without internet"
+    ),
     " (¿firmado con otra clave?)": " (signed with another key?)",
     "Falló la instalación de {pkg}{hint}: {said}": "Installing {pkg} failed{hint}: {said}",
     "Instalado {pkg} con arranque automático permitido": "Installed {pkg} with auto start allowed",

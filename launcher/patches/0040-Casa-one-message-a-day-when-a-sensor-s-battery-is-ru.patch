@@ -1,0 +1,321 @@
+From 74d81b179f3cd3a18416efc190325d56f001c547 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 15:23:10 +0100
+Subject: [PATCH] Casa: one message a day when a sensor's battery is running
+ out
+
+An empty sensor keeps its last reading for ever and nobody notices. 15 % or less, or "low" from the sensors that give no percentage; at most once a day and only with the TV on.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ addons/casa/README.md                         |  1 +
+ .../github/ignaciopd3/casa/BatteryAlerts.java | 49 +++++++++++++++++++
+ .../github/ignaciopd3/casa/CasaService.java   | 29 +++++++++++
+ .../ignaciopd3/casa/ImportActivity.java       |  2 +-
+ .../java/io/github/ignaciopd3/casa/Roles.java |  4 +-
+ .../java/io/github/ignaciopd3/casa/State.java |  1 +
+ .../app/src/main/res/values-es/strings.xml    |  4 ++
+ .../casa/app/src/main/res/values/strings.xml  |  4 ++
+ .../io/github/ignaciopd3/casa/LogicTest.java  | 37 ++++++++++++++
+ 9 files changed, 129 insertions(+), 2 deletions(-)
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
+
+diff --git a/addons/casa/README.md b/addons/casa/README.md
+index 8c77d5f..867c8c7 100644
+--- a/addons/casa/README.md
++++ b/addons/casa/README.md
+@@ -20,6 +20,7 @@ Built with tv-opt (`run.py casa` sets up Home Assistant from the PC); see tv-opt
+ | `WebSocket` | A small RFC 6455 client: text both ways, fragments, pings, masking (`WebSocketTest`) |
+ | `Ha`, `HaConfig` | Home Assistant's messages (sign-in, `subscribe_entities`, `call_service`, WebRTC) and the checked `ha.json` |
+ | `HaWatch` | The live line to Home Assistant: only the configured entities, pushed by the server, ping on silence, retry from 2 s to 1 min |
++| `BatteryAlerts` | The sensors' low batteries (15 % or less, or "low"), in one message at most once a day |
+ | `ConfigProvider` | Takes `ha.json` from the PC with `content write` (a file, never a command line) and answers `/status` |
+ | `DoorbellRules` | Opening only within a few minutes of a real ring, OK held 1.5 s, the card closing 90 s after the last ring or press, motion |
+ | `TimbreClient`, `TimbreService`, `TimbreCard`, `TimbreVideo`, `HaWebRtc` | The doorbell card in its own process (`:timbre`, which ends with the card): window, live video through libwebrtc over Home Assistant's WebRTC, the opening calls, pausing what was playing |
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
+new file mode 100644
+index 0000000..230df29
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
+@@ -0,0 +1,49 @@
++package io.github.ignaciopd3.casa;
++
++import java.time.Instant;
++import java.time.ZoneId;
++import java.util.LinkedHashMap;
++import java.util.Locale;
++import java.util.Map;
++
++/**
++ * The sensors whose battery is running out, in one message at most once a day: an empty one keeps its last reading
++ * for ever and nobody notices. Low is 15 % or less, or "low" from the sensors that only tell high, middle and low.
++ */
++final class BatteryAlerts {
++    private static final int LOW_PERCENT = 15, NO_PERCENT = -1;
++    private static final long BETWEEN_MS = 12 * 3600_000L;   // not at 23:50 and again after midnight
++
++    private final Map<String, Integer> low = new LinkedHashMap<>();   // role to percent, or NO_PERCENT
++
++    /** battery_percentage (a number) or battery_state ("low", "middle", "high"). */
++    void onReading(String role, Object value) {
++        if (value instanceof Number) {
++            int percent = ((Number) value).intValue();
++            if (percent <= LOW_PERCENT) low.put(role, percent);
++            else low.remove(role);
++        } else if ("low".equals(value)) {
++            low.put(role, NO_PERCENT);
++        } else {
++            low.remove(role);
++        }
++    }
++
++    /** Whether to say it now; saidMs is when it was last said (0: never). A clock behind that is not set yet. */
++    boolean due(long saidMs, long nowMs, ZoneId zone) {
++        return !low.isEmpty() && nowMs - saidMs >= BETWEEN_MS
++                && !Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
++                .equals(Instant.ofEpochMilli(saidMs).atZone(zone).toLocalDate());
++    }
++
++    /** "Door sensor: 12% · Temperature sensor". */
++    String sub(DoorAlerts.Words w, Locale locale) {
++        StringBuilder out = new StringBuilder();
++        for (Map.Entry<String, Integer> e : low.entrySet()) {
++            if (out.length() > 0) out.append(" · ");
++            out.append(w.get(Roles.PUERTA.equals(e.getKey()) ? R.string.battery_door : R.string.battery_climate));
++            if (e.getValue() != NO_PERCENT) out.append(": ").append(State.humidity(e.getValue(), locale));
++        }
++        return out.toString();
++    }
++}
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+index 1a9cc49..28be29a 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+@@ -5,18 +5,22 @@ import android.content.BroadcastReceiver;
+ import android.content.Context;
+ import android.content.Intent;
+ import android.content.IntentFilter;
++import android.content.SharedPreferences;
+ import android.media.AudioManager;
+ import android.net.Uri;
+ import android.os.Bundle;
+ import android.os.Handler;
+ import android.os.IBinder;
+ import android.os.Looper;
++import android.os.PowerManager;
+ import android.os.SystemClock;
+ import android.widget.Toast;
+ import java.security.SecureRandom;
++import java.time.ZoneId;
+ import java.util.Arrays;
+ import java.util.HashMap;
+ import java.util.LinkedHashMap;
++import java.util.Locale;
+ import java.util.Map;
+ import org.json.JSONException;
+ import org.json.JSONObject;
+@@ -38,6 +42,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+ 
+     private final Handler main = new Handler(Looper.getMainLooper());
+     private final DoorAlerts door = new DoorAlerts();
++    private final BatteryAlerts battery = new BatteryAlerts();
+     private Overlay overlay;
+     private MqttWatch mqtt;
+     private GasWatch gasWatch;
+@@ -64,6 +69,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         @Override
+         public void run() {
+             checkHealth();
++            checkBatteries();
+             main.postDelayed(this, HEALTH_EVERY_MS);
+         }
+     };
+@@ -390,6 +396,9 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+                 if (!"alarm".equals(gas) && "alarm".equals(lastGas)) overlay.gasCleared();
+                 lastGas = gas;
+                 break;
++            case BATTERY:
++                battery.onReading(role, value);
++                break;
+             default:
+                 break;
+         }
+@@ -428,6 +437,21 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         }
+     }
+ 
++    /** The low batteries, once a day and only with somebody in front of the TV. */
++    private void checkBatteries() {
++        SharedPreferences said = getSharedPreferences("alerts", MODE_PRIVATE);
++        long now = System.currentTimeMillis();
++        if (!battery.due(said.getLong("battery", 0), now, ZoneId.systemDefault())
++                || !getSystemService(PowerManager.class).isInteractive()) return;
++        said.edit().putLong("battery", now).apply();
++        show(battery);
++    }
++
++    private void show(BatteryAlerts b) {
++        overlay.showSmall(Overlay.AMBER, R.drawable.ic_info, getString(R.string.battery_low),
++                b.sub(this::getString, Locale.getDefault()), 8000);
++    }
++
+     /** ADB-only tests of the messages (ImportActivity --es simulate ...). */
+     private void simulate(String what) {
+         long now = SystemClock.elapsedRealtime();
+@@ -441,6 +465,11 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+             show(new DoorAlerts.Alert(DoorAlerts.Kind.STILL_OPEN, 5));
+         } else if ("cerrada".equals(what)) {
+             show(new DoorAlerts.Alert(DoorAlerts.Kind.CLOSED, 7));
++        } else if ("pila".equals(what)) {
++            BatteryAlerts sample = new BatteryAlerts();
++            sample.onReading(Roles.PUERTA, 12);
++            sample.onReading(Roles.CLIMA, "low");
++            show(sample);
+         } else if ("timbre".equals(what) || "movimiento".equals(what)) {
+             if (ha == null || ha.doorbells.isEmpty()) Toast.makeText(this, R.string.no_doorbell, Toast.LENGTH_LONG).show();
+             else if ("timbre".equals(what)) onRing(0);
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
+index c42c1b4..0eed29e 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
+@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
+ 
+ /**
+  * Takes Casa's configuration from the PC (tools/casa_probe.py): {@code --es b64 <devices JSON>} and
+- * {@code --es session_b64 <cloud session JSON>}, both base64. {@code --es simulate gas|gas-normal|puerta|sigue|cerrada|timbre|movimiento}
++ * {@code --es session_b64 <cloud session JSON>}, both base64. {@code --es simulate gas|gas-normal|puerta|sigue|cerrada|pila|timbre|movimiento}
+  * shows a message (or the first doorbell's card) without the real event, to test the screen. Home Assistant's
+  * configuration comes through ConfigProvider instead, as a file. Guarded by DUMP in the manifest, so only the ADB shell
+  * and the system can open it.
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
+index 72d8d54..a3685c3 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
+@@ -7,7 +7,7 @@ package io.github.ignaciopd3.casa;
+ final class Roles {
+     static final String CLIMA = "clima", PUERTA = "puerta", GAS = "gas";
+ 
+-    enum Field { ON, TEMPERATURE, HUMIDITY, DOOR_OPEN, GAS }
++    enum Field { ON, TEMPERATURE, HUMIDITY, DOOR_OPEN, GAS, BATTERY }
+ 
+     private Roles() {
+     }
+@@ -18,9 +18,11 @@ final class Roles {
+             case Devices.CALEFACTOR:
+                 return "1".equals(dp) || "switch_1".equals(dp) ? Field.ON : null;
+             case CLIMA:
++                if ("battery_state".equals(dp) || "battery_percentage".equals(dp)) return Field.BATTERY;
+                 if ("1".equals(dp) || "va_temperature".equals(dp)) return Field.TEMPERATURE;
+                 return "2".equals(dp) || "va_humidity".equals(dp) || "humidity_value".equals(dp) ? Field.HUMIDITY : null;
+             case PUERTA:
++                if ("battery_state".equals(dp) || "battery_percentage".equals(dp)) return Field.BATTERY;
+                 return "1".equals(dp) || "doorcontact_state".equals(dp) ? Field.DOOR_OPEN : null;
+             case GAS:
+                 return "2".equals(dp) || "gas_sensor_status".equals(dp) ? Field.GAS : null;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
+index 796660e..6b48522 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
+@@ -29,6 +29,7 @@ final class State {
+         return humidity(percent, Locale.getDefault());
+     }
+ 
++    /** Any whole percentage: the humidity, a sensor's battery. */
+     static String humidity(Integer percent, Locale locale) {
+         return percent == null ? "—" : NumberFormat.getPercentInstance(locale).format(percent / 100.0);
+     }
+diff --git a/addons/casa/app/src/main/res/values-es/strings.xml b/addons/casa/app/src/main/res/values-es/strings.xml
+index 02067ea..516242b 100644
+--- a/addons/casa/app/src/main/res/values-es/strings.xml
++++ b/addons/casa/app/src/main/res/values-es/strings.xml
+@@ -27,6 +27,10 @@
+     <string name="duration_hours">%1$d h</string>
+     <string name="duration_hours_minutes">%1$d h %2$d min</string>
+ 
++    <string name="battery_low">Pila baja</string>
++    <string name="battery_door">Sensor de la puerta</string>
++    <string name="battery_climate">Sensor de temperatura</string>
++
+     <string name="gas_alarm">Alarma de gas</string>
+     <string name="gas_alarm_sub">El sensor de gas se ha activado · pulsa OK para cerrar</string>
+     <string name="gas_alarm_toast">Alarma de gas: el sensor de gas se ha activado</string>
+diff --git a/addons/casa/app/src/main/res/values/strings.xml b/addons/casa/app/src/main/res/values/strings.xml
+index 2aed656..da0b623 100644
+--- a/addons/casa/app/src/main/res/values/strings.xml
++++ b/addons/casa/app/src/main/res/values/strings.xml
+@@ -29,6 +29,10 @@
+     <string name="duration_hours">%1$d h</string>
+     <string name="duration_hours_minutes">%1$d h %2$d min</string>
+ 
++    <string name="battery_low">Low battery</string>
++    <string name="battery_door">Door sensor</string>
++    <string name="battery_climate">Temperature sensor</string>
++
+     <string name="gas_alarm">Gas alarm</string>
+     <string name="gas_alarm_sub">The gas sensor has gone off · press OK to close</string>
+     <string name="gas_alarm_toast">Gas alarm: the gas sensor has gone off</string>
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
+index 27e4ff6..65176c7 100644
+--- a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
+@@ -1,6 +1,7 @@
+ package io.github.ignaciopd3.casa;
+ 
+ import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
+ import static org.junit.Assert.assertNull;
+ import static org.junit.Assert.assertTrue;
+ 
+@@ -113,6 +114,40 @@ public class LogicTest {
+         assertEquals(1000 + 5 * MIN, d.nextTickAt());
+     }
+ 
++    private static long at(int day, int hour, int minute) {
++        return java.time.ZonedDateTime.of(2026, 12, day, hour, minute, 0, 0, PARIS).toInstant().toEpochMilli();
++    }
++
++    private static final java.time.ZoneId PARIS = java.time.ZoneId.of("Europe/Paris");
++
++    @Test
++    public void aBatteryIsLowFromFifteenPercentOrWhenItsSensorSaysSo() {
++        BatteryAlerts b = new BatteryAlerts();
++        b.onReading(Roles.PUERTA, 16);
++        b.onReading(Roles.CLIMA, "middle");
++        assertFalse(b.due(0, at(11, 21, 0), PARIS));
++        b.onReading(Roles.PUERTA, 15);
++        assertTrue(b.due(0, at(11, 21, 0), PARIS));
++        assertEquals("Sensor de la puerta: 15 %", b.sub(ES, new Locale("es", "ES")));
++        b.onReading(Roles.CLIMA, "low");
++        assertEquals("Door sensor: 15% · Temperature sensor", b.sub(EN, Locale.US));
++        b.onReading(Roles.PUERTA, 100);   // a new battery
++        b.onReading(Roles.CLIMA, "high");
++        assertFalse(b.due(0, at(11, 21, 0), PARIS));
++    }
++
++    @Test
++    public void aLowBatteryIsSaidAtMostOnceADay() {
++        BatteryAlerts b = new BatteryAlerts();
++        b.onReading(Roles.PUERTA, 10);
++        long said = at(11, 21, 0);
++        assertFalse(b.due(said, at(11, 23, 59), PARIS));
++        assertFalse(b.due(said, at(12, 8, 59), PARIS));    // another day, but the same evening's viewing
++        assertTrue(b.due(said, at(12, 9, 0), PARIS));
++        assertFalse(b.due(at(11, 8, 0), at(11, 23, 0), PARIS));
++        assertFalse(b.due(said, at(1, 12, 0), PARIS));     // the TV's clock not set yet after a power cut
++    }
++
+     @Test
+     public void mqttReportsByDataPointOrByCode() throws Exception {
+         List<Reports.Change> c = Reports.parse("{\"protocol\":4,\"data\":{\"devId\":\"d1\",\"status\":[{\"dpId\":1,\"t\":1,\"value\":true},{\"code\":\"va_humidity\",\"value\":66}]}}");
+@@ -135,6 +170,8 @@ public class LogicTest {
+         assertEquals(Roles.Field.DOOR_OPEN, Roles.field(Roles.PUERTA, "doorcontact_state"));
+         assertEquals(Roles.Field.GAS, Roles.field(Roles.GAS, "2"));
+         assertNull(Roles.field(Roles.GAS, "5"));
++        assertEquals(Roles.Field.BATTERY, Roles.field(Roles.PUERTA, "battery_percentage"));
++        assertEquals(Roles.Field.BATTERY, Roles.field(Roles.CLIMA, "battery_state"));
+     }
+ 
+     @Test
+-- 
+2.54.0.windows.1
+

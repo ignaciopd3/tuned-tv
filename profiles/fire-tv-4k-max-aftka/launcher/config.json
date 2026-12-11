@@ -19,6 +19,7 @@
   ],
   "show_inputs_pill": false,
   "restore_key_services": true,
+  "casa_service": "io.github.ignaciopd3.casa",
   "library_apps": [
     "com.amazon.venezia"
   ],

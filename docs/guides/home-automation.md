@@ -12,6 +12,8 @@ the launcher (`run.py launcher`) on Android TV, Google TV and Fire TV.
 | 🔥 **Gas** | Darkens the screen, shows a large red alarm and beeps every 3 seconds until you press OK. | Home network, instantly |
 | 💡 **Light** · ♨️ **Heater** | Buttons on the home screen, next to the top bar, and on a remote button if you want. | Home network, no internet |
 | 🌡️ **Temperature and humidity** | Your home's, on the home screen and the idle clock, beside the weather outside. | Tuya cloud |
+| 🔋 **Low battery** | A small message when the door or climate sensor is at 15% or less. Once a day at most. | Tuya cloud |
+| 🔑 **Signed out** | If Smart Life signs the TV out, the home screen shows **Connect** in place of the temperature: open it and scan the code with the phone. No computer. | Tuya cloud |
 
 Alerts show over any channel, app or HDMI input, while the TV is on.
 
@@ -72,7 +74,7 @@ Also:
    `uv run run.py launcher --profile <profile>`.
 5. **Try the alerts** without opening the real door:
    ```bash
-   adb shell am start -n io.github.ignaciopd3.casa/.ImportActivity --es simulate puerta   # or sigue, cerrada
+   adb shell am start -n io.github.ignaciopd3.casa/.ImportActivity --es simulate puerta   # or sigue, cerrada, pila (low battery), caducada (signed out)
    ```
    `simulate gas` sounds the alarm at full volume (`gas-normal` clears it). Warn the household before you try it.
 

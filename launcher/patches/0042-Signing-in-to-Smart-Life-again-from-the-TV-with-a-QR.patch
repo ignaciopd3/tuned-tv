@@ -1,0 +1,1229 @@
+From 5d10efffa88d0e82693e9e52e51d38677dad6486 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 16:10:33 +0100
+Subject: [PATCH] Signing in to Smart Life again from the TV, with a QR code
+
+When Tuya stops accepting the TV's session, the door, the temperature and the humidity stopped arriving and only a PC
+could fix it. Casa now notices (Tuya's own time in each answer tells it from a clock not set yet after a power cut),
+says so once a day at most, and the launcher's row shows "Connect" where the readings were: it opens the code to scan
+with the phone, renews it as needed, and goes on by itself once Tuya hands over the new session. Errors no longer
+carry the request's path, which in a renewal includes the token.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ addons/casa/README.md                         |   3 +-
+ addons/casa/app/build.gradle                  |   2 +
+ addons/casa/app/src/main/AndroidManifest.xml  |  10 +
+ .../github/ignaciopd3/casa/BatteryAlerts.java |  12 +-
+ .../github/ignaciopd3/casa/CasaProvider.java  |   9 +-
+ .../github/ignaciopd3/casa/CasaService.java   |  54 +++++-
+ .../io/github/ignaciopd3/casa/CloudApi.java   |  24 ++-
+ .../ignaciopd3/casa/ConectarActivity.java     | 180 ++++++++++++++++++
+ .../java/io/github/ignaciopd3/casa/Daily.java |  19 ++
+ .../ignaciopd3/casa/ImportActivity.java       |   2 +-
+ .../io/github/ignaciopd3/casa/MqttWatch.java  |  17 +-
+ .../io/github/ignaciopd3/casa/Overlay.java    |   5 +
+ .../io/github/ignaciopd3/casa/QrLogin.java    | 119 ++++++++++++
+ .../java/io/github/ignaciopd3/casa/State.java |   2 +
+ .../app/src/main/res/values-es/strings.xml    |  13 ++
+ .../casa/app/src/main/res/values/strings.xml  |  13 ++
+ .../github/ignaciopd3/casa/CloudApiTest.java  |  15 ++
+ .../io/github/ignaciopd3/casa/LogicTest.java  |  21 +-
+ .../github/ignaciopd3/casa/QrLoginTest.java   | 153 +++++++++++++++
+ .../main/java/com/gathin/tvhome/CasaRow.java  |  66 ++++++-
+ .../app/src/main/res/drawable/ic_casa_qr.xml  |   7 +
+ .../app/src/main/res/values-es/strings.xml    |   1 +
+ launcher/app/src/main/res/values/config.xml   |   3 +-
+ launcher/app/src/main/res/values/strings.xml  |   1 +
+ 24 files changed, 703 insertions(+), 48 deletions(-)
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ConectarActivity.java
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Daily.java
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/QrLogin.java
+ create mode 100644 addons/casa/app/src/test/java/io/github/ignaciopd3/casa/QrLoginTest.java
+ create mode 100644 launcher/app/src/main/res/drawable/ic_casa_qr.xml
+
+diff --git a/addons/casa/README.md b/addons/casa/README.md
+index 9900da1..5a0b7a6 100644
+--- a/addons/casa/README.md
++++ b/addons/casa/README.md
+@@ -20,7 +20,8 @@ Built with tv-opt (`run.py casa` sets up Home Assistant from the PC); see tv-opt
+ | `WebSocket` | A small RFC 6455 client: text both ways, fragments, pings, masking (`WebSocketTest`) |
+ | `Ha`, `HaConfig` | Home Assistant's messages (sign-in, `subscribe_entities`, `call_service`, WebRTC) and the checked `ha.json` |
+ | `HaWatch` | The live line to Home Assistant: only the configured entities, pushed by the server, ping on silence, retry from 2 s to 1 min |
+-| `BatteryAlerts` | The sensors' low batteries (15 % or less, or "low"), in one message at most once a day |
++| `BatteryAlerts`, `Daily` | The sensors' low batteries (15 % or less, or "low"), in one message at most once a day |
++| `QrLogin`, `ConectarActivity` | When Tuya no longer accepts the TV's session (`CloudApi.SessionOver`, told apart from a clock not set yet by Tuya's own time), the launcher's row shows "Connect" and this screen the code to scan with the phone: a new session with no PC (`QrLoginTest`) |
+ | `DnsGuard`, `DnsProbe`, `AndroidDns` | While the TV's private DNS server does not answer and the internet does, the TV uses the network's DNS, and goes back by itself. Needs none of the devices above |
+ | `ConfigProvider` | Takes `ha.json` from the PC with `content write` (a file, never a command line) and answers `/status` |
+ | `DoorbellRules` | Opening only within a few minutes of a real ring, OK held 1.5 s, the card closing 90 s after the last ring or press, motion |
+diff --git a/addons/casa/app/build.gradle b/addons/casa/app/build.gradle
+index cdec952..c013fcb 100644
+--- a/addons/casa/app/build.gradle
++++ b/addons/casa/app/build.gradle
+@@ -38,6 +38,8 @@ dependencies {
+     implementation 'org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5'
+     // Google's libwebrtc, built by webrtc-sdk (BSD-3): the doorbell's live video over Home Assistant.
+     implementation 'io.github.webrtc-sdk:android:150.7871.04'
++    // The QR code that signs the TV in to Smart Life (Apache-2.0, plain Java; R8 keeps only the writer).
++    implementation 'com.google.zxing:core:3.5.4'
+     testImplementation 'junit:junit:4.13.2'
+     // Android's own org.json is a stub in JVM tests.
+     testImplementation 'org.json:json:20231013'
+diff --git a/addons/casa/app/src/main/AndroidManifest.xml b/addons/casa/app/src/main/AndroidManifest.xml
+index 49972f1..b2907f3 100644
+--- a/addons/casa/app/src/main/AndroidManifest.xml
++++ b/addons/casa/app/src/main/AndroidManifest.xml
+@@ -51,6 +51,16 @@
+             android:excludeFromRecents="true"
+             android:noHistory="true"
+             android:taskAffinity="" />
++        <!-- "Connect" in the launcher's row, when Smart Life's session has run out: the code to scan, over Home. -->
++        <activity
++            android:name=".ConectarActivity"
++            android:exported="true"
++            android:permission="io.github.ignaciopd3.casa.permission.CONTROL"
++            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation"
++            android:excludeFromRecents="true"
++            android:taskAffinity=""
++            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
++
+         <!-- Does the switching for the two activities above, which must finish at once (Theme.NoDisplay). -->
+         <service
+             android:name=".ToggleService"
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
+index 230df29..59c1191 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
+@@ -1,18 +1,15 @@
+ package io.github.ignaciopd3.casa;
+ 
+-import java.time.Instant;
+-import java.time.ZoneId;
+ import java.util.LinkedHashMap;
+ import java.util.Locale;
+ import java.util.Map;
+ 
+ /**
+- * The sensors whose battery is running out, in one message at most once a day: an empty one keeps its last reading
++ * The sensors whose battery is running out, in one message: an empty one keeps its last reading
+  * for ever and nobody notices. Low is 15 % or less, or "low" from the sensors that only tell high, middle and low.
+  */
+ final class BatteryAlerts {
+     private static final int LOW_PERCENT = 15, NO_PERCENT = -1;
+-    private static final long BETWEEN_MS = 12 * 3600_000L;   // not at 23:50 and again after midnight
+ 
+     private final Map<String, Integer> low = new LinkedHashMap<>();   // role to percent, or NO_PERCENT
+ 
+@@ -29,11 +26,8 @@ final class BatteryAlerts {
+         }
+     }
+ 
+-    /** Whether to say it now; saidMs is when it was last said (0: never). A clock behind that is not set yet. */
+-    boolean due(long saidMs, long nowMs, ZoneId zone) {
+-        return !low.isEmpty() && nowMs - saidMs >= BETWEEN_MS
+-                && !Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+-                .equals(Instant.ofEpochMilli(saidMs).atZone(zone).toLocalDate());
++    boolean any() {
++        return !low.isEmpty();
+     }
+ 
+     /** "Door sensor: 12% · Temperature sensor". */
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaProvider.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaProvider.java
+index a174107..1708c8d 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaProvider.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaProvider.java
+@@ -8,11 +8,12 @@ import android.net.Uri;
+ 
+ /**
+  * The launcher row's data (content://io.github.ignaciopd3.casa.now/now), one row: luz and calefactor (1 on, 0 off,
+- * -1 unknown), temperature and humidity as shown ("20.3°", "66%", "—" in English), and whether the cloud is connected. Read
+- * only, and only by apps holding Casa's signature permission (the launcher). Notifies on every change.
++ * -1 unknown), temperature and humidity as shown ("20.3°", "66%", "—" in English), whether the cloud is connected, and whether
++ * Smart Life has to be signed in again (the row then offers ConectarActivity). Read only, and only by apps holding
++ * Casa's signature permission (the launcher). Notifies on every change.
+  */
+ public class CasaProvider extends ContentProvider {
+-    static final String[] COLUMNS = {"luz", "calefactor", "temperature", "humidity", "cloud"};
++    static final String[] COLUMNS = {"luz", "calefactor", "temperature", "humidity", "cloud", "session_over"};
+ 
+     @Override
+     public boolean onCreate() {
+@@ -24,7 +25,7 @@ public class CasaProvider extends ContentProvider {
+         State s = CasaService.state;
+         MatrixCursor c = new MatrixCursor(COLUMNS, 1);
+         c.addRow(new Object[] {tri(s.luz), tri(s.calefactor), State.temperature(s.temperatureTenths),
+-                State.humidity(s.humidity), s.cloudConnected ? 1 : 0});
++                State.humidity(s.humidity), s.cloudConnected ? 1 : 0, s.sessionOver ? 1 : 0});
+         c.setNotificationUri(getContext().getContentResolver(), CasaService.NOW);
+         return c;
+     }
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+index 9dbcedd..ecca49c 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+@@ -79,6 +79,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         @Override
+         public void run() {
+             checkHealth();
++            checkSession();
+             checkBatteries();
+             main.postDelayed(this, HEALTH_EVERY_MS);
+         }
+@@ -196,10 +197,33 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+             cloudDownSince = up ? 0 : (cloudDownSince == 0 ? SystemClock.elapsedRealtime() : cloudDownSince);
+             if (up) cloudWarned = false;
+             tuyaUp = up;
++            if (up) sessionOver(false);
+             publishLink();
+         });
+     }
+ 
++    @Override
++    public void sessionOver() {
++        main.post(() -> sessionOver(true));
++    }
++
++    /** The row offers "Connect" instead of readings nobody renews, except those Home Assistant still sends. */
++    private void sessionOver(boolean over) {
++        if (state.sessionOver == over) return;
++        State s = copy();
++        s.sessionOver = over;
++        if (over && !haHas(HaConfig.TEMPERATURA)) s.temperatureTenths = null;
++        if (over && !haHas(HaConfig.HUMEDAD)) s.humidity = null;
++        publish(s);
++    }
++
++    /** Signed in again from the TV (ConectarActivity), with the new session already saved. */
++    void connected() {
++        sessionOver(false);
++        startWatchers();
++        overlay.showSmall(Overlay.GREEN, R.drawable.ic_check, getString(R.string.connected), getString(R.string.connected_sub), 6000);
++    }
++
+     // ---- Home Assistant (reports from HaWatch's thread) ----
+ 
+     @Override
+@@ -436,7 +460,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     /** A message of its own when the cloud or the gas sensor has been unreachable for five minutes, once per outage. */
+     private void checkHealth() {
+         long now = SystemClock.elapsedRealtime();
+-        if (mqtt != null && cloudDownSince > 0 && now - cloudDownSince > WARN_AFTER_MS && !cloudWarned) {
++        if (mqtt != null && !state.sessionOver && cloudDownSince > 0 && now - cloudDownSince > WARN_AFTER_MS && !cloudWarned) {
+             cloudWarned = true;
+             overlay.showSmall(Overlay.GREY, R.drawable.ic_info, getString(R.string.cloud_down), getString(R.string.cloud_down_sub), 8000);
+         }
+@@ -450,14 +474,26 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         }
+     }
+ 
+-    /** The low batteries, once a day and only with somebody in front of the TV. */
++    private void checkSession() {
++        if (state.sessionOver && sayToday("session")) showSessionOver();
++    }
++
++    private void showSessionOver() {
++        overlay.showSmall(Overlay.AMBER, R.drawable.ic_info, getString(R.string.session_over), getString(R.string.session_over_sub), 8000);
++    }
++
+     private void checkBatteries() {
++        if (battery.any() && sayToday("battery")) show(battery);
++    }
++
++    /** The quiet messages: once a day, with somebody in front of the TV and no other message on screen. */
++    private boolean sayToday(String which) {
+         SharedPreferences said = getSharedPreferences("alerts", MODE_PRIVATE);
+         long now = System.currentTimeMillis();
+-        if (!battery.due(said.getLong("battery", 0), now, ZoneId.systemDefault())
+-                || !getSystemService(PowerManager.class).isInteractive()) return;
+-        said.edit().putLong("battery", now).apply();
+-        show(battery);
++        if (overlay.showing() || !getSystemService(PowerManager.class).isInteractive()
++                || !Daily.due(said.getLong(which, 0), now, ZoneId.systemDefault())) return false;
++        said.edit().putLong(which, now).apply();
++        return true;
+     }
+ 
+     private void show(BatteryAlerts b) {
+@@ -483,6 +519,11 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+             sample.onReading(Roles.PUERTA, 12);
+             sample.onReading(Roles.CLIMA, "low");
+             show(sample);
++        } else if ("caducada".equals(what)) {
++            sessionOver(true);
++            showSessionOver();
++        } else if ("conectada".equals(what)) {
++            connected();
+         } else if ("timbre".equals(what) || "movimiento".equals(what)) {
+             if (ha == null || ha.doorbells.isEmpty()) Toast.makeText(this, R.string.no_doorbell, Toast.LENGTH_LONG).show();
+             else if ("timbre".equals(what)) onRing(0);
+@@ -499,6 +540,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         s.humidity = o.humidity;
+         s.gas = o.gas;
+         s.cloudConnected = o.cloudConnected;
++        s.sessionOver = o.sessionOver;
+         return s;
+     }
+ 
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CloudApi.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CloudApi.java
+index 17debc0..4d582d3 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CloudApi.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CloudApi.java
+@@ -42,7 +42,14 @@ final class CloudApi {
+         String send(String method, String url, Map<String, String> headers, String body) throws IOException;
+     }
+ 
+-    /** The TV's own session, opened by the PC with a QR code made for the TV (casa_probe.py tv-login). */
++    /** Tuya no longer accepts this session: it takes a new one (QrLogin, or tv-login from the PC). */
++    static final class SessionOver extends IOException {
++        SessionOver(String why) {
++            super(why);
++        }
++    }
++
++    /** The TV's own session, opened with a QR code by the PC (casa_probe.py tv-login) or by the TV itself (QrLogin). */
+     static final class Session {
+         final String userCode, terminalId, endpoint, accessToken, refreshToken, uid;
+         final long expireAtMs;
+@@ -137,7 +144,9 @@ final class CloudApi {
+         try {
+             JSONObject ret = new JSONObject(answer);
+             if (!ret.optBoolean("success")) {
+-                throw new IOException("Tuya refused " + path + ": " + ret.optString("msg") + " (" + ret.opt("code") + ")");
++                String why = "Tuya refused: " + ret.optString("msg") + " (" + ret.opt("code") + ")";   // no path: a renewal's has the token
++                if (sessionOver(ret)) throw new SessionOver(why);
++                throw new IOException(why);
+             }
+             Object result = ret.opt("result");
+             if (!(result instanceof String) || ((String) result).isEmpty()) return result;
+@@ -150,6 +159,15 @@ final class CloudApi {
+         }
+     }
+ 
++    /**
++     * "sign invalid" is also what Tuya says to a TV whose clock is not set yet after a power cut, but every answer
++     * carries Tuya's own time.
++     */
++    private boolean sessionOver(JSONObject ret) {
++        boolean refused = "1010".equals(ret.optString("code")) || ret.optString("msg").contains("sign invalid");
++        return refused && Math.abs(ret.optLong("t") - clockMs.getAsLong()) < 10 * 60_000L;
++    }
++
+     /** Renews the access token with the refresh token (customerapi.refresh_access_token_if_need) and saves it. */
+     private void renew() throws IOException {
+         renewing = true;
+@@ -248,7 +266,7 @@ final class CloudApi {
+         return s.toString();
+     }
+ 
+-    private static String urlConnection(String method, String url, Map<String, String> headers, String body) throws IOException {
++    static String urlConnection(String method, String url, Map<String, String> headers, String body) throws IOException {
+         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+         try {
+             c.setRequestMethod(method);
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ConectarActivity.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ConectarActivity.java
+new file mode 100644
+index 0000000..4ad7bbb
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ConectarActivity.java
+@@ -0,0 +1,180 @@
++package io.github.ignaciopd3.casa;
++
++import android.app.Activity;
++import android.graphics.Bitmap;
++import android.graphics.Color;
++import android.graphics.Typeface;
++import android.graphics.drawable.GradientDrawable;
++import android.os.Bundle;
++import android.os.SystemClock;
++import android.view.Gravity;
++import android.view.View;
++import android.view.WindowManager;
++import android.widget.FrameLayout;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++import com.google.zxing.common.BitMatrix;
++import org.json.JSONException;
++
++/**
++ * "Connect" on the home screen, when Smart Life's session has run out: the code to scan with the phone, large enough
++ * for the sofa, over a darkened Home. It closes by itself once Tuya hands over the new session, or after ten minutes,
++ * so a forgotten one does not keep the screen on. Only the launcher may open it (signature permission).
++ */
++public class ConectarActivity extends Activity implements QrLogin.Screen {
++    private static final long CLOSE_MS = 10 * 60_000L;
++    private static final int QR_DP = 300;
++
++    private ImageView picture;
++    private TextView hint;
++    private volatile Thread worker;
++
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
++        setContentView(build());
++    }
++
++    @Override
++    protected void onStart() {
++        super.onStart();
++        CloudApi.Session old = Devices.loadSession(this);
++        if (old == null) {
++            refused();
++            return;
++        }
++        QrLogin login = new QrLogin(CloudApi::urlConnection, old.userCode, this, SystemClock::elapsedRealtime);
++        long until = SystemClock.elapsedRealtime() + CLOSE_MS;
++        worker = new Thread(() -> {
++            try {
++                for (long ms = login.step(); ms != QrLogin.DONE; ms = login.step()) {
++                    Thread.sleep(ms);
++                    if (SystemClock.elapsedRealtime() > until) runOnUiThread(this::finish);
++                }
++            } catch (InterruptedException left) {
++                // the person went back
++            }
++        }, "casa-connect");
++        worker.start();
++    }
++
++    @Override
++    protected void onStop() {
++        super.onStop();
++        Thread t = worker;
++        if (t != null) t.interrupt();
++        finish();
++    }
++
++    // ---- QrLogin.Screen, from its thread ----
++
++    @Override
++    public void code(String text) {
++        int size = px(QR_DP);
++        BitMatrix m = QrLogin.picture(text, size);
++        Bitmap b = Bitmap.createBitmap(QrLogin.pixels(m), size, size, Bitmap.Config.RGB_565);
++        runOnUiThread(() -> {
++            picture.setImageBitmap(b);
++            picture.setVisibility(View.VISIBLE);
++            hint.setText(R.string.connect_hint);
++        });
++    }
++
++    @Override
++    public void waiting() {
++        runOnUiThread(() -> hint.setText(R.string.connect_waiting));
++    }
++
++    @Override
++    public void refused() {
++        runOnUiThread(() -> {
++            picture.setVisibility(View.INVISIBLE);
++            hint.setText(R.string.connect_refused);
++        });
++    }
++
++    @Override
++    public void connected(CloudApi.Session session) {
++        runOnUiThread(() -> {
++            try {
++                Devices.saveSession(this, session);
++            } catch (JSONException impossible) {
++                return;   // a session just read from JSON
++            }
++            CasaService s = CasaService.running();
++            if (s != null) s.connected();
++            finish();
++        });
++    }
++
++    // ---- the panel ----
++
++    private View build() {
++        FrameLayout root = new FrameLayout(this);
++        root.setBackgroundColor(0xB3000000);
++        LinearLayout panel = new LinearLayout(this);
++        panel.setGravity(Gravity.CENTER_VERTICAL);
++        panel.setPaddingRelative(px(40), px(30), px(30), px(30));
++        GradientDrawable bg = new GradientDrawable();
++        bg.setColor(0xF00E0F14);
++        bg.setCornerRadius(px(26));
++        bg.setStroke(Math.max(1, px(1)), 0x1FFFFFFF);
++        panel.setBackground(bg);
++
++        LinearLayout words = new LinearLayout(this);
++        words.setOrientation(LinearLayout.VERTICAL);
++        TextView title = text(getString(R.string.connect_title), 27, Color.WHITE);
++        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
++        words.addView(title);
++        int[] steps = {R.string.connect_step_open, R.string.connect_step_scan, R.string.connect_step_confirm};
++        for (int i = 0; i < steps.length; i++) {
++            LinearLayout line = new LinearLayout(this);
++            line.setGravity(Gravity.CENTER_VERTICAL);
++            TextView number = text(String.valueOf(i + 1), 14, Color.WHITE);
++            number.setGravity(Gravity.CENTER);
++            GradientDrawable disc = new GradientDrawable();
++            disc.setShape(GradientDrawable.OVAL);
++            disc.setColor(0x24FFFFFF);
++            number.setBackground(disc);
++            line.addView(number, new LinearLayout.LayoutParams(px(28), px(28)));
++            TextView step = text(getString(steps[i]), 17, Color.WHITE);
++            step.setPaddingRelative(px(12), 0, 0, 0);
++            line.addView(step);
++            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
++            lp.topMargin = px(i == 0 ? 18 : 13);
++            words.addView(line, lp);
++        }
++        hint = text(getString(R.string.connect_hint), 13, 0xB8FFFFFF);
++        hint.setPaddingRelative(0, px(22), 0, 0);
++        words.addView(hint);
++        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
++        wlp.setMarginEnd(px(36));
++        panel.addView(words, wlp);
++
++        picture = new ImageView(this);
++        picture.setVisibility(View.INVISIBLE);
++        picture.setContentDescription(getString(R.string.connect_title));
++        GradientDrawable white = new GradientDrawable();
++        white.setColor(Color.WHITE);
++        white.setCornerRadius(px(10));
++        picture.setBackground(white);
++        picture.setClipToOutline(true);
++        panel.addView(picture, new LinearLayout.LayoutParams(px(QR_DP), px(QR_DP)));
++        root.addView(panel, new FrameLayout.LayoutParams(px(740), px(380), Gravity.CENTER));
++        return root;
++    }
++
++    private TextView text(String s, float sp, int color) {
++        TextView t = new TextView(this);
++        t.setText(s);
++        t.setTextSize(sp);
++        t.setTextColor(color);
++        return t;
++    }
++
++    private int px(float dp) {
++        return Math.round(dp * getResources().getDisplayMetrics().density);
++    }
++}
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Daily.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Daily.java
+new file mode 100644
+index 0000000..679f9a7
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Daily.java
+@@ -0,0 +1,19 @@
++package io.github.ignaciopd3.casa;
++
++import java.time.Instant;
++import java.time.ZoneId;
++
++/** The quiet messages (a battery, a sign-in that ran out) come at most once a day. */
++final class Daily {
++    private static final long BETWEEN_MS = 12 * 3600_000L;   // not at 23:50 and again after midnight
++
++    private Daily() {
++    }
++
++    /** Whether to say it now; saidMs is when it was last said (0: never). A clock behind that is not set yet. */
++    static boolean due(long saidMs, long nowMs, ZoneId zone) {
++        return nowMs - saidMs >= BETWEEN_MS
++                && !Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
++                .equals(Instant.ofEpochMilli(saidMs).atZone(zone).toLocalDate());
++    }
++}
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
+index 0eed29e..10c5cfc 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
+@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
+ 
+ /**
+  * Takes Casa's configuration from the PC (tools/casa_probe.py): {@code --es b64 <devices JSON>} and
+- * {@code --es session_b64 <cloud session JSON>}, both base64. {@code --es simulate gas|gas-normal|puerta|sigue|cerrada|pila|timbre|movimiento}
++ * {@code --es session_b64 <cloud session JSON>}, both base64. {@code --es simulate gas|gas-normal|puerta|sigue|cerrada|pila|caducada|conectada|timbre|movimiento}
+  * shows a message (or the first doorbell's card) without the real event, to test the screen. Home Assistant's
+  * configuration comes through ConfigProvider instead, as a file. Guarded by DUMP in the manifest, so only the ADB shell
+  * and the system can open it.
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/MqttWatch.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/MqttWatch.java
+index 9e5c7a9..75a3557 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/MqttWatch.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/MqttWatch.java
+@@ -25,15 +25,24 @@ final class MqttWatch implements Runnable {
+         void report(String role, String dp, Object value);
+ 
+         void cloudLink(boolean up);
++
++        /** Tuya keeps refusing the session; cloudLink(true) says it works again. */
++        void sessionOver();
+     }
+ 
+     private final CloudApi api;
+     private final Map<String, String> roleById;
+     private final Listener listener;
++    private final long firstPauseMs;
+     private volatile boolean stopped;
+     private volatile CountDownLatch done;
+ 
+     MqttWatch(CloudApi api, Map<String, String> roleById, Listener listener) {
++        this(api, roleById, listener, 1000);
++    }
++
++    MqttWatch(CloudApi api, Map<String, String> roleById, Listener listener, long firstPauseMs) {
++        this.firstPauseMs = firstPauseMs;
+         this.api = api;
+         this.roleById = roleById;
+         this.listener = listener;
+@@ -47,7 +56,8 @@ final class MqttWatch implements Runnable {
+ 
+     @Override
+     public void run() {
+-        long backoff = 1000;
++        long backoff = firstPauseMs;
++        int refused = 0;
+         while (!stopped) {
+             MqttClient client = null;
+             try {
+@@ -99,11 +109,14 @@ final class MqttWatch implements Runnable {
+                     client.subscribe(base + "/sta", 0);
+                 }
+                 listener.cloudLink(true);
++                refused = 0;
+                 long renewIn = Math.max(60, cfg.optLong("expireTime", 7200) - 60);
+                 boolean dropped = lost.await(renewIn, TimeUnit.SECONDS);
+-                backoff = dropped && !stopped ? Math.min(backoff * 2, 60_000) : 1000;
++                backoff = dropped && !stopped ? Math.min(backoff * 2, 60_000) : firstPauseMs;
+                 if (dropped && !stopped) listener.cloudLink(false);
+             } catch (Exception e) {
++                refused = e instanceof CloudApi.SessionOver ? refused + 1 : 0;
++                if (refused == 3) listener.sessionOver();
+                 listener.cloudLink(false);
+                 pause(backoff);
+                 backoff = Math.min(backoff * 2, 60_000);
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Overlay.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Overlay.java
+index 97c8251..6473283 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Overlay.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Overlay.java
+@@ -71,6 +71,11 @@ final class Overlay {
+         main.postDelayed(hideSmall, forMs);
+     }
+ 
++    /** Whether a small message is on screen: the quiet ones wait for their turn. */
++    boolean showing() {
++        return small != null;
++    }
++
+     /** The gas alarm: darkened screen, large red capsule that pulses, a beep every 3 s, until OK. */
+     void showGas() {
+         if (gas != null) return;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/QrLogin.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/QrLogin.java
+new file mode 100644
+index 0000000..e25544e
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/QrLogin.java
+@@ -0,0 +1,119 @@
++package io.github.ignaciopd3.casa;
++
++import com.google.zxing.BarcodeFormat;
++import com.google.zxing.EncodeHintType;
++import com.google.zxing.WriterException;
++import com.google.zxing.common.BitMatrix;
++import com.google.zxing.qrcode.QRCodeWriter;
++import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
++import java.io.IOException;
++import java.net.URLEncoder;
++import java.util.Map;
++import java.util.function.LongSupplier;
++import org.json.JSONException;
++import org.json.JSONObject;
++
++/**
++ * Smart Life's sign-in with a QR code, on the TV itself (tuya_sharing.user.LoginControl, the one Home Assistant uses):
++ * Tuya gives a code for the account the TV already had, the phone's app scans it and confirms, and Tuya hands over a
++ * new session. One step() at a time from a worker thread, until DONE.
++ */
++final class QrLogin {
++    /** What the person sees (ConectarActivity). */
++    interface Screen {
++        /** The text of the code to scan now. */
++        void code(String text);
++
++        /** Tuya or the internet does not answer; it keeps trying. */
++        void waiting();
++
++        /** Tuya no longer knows the account: only the PC can give another. */
++        void refused();
++
++        void connected(CloudApi.Session session);
++    }
++
++    static final long DONE = -1, FRESH_MS = 4 * 60_000L;   // Tuya's codes last five minutes
++    static final String PAYLOAD = "tuyaSmart--qrLogin?token=";
++    private static final long LOOK_MS = 2000, RETRY_MS = 5000;
++    private static final String URL = "https://apigw.iotbing.com/v1.0/m/life/home-assistant/qrcode/tokens";
++    private static final String NOT_SCANNED = "E0020003", NO_SUCH_USER = "USERCODE_INCORRECT";
++
++    private final CloudApi.Http http;
++    private final String userCode;
++    private final Screen screen;
++    private final LongSupplier clock;
++    private String code, previous;
++    private long since;
++    private boolean shown;
++
++    QrLogin(CloudApi.Http http, String userCode, Screen screen, LongSupplier clock) {
++        this.http = http;
++        this.userCode = userCode;
++        this.screen = screen;
++        this.clock = clock;
++    }
++
++    /** One look at Tuya; how long until the next, or DONE. */
++    long step() {
++        try {
++            if (code == null || clock.getAsLong() - since >= FRESH_MS) {
++                JSONObject r = ask("POST", "", "&schema=haauthorize");
++                if (NO_SUCH_USER.equals(r.optString("code"))) {
++                    screen.refused();
++                    return DONE;
++                }
++                if (!r.optBoolean("success")) throw new IOException("no code: " + r.optString("code"));
++                previous = code;   // may have been scanned a moment ago: it still counts until the next one
++                code = r.getJSONObject("result").getString("qrcode");
++                since = clock.getAsLong();
++                shown = false;
++            } else {
++                JSONObject r = ask("GET", "/" + code, "");
++                if (accepted(r)) return DONE;
++                if (!NOT_SCANNED.equals(r.optString("code"))) code = null;   // Tuya has dropped it: another one
++            }
++            if (previous != null && accepted(ask("GET", "/" + previous, ""))) return DONE;
++            if (code == null) return RETRY_MS;
++            if (!shown) screen.code(PAYLOAD + code);
++            shown = true;
++            return LOOK_MS;
++        } catch (IOException | JSONException e) {
++            screen.waiting();
++            shown = false;
++            return RETRY_MS;
++        }
++    }
++
++    private boolean accepted(JSONObject r) throws JSONException {
++        if (!r.optBoolean("success")) return false;
++        JSONObject token = r.getJSONObject("result").put("t", r.getLong("t"));
++        screen.connected(CloudApi.Session.fromJson(new JSONObject().put("user_code", userCode)
++                .put("terminal_id", token.getString("terminal_id")).put("endpoint", token.getString("endpoint"))
++                .put("token", token).toString()));
++        return true;
++    }
++
++    private JSONObject ask(String method, String path, String extra) throws IOException, JSONException {
++        return new JSONObject(http.send(method, URL + path + "?clientid=" + CloudApi.CLIENT_ID + "&usercode="
++                + URLEncoder.encode(userCode, "UTF-8") + extra, Map.of(), null));
++    }
++
++    // ---- the picture ----
++
++    /** The code drawn in whole pixels on a square of this size, with the white margin phones need. */
++    static BitMatrix picture(String text, int size) {
++        try {
++            return new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size,
++                    Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M, EncodeHintType.MARGIN, 3));
++        } catch (WriterException e) {
++            throw new IllegalStateException(e);   // Tuya's codes are far shorter than a QR can hold
++        }
++    }
++
++    static int[] pixels(BitMatrix m) {
++        int[] px = new int[m.getWidth() * m.getHeight()];
++        for (int i = 0; i < px.length; i++) px[i] = m.get(i % m.getWidth(), i / m.getWidth()) ? 0xFF000000 : 0xFFFFFFFF;
++        return px;
++    }
++}
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
+index 6b48522..dc91bd7 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
+@@ -13,6 +13,8 @@ final class State {
+     Integer temperatureTenths, humidity;
+     String gas;
+     boolean cloudConnected;
++    /** Smart Life wants the TV signed in again (ConectarActivity). */
++    boolean sessionOver;
+ 
+     static String temperature(Integer tenths) {
+         return temperature(tenths, Locale.getDefault());
+diff --git a/addons/casa/app/src/main/res/values-es/strings.xml b/addons/casa/app/src/main/res/values-es/strings.xml
+index 516242b..cb166be 100644
+--- a/addons/casa/app/src/main/res/values-es/strings.xml
++++ b/addons/casa/app/src/main/res/values-es/strings.xml
+@@ -31,6 +31,19 @@
+     <string name="battery_door">Sensor de la puerta</string>
+     <string name="battery_climate">Sensor de temperatura</string>
+ 
++    <!-- Smart Life's sign-in, from the TV -->
++    <string name="session_over">Smart Life se ha desconectado</string>
++    <string name="session_over_sub">Pulsa «Conectar» en el inicio</string>
++    <string name="connect_title">Vuelve a conectar Smart Life</string>
++    <string name="connect_step_open">Abre Smart Life en el móvil</string>
++    <string name="connect_step_scan">Toca + y elige «Escanear»</string>
++    <string name="connect_step_confirm">Apunta a este código y confirma</string>
++    <string name="connect_hint">El código se renueva solo · Atrás para salir</string>
++    <string name="connect_waiting">Smart Life no responde · se reintenta solo</string>
++    <string name="connect_refused">Smart Life ya no reconoce esta cuenta: hay que conectarla desde el PC</string>
++    <string name="connected">Smart Life conectada</string>
++    <string name="connected_sub">La puerta y la temperatura ya llegan</string>
++
+     <string name="gas_alarm">Alarma de gas</string>
+     <string name="gas_alarm_sub">El sensor de gas se ha activado · pulsa OK para cerrar</string>
+     <string name="gas_alarm_toast">Alarma de gas: el sensor de gas se ha activado</string>
+diff --git a/addons/casa/app/src/main/res/values/strings.xml b/addons/casa/app/src/main/res/values/strings.xml
+index da0b623..48c282c 100644
+--- a/addons/casa/app/src/main/res/values/strings.xml
++++ b/addons/casa/app/src/main/res/values/strings.xml
+@@ -33,6 +33,19 @@
+     <string name="battery_door">Door sensor</string>
+     <string name="battery_climate">Temperature sensor</string>
+ 
++    <!-- Smart Life's sign-in, from the TV -->
++    <string name="session_over">Smart Life is disconnected</string>
++    <string name="session_over_sub">Choose “Connect” on the home screen</string>
++    <string name="connect_title">Connect Smart Life again</string>
++    <string name="connect_step_open">Open Smart Life on your phone</string>
++    <string name="connect_step_scan">Tap + and choose “Scan”</string>
++    <string name="connect_step_confirm">Point it at this code and confirm</string>
++    <string name="connect_hint">The code renews itself · Back to leave</string>
++    <string name="connect_waiting">Smart Life is not answering · trying again</string>
++    <string name="connect_refused">Smart Life no longer knows this account: connect it from the PC</string>
++    <string name="connected">Smart Life connected</string>
++    <string name="connected_sub">The door and the temperature are back</string>
++
+     <string name="gas_alarm">Gas alarm</string>
+     <string name="gas_alarm_sub">The gas sensor has gone off · press OK to close</string>
+     <string name="gas_alarm_toast">Gas alarm: the gas sensor has gone off</string>
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/CloudApiTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/CloudApiTest.java
+index 1b2ad91..909b963 100644
+--- a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/CloudApiTest.java
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/CloudApiTest.java
+@@ -136,6 +136,21 @@ public class CloudApiTest {
+         assertTrue(e.getMessage().contains("token invalid"));
+     }
+ 
++    /** Tuya's real answers (2026-12-11): the same words for a dead session and for a TV whose clock is not set yet. */
++    @Test
++    public void aDeadSessionIsToldFromAWrongClockAndNeverNamesTheToken() {
++        long now = 1797001450000L;
++        for (String why : new String[] {"\"code\":\"-9999999\",\"msg\":\"sign invalid\"", "\"code\":\"1010\",\"msg\":\"token is expired\""}) {
++            CloudApi.Http refuses = (m, u, h, b) -> "{\"success\":false," + why + ",\"t\":" + now + "}";
++            IOException dead = assertThrows(CloudApi.SessionOver.class,
++                    () -> new CloudApi(session(0), refuses, () -> now + 60_000, s -> { }).devicesDetail(List.of("d1")));
++            assertFalse(dead.getMessage().contains("refresh1"));
++            IOException clock = assertThrows(IOException.class,
++                    () -> new CloudApi(session(Long.MAX_VALUE), refuses, () -> 1704880800000L, s -> { }).devicesDetail(List.of("d1")));
++            assertFalse(clock instanceof CloudApi.SessionOver);
++        }
++    }
++
+     @Test
+     public void theSessionSurvivesAJsonRoundTrip() throws Exception {
+         CloudApi.Session s = session(123L);
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
+index 65176c7..7334266 100644
+--- a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
+@@ -125,27 +125,26 @@ public class LogicTest {
+         BatteryAlerts b = new BatteryAlerts();
+         b.onReading(Roles.PUERTA, 16);
+         b.onReading(Roles.CLIMA, "middle");
+-        assertFalse(b.due(0, at(11, 21, 0), PARIS));
++        assertFalse(b.any());
+         b.onReading(Roles.PUERTA, 15);
+-        assertTrue(b.due(0, at(11, 21, 0), PARIS));
++        assertTrue(b.any());
+         assertEquals("Sensor de la puerta: 15 %", b.sub(ES, new Locale("es", "ES")));
+         b.onReading(Roles.CLIMA, "low");
+         assertEquals("Door sensor: 15% · Temperature sensor", b.sub(EN, Locale.US));
+         b.onReading(Roles.PUERTA, 100);   // a new battery
+         b.onReading(Roles.CLIMA, "high");
+-        assertFalse(b.due(0, at(11, 21, 0), PARIS));
++        assertFalse(b.any());
+     }
+ 
+     @Test
+-    public void aLowBatteryIsSaidAtMostOnceADay() {
+-        BatteryAlerts b = new BatteryAlerts();
+-        b.onReading(Roles.PUERTA, 10);
++    public void aQuietMessageIsSaidAtMostOnceADay() {
+         long said = at(11, 21, 0);
+-        assertFalse(b.due(said, at(11, 23, 59), PARIS));
+-        assertFalse(b.due(said, at(12, 8, 59), PARIS));    // another day, but the same evening's viewing
+-        assertTrue(b.due(said, at(12, 9, 0), PARIS));
+-        assertFalse(b.due(at(11, 8, 0), at(11, 23, 0), PARIS));
+-        assertFalse(b.due(said, at(1, 12, 0), PARIS));     // the TV's clock not set yet after a power cut
++        assertTrue(Daily.due(0, said, PARIS));
++        assertFalse(Daily.due(said, at(11, 23, 59), PARIS));
++        assertFalse(Daily.due(said, at(12, 8, 59), PARIS));    // another day, but the same evening's viewing
++        assertTrue(Daily.due(said, at(12, 9, 0), PARIS));
++        assertFalse(Daily.due(at(11, 8, 0), at(11, 23, 0), PARIS));
++        assertFalse(Daily.due(said, at(1, 12, 0), PARIS));     // the TV's clock not set yet after a power cut
+     }
+ 
+     @Test
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/QrLoginTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/QrLoginTest.java
+new file mode 100644
+index 0000000..4bae790
+--- /dev/null
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/QrLoginTest.java
+@@ -0,0 +1,153 @@
++package io.github.ignaciopd3.casa;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertNotNull;
++import static org.junit.Assert.assertNull;
++import static org.junit.Assert.assertTrue;
++
++import com.google.zxing.BinaryBitmap;
++import com.google.zxing.RGBLuminanceSource;
++import com.google.zxing.common.BitMatrix;
++import com.google.zxing.common.HybridBinarizer;
++import com.google.zxing.qrcode.QRCodeReader;
++import java.io.IOException;
++import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++import org.junit.Test;
++
++/** Signing in again from the TV, against a fake of Tuya's sign-in that answers as the real one did on 2026-12-11. */
++public class QrLoginTest {
++    private static final class Tuya implements CloudApi.Http {
++        final List<String> asked = new ArrayList<>();
++        final Set<String> scanned = new HashSet<>(), dead = new HashSet<>();
++        boolean online = true, knowsUser = true;
++        int codes;
++
++        @Override
++        public String send(String method, String url, Map<String, String> headers, String body) throws IOException {
++            if (!online) throw new IOException("no internet");
++            asked.add(method + " " + url);
++            if ("POST".equals(method)) {
++                return knowsUser ? "{\"success\":true,\"t\":1,\"result\":{\"qrcode\":\"code" + ++codes + "\"}}"
++                        : "{\"success\":false,\"code\":\"USERCODE_INCORRECT\",\"msg\":\"User Code Incorrect\"}";
++            }
++            String code = url.replaceFirst(".*/tokens/", "").replaceFirst("\\?.*", "");
++            if (dead.contains(code)) return "{\"success\":false,\"code\":\"E0021001\",\"msg\":\"system error, please contact the admin.\"}";
++            if (!scanned.contains(code)) return "{\"success\":false,\"code\":\"E0020003\",\"msg\":\"Login failed, please scan and try again!\"}";
++            return "{\"success\":true,\"t\":1000,\"result\":{\"access_token\":\"a\",\"refresh_token\":\"r\",\"uid\":\"u\",\"expire_time\":7200,"
++                    + "\"terminal_id\":\"term\",\"endpoint\":\"https://apigw.example\",\"username\":\"x\"}}";
++        }
++    }
++
++    private static final class Screen implements QrLogin.Screen {
++        String code;
++        boolean waiting, refused;
++        CloudApi.Session session;
++
++        @Override public void code(String text) { code = text; waiting = false; }
++        @Override public void waiting() { waiting = true; }
++        @Override public void refused() { refused = true; }
++        @Override public void connected(CloudApi.Session s) { session = s; }
++    }
++
++    private final Tuya tuya = new Tuya();
++    private final Screen screen = new Screen();
++    private long now = 1000;
++    private final QrLogin login = new QrLogin(tuya, "us er", screen, () -> now);
++
++    @Test
++    public void theCodeShowsAndOnceScannedTheTvHasItsSession() {
++        assertTrue(login.step() > 0);
++        assertEquals("tuyaSmart--qrLogin?token=code1", screen.code);
++        assertEquals("POST https://apigw.iotbing.com/v1.0/m/life/home-assistant/qrcode/tokens?clientid=" + CloudApi.CLIENT_ID
++                + "&usercode=us+er&schema=haauthorize", tuya.asked.get(0));
++        assertTrue(login.step() > 0);
++        assertNull(screen.session);
++        tuya.scanned.add("code1");
++        assertEquals(QrLogin.DONE, login.step());
++        assertEquals("r", screen.session.refreshToken);
++        assertEquals("us er", screen.session.userCode);
++        assertEquals(1000 + 7200_000L, screen.session.expireAtMs);
++    }
++
++    @Test
++    public void aCodeIsReplacedInTimeAndTheOneJustScannedStillCounts() {
++        login.step();
++        now += QrLogin.FRESH_MS;
++        login.step();
++        assertEquals("tuyaSmart--qrLogin?token=code2", screen.code);
++        tuya.scanned.add("code1");   // scanned a moment before it changed
++        assertEquals(QrLogin.DONE, login.step());
++        assertNotNull(screen.session);
++    }
++
++    @Test
++    public void aCodeTuyaNoLongerKnowsIsReplacedAtOnce() {
++        login.step();
++        tuya.dead.add("code1");
++        login.step();
++        login.step();
++        assertEquals("tuyaSmart--qrLogin?token=code2", screen.code);
++    }
++
++    @Test
++    public void withoutInternetItWaitsAndComesBackByItself() {
++        tuya.online = false;
++        assertTrue(login.step() > 0);
++        assertTrue(screen.waiting);
++        tuya.online = true;
++        login.step();
++        assertNotNull(screen.code);
++        tuya.online = false;
++        login.step();
++        assertTrue(screen.waiting);
++        tuya.online = true;
++        login.step();
++        assertEquals("tuyaSmart--qrLogin?token=code1", screen.code);   // the same one is still good
++        assertTrue(!screen.waiting);
++    }
++
++    @Test
++    public void anAccountTuyaDoesNotKnowIsSaidAndNotAskedAgain() {
++        tuya.knowsUser = false;
++        assertEquals(QrLogin.DONE, login.step());
++        assertTrue(screen.refused);
++    }
++
++    @Test
++    public void thePictureReadsBackAsTheCode() throws Exception {
++        String text = QrLogin.PAYLOAD + "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRST";
++        for (int size : new int[] {300, 600, 601}) {   // 300 dp on a 720p, a 1080p and an odd screen
++            BitMatrix m = QrLogin.picture(text, size);
++            assertEquals(size, m.getWidth());
++            int[] px = QrLogin.pixels(m);
++            assertEquals(text, new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(size, size, px)))).getText());
++        }
++    }
++
++    @Test
++    public void theMqttWatchSaysTheSessionIsOverOnlyWhenTuyaKeepsRefusingIt() throws Exception {
++        long clock = System.currentTimeMillis();
++        for (boolean rightClock : new boolean[] {true, false}) {
++            List<String> heard = new ArrayList<>();
++            CloudApi.Session s = new CloudApi.Session("user", "term", "https://e", "a", "r", "u", Long.MAX_VALUE);
++            CloudApi api = new CloudApi(s, (m, u, h, b) -> "{\"success\":false,\"code\":\"-9999999\",\"msg\":\"sign invalid\",\"t\":"
++                    + (rightClock ? clock : clock + 86_400_000L) + "}", () -> clock, x -> { });
++            MqttWatch w = new MqttWatch(api, Map.of("d1", "clima"), new MqttWatch.Listener() {
++                @Override public void report(String role, String dp, Object value) { }
++                @Override public void cloudLink(boolean up) { heard.add("link " + up); }
++                @Override public void sessionOver() { heard.add("over"); }
++            }, 1);
++            Thread t = new Thread(w);
++            t.start();
++            Thread.sleep(300);
++            w.stop();
++            t.join(5000);
++            assertEquals(rightClock, heard.contains("over"));
++            if (rightClock) assertTrue(heard.indexOf("over") >= 2);   // not at the first refusal
++        }
++    }
++}
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+index 5f7cd1e..87ef537 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+@@ -7,6 +7,7 @@ import android.content.ServiceConnection;
+ import android.content.res.ColorStateList;
+ import android.database.Cursor;
+ import android.graphics.drawable.GradientDrawable;
++import android.graphics.drawable.StateListDrawable;
+ import android.net.Uri;
+ import android.os.Handler;
+ import android.os.IBinder;
+@@ -15,6 +16,7 @@ import android.util.Log;
+ import android.view.Gravity;
+ import android.view.KeyEvent;
+ import android.view.View;
++import android.widget.FrameLayout;
+ import android.widget.ImageView;
+ import android.widget.LinearLayout;
+ import android.widget.RelativeLayout;
+@@ -37,7 +39,8 @@ final class CasaRow {
+     private final float density;
+     private final Handler main = new Handler(Looper.getMainLooper());
+     private final ExecutorService io = Executors.newSingleThreadExecutor();
+-    private TextView light, heater, temperature, humidity;
++    private TextView light, heater, temperature, humidity, connect;
++    private View climate;
+     private final ProviderWatch watch;
+ 
+     private CasaRow(MainActivity activity, String pkg) {
+@@ -146,7 +149,12 @@ final class CasaRow {
+         climate.addView(humidity);
+         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(42));
+         clp.setMarginStart(px(8));
+-        row.addView(climate, clp);
++        this.climate = climate;
++        connect = connect();
++        FrameLayout readings = new FrameLayout(activity);   // the button takes the readings' place and width
++        readings.addView(climate, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, px(42)));
++        readings.addView(connect, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, px(34), Gravity.CENTER));
++        row.addView(readings, clp);
+ 
+         RelativeLayout.LayoutParams rlp = new RelativeLayout.LayoutParams(RelativeLayout.LayoutParams.WRAP_CONTENT,
+                 RelativeLayout.LayoutParams.WRAP_CONTENT);
+@@ -173,17 +181,43 @@ final class CasaRow {
+         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(42), px(42));
+         lp.setMarginStart(px(4));
+         b.setLayoutParams(lp);
+-        b.setOnClickListener(v -> {
+-            try {
+-                activity.startActivity(new Intent().setComponent(new ComponentName(pkg, pkg + "." + activityName)));
+-            } catch (RuntimeException gone) {
+-                // Casa was removed or refused: nothing to switch.
+-            }
+-        });
++        b.setOnClickListener(v -> open(activityName));
+         tint(b, null, AMBER);
+         return b;
+     }
+ 
++    /** Where the readings were, when Smart Life has signed the TV out: opens the code to scan with the phone. */
++    private TextView connect() {
++        TextView b = new TextView(activity, null, 0, R.style.TopButton);
++        b.setText(R.string.casa_connect);
++        b.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_casa_qr, 0, 0, 0);
++        b.setPaddingRelative(px(14), 0, px(16), 0);
++        b.setTextColor(new ColorStateList(new int[][] {{android.R.attr.state_focused}, {}}, new int[] {INK, AMBER}));
++        tint(b, true, AMBER);
++        StateListDrawable pill = new StateListDrawable();
++        pill.addState(new int[] {android.R.attr.state_focused}, pill(0xF5FFFFFF));
++        pill.addState(new int[0], pill(0x99000000));
++        b.setBackground(pill);
++        b.setOnClickListener(v -> open("ConectarActivity"));
++        b.setVisibility(View.GONE);
++        return b;
++    }
++
++    private GradientDrawable pill(int color) {
++        GradientDrawable g = new GradientDrawable();
++        g.setColor(color);
++        g.setCornerRadius(px(17));
++        return g;
++    }
++
++    private void open(String activityName) {
++        try {
++            activity.startActivity(new Intent().setComponent(new ComponentName(pkg, pkg + "." + activityName)));
++        } catch (RuntimeException gone) {
++            // Casa was removed or refused: nothing to open.
++        }
++    }
++
+     private ImageView icon(int res) {
+         ImageView i = new ImageView(activity);
+         i.setImageResource(res);
+@@ -233,10 +267,11 @@ final class CasaRow {
+                 return true;
+             }
+             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return v == light;
+-            return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v == heater;
++            return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v == (connect.getVisibility() == View.VISIBLE ? connect : heater);
+         };
+         light.setOnKeyListener(keys);
+         heater.setOnKeyListener(keys);
++        connect.setOnKeyListener(keys);
+     }
+ 
+     void start() {
+@@ -250,6 +285,7 @@ final class CasaRow {
+     private void refresh() {
+         io.execute(() -> {
+             Integer l = null, h = null;
++            Boolean over = null;
+             String t = "—", hu = "—";
+             try (Cursor c = activity.getContentResolver().query(now, null, null, null, null)) {
+                 if (c != null && c.moveToFirst()) {
+@@ -257,13 +293,17 @@ final class CasaRow {
+                     h = c.getInt(c.getColumnIndexOrThrow("calefactor"));
+                     t = c.getString(c.getColumnIndexOrThrow("temperature"));
+                     hu = c.getString(c.getColumnIndexOrThrow("humidity"));
++                    int signedOut = c.getColumnIndex("session_over");   // an older Casa does not say
++                    over = signedOut >= 0 && c.getInt(signedOut) == 1;
+                 }
+             } catch (RuntimeException unavailable) {
+                 // Casa is busy starting or gone: keep the dashes.
+             }
+             Integer fl = l, fh = h;
+             String ft = t, fhu = hu;
++            Boolean signIn = over;
+             main.post(() -> {
++                if (signIn != null) offerConnect(signIn);
+                 tint(light, fl == null || fl < 0 ? null : fl == 1, AMBER);
+                 tint(heater, fh == null || fh < 0 ? null : fh == 1, ORANGE);
+                 temperature.setText(ft);
+@@ -272,6 +312,12 @@ final class CasaRow {
+         });
+     }
+ 
++    private void offerConnect(boolean offer) {
++        if (!offer && connect.isFocused()) heater.requestFocus();   // hiding it would send the focus anywhere
++        connect.setVisibility(offer ? View.VISIBLE : View.GONE);
++        climate.setVisibility(offer ? View.INVISIBLE : View.VISIBLE);
++    }
++
+     private int px(float dp) {
+         return Math.round(dp * density);
+     }
+diff --git a/launcher/app/src/main/res/drawable/ic_casa_qr.xml b/launcher/app/src/main/res/drawable/ic_casa_qr.xml
+new file mode 100644
+index 0000000..ddcd5f9
+--- /dev/null
++++ b/launcher/app/src/main/res/drawable/ic_casa_qr.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- casa_row: "Connect", a QR code to scan, a 1.5 stroke like the top bar. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="22dp" android:height="22dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5" android:strokeLineCap="round"
++        android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M4.5,4.5h5.5v5.5h-5.5zM14,4.5h5.5v5.5h-5.5zM4.5,14h5.5v5.5h-5.5zM14,14h2.5v2.5M19.5,14v0.01M14,19.5v0.01M19.5,17.5v2h-2.5" />
++</vector>
+diff --git a/launcher/app/src/main/res/values-es/strings.xml b/launcher/app/src/main/res/values-es/strings.xml
+index 46d3f65..fc10414 100644
+--- a/launcher/app/src/main/res/values-es/strings.xml
++++ b/launcher/app/src/main/res/values-es/strings.xml
+@@ -154,5 +154,6 @@
+     <string name="clock_format_12">12 horas</string>
+     <string name="clock_format_24">24 horas</string>
+     <string name="casa_light">Luz</string>
++    <string name="casa_connect">Conectar</string>
+     <string name="casa_heater">Calefactor</string>
+ </resources>
+diff --git a/launcher/app/src/main/res/values/config.xml b/launcher/app/src/main/res/values/config.xml
+index 5f59bab..c414e04 100644
+--- a/launcher/app/src/main/res/values/config.xml
++++ b/launcher/app/src/main/res/values/config.xml
+@@ -316,7 +316,8 @@
+     <string name="vpn_app_per_app" translatable="false"></string>
+     <!-- The Casa add-on's package (io.github.ignaciopd3.casa): with top_bar_capsule on, a second row under the top bar,
+          in the same dark glass, holds the living-room light and the heater (OK switches them; amber or orange while
+-         on) and the room's temperature and humidity. Empty: no row. Until Casa answers: dashes. -->
++         on) and the room's temperature and humidity, or "Connect" in their place when Smart Life has signed the TV
++         out. Empty: no row. Until Casa answers: dashes. -->
+     <string name="casa_row" translatable="false"></string>
+     <!-- The Casa add-on's package again, to keep it running without the row: its DNS guard gives the TV back its internet
+          when the private DNS server stops answering. casa_row already does it. Can also be set with "casa_service" in
+diff --git a/launcher/app/src/main/res/values/strings.xml b/launcher/app/src/main/res/values/strings.xml
+index c7d51b8..c16fe40 100644
+--- a/launcher/app/src/main/res/values/strings.xml
++++ b/launcher/app/src/main/res/values/strings.xml
+@@ -163,5 +163,6 @@
+     <string name="clock_format_12">12-hour</string>
+     <string name="clock_format_24">24-hour</string>
+     <string name="casa_light">Light</string>
++    <string name="casa_connect">Connect</string>
+     <string name="casa_heater">Heater</string>
+ </resources>
+-- 
+2.54.0.windows.1
+

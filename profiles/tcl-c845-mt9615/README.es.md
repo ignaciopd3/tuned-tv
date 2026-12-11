@@ -54,7 +54,7 @@ app de sistema persistente, y el ActivityManager la arranca al encender aunque e
 |---|---|---|
 | `window_animation_scale` / `transition_animation_scale` / `animator_duration_scale` | 1.0 | 0.25 |
 | `wifi_scan_always_enabled` | 1 | 0 |
-| `private_dns_mode` / `private_dns_specifier` | sin definir | `hostname` / `p2.freedns.controld.com` (DNS sobre TLS con bloqueo de anuncios y rastreadores) |
+| `private_dns_mode` / `private_dns_specifier` | sin definir | `hostname` / `p2.freedns.controld.com` (DNS sobre TLS con bloqueo de anuncios y rastreadores). Con el launcher de este repo (`casa_service`), si ese servidor deja de responder la tele usa el DNS de la red hasta que vuelva |
 
 **Registro del sistema más callado** (`props.conf`): el servicio de TV de TCL (`sita.*`) y el chip MediaTek (`MI3`)
 escribían unas 1.300 líneas por segundo. A `W` solo quedan avisos y errores: 35 líneas por segundo (−97 %). Dos

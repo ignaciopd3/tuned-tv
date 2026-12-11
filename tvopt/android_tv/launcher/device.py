@@ -10,6 +10,7 @@ from pathlib import Path
 from tvopt.adb.client import Adb, AdbError
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
+from tvopt.integrations.casa.ha import PKG as CASA
 
 LAUNCHER = "com.gathin.tvhome"
 _HOME = "am start -a android.intent.action.MAIN -c android.intent.category.HOME"
@@ -107,8 +108,8 @@ def install(
 
 
 def keep_alive(adb: Adb, log: Log) -> None:
-    """restore_key_services donde el inicio es de otro (Fire OS). Un cierre forzado le quita al launcher la
-    accesibilidad y nada lo vuelve a abrir, así que se quedaba el inicio de Amazon. GuardRevival es una escucha de
+    """restore_key_services. Un cierre forzado le quita al launcher la accesibilidad: los botones del mando dejan de
+    ir y, donde el inicio es de otro (Fire OS), se quedaba el inicio de Amazon. GuardRevival es una escucha de
     avisos que Android vuelve a conectar tras el cierre; con permiso para escribir ajustes, repone la accesibilidad.
     Con el historial de uso, al volver sabe si el inicio de Amazon ya está delante y sale de él."""
     out = adb.shell(
@@ -121,6 +122,16 @@ def keep_alive(adb: Adb, log: Log) -> None:
             1, tr("No se pudo dar al launcher los permisos de ajustes e historial de uso ni activar GuardRevival")
         )
     log.ok(tr("El launcher vuelve solo tras un cierre forzado (GuardRevival, permisos de ajustes e historial de uso)"))
+
+
+def allow_dns_guard(adb: Adb, log: Log) -> None:
+    """Con un DNS privado fijo, la tele se queda sin internet si ese servidor cae. Casa (DnsGuard) la pasa entonces al
+    DNS de la red y vuelve después; para cambiar ese ajuste necesita este permiso. Sin él, todo lo demás funciona."""
+    out = adb.shell(f"pm grant {CASA} android.permission.WRITE_SECURE_SETTINGS && echo listo || echo no")
+    if "listo" in out:
+        log.ok(tr("Si el DNS privado deja de responder, la tele usa el de la red hasta que vuelva"))
+    else:
+        log.warn(tr("Sin permiso para el DNS de reserva: si el DNS privado cae, la tele se queda sin internet"))
 
 
 def keep_home_front(adb: Adb, start: str = _HOME, sleep: Callable[[float], None] = time.sleep) -> None:

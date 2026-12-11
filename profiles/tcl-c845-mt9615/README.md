@@ -52,7 +52,7 @@ persistent system app, and the ActivityManager starts it at boot even when disab
 |---|---|---|
 | `window_animation_scale` / `transition_animation_scale` / `animator_duration_scale` | 1.0 | 0.25 |
 | `wifi_scan_always_enabled` | 1 | 0 |
-| `private_dns_mode` / `private_dns_specifier` | unset | `hostname` / `p2.freedns.controld.com` (DNS-over-TLS with ad and tracker blocking) |
+| `private_dns_mode` / `private_dns_specifier` | unset | `hostname` / `p2.freedns.controld.com` (DNS-over-TLS with ad and tracker blocking). With this repo's launcher (`casa_service`), if that server stops answering the TV uses the network's own DNS until it is back |
 
 **A quieter system log** (`props.conf`): TCL's TV service (`sita.*`) and the MediaTek chip (`MI3`) wrote about 1,300
 log lines per second. At `W`, only warnings and errors remain: 35 lines per second (−97 %). Two tags that repeat

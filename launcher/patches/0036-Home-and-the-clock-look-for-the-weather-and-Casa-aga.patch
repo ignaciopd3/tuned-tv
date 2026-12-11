@@ -1,0 +1,439 @@
+From 3a7bebdfbcf6f3634c3752152432fac35700681d Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 15:11:31 +0100
+Subject: [PATCH 36/38] Home and the clock look for the weather and Casa again
+ until Android finds them
+
+Both asked once, while Android was still starting after a power cut, and stayed without the add-on until the next restart. ProviderWatch looks again, at most once a minute. The weather is also read as soon as the internet is back (the router starts later than the TV) instead of up to half an hour later.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../sumyabazar1/weather/NowProvider.java      |  4 +-
+ .../sumyabazar1/weather/NowTextTest.java      |  1 +
+ .../main/java/com/gathin/tvhome/CasaRow.java  | 34 ++------
+ .../java/com/gathin/tvhome/ClockCasa.java     | 25 ++----
+ .../java/com/gathin/tvhome/MainActivity.java  |  3 +
+ .../java/com/gathin/tvhome/ProviderWatch.java | 77 +++++++++++++++++++
+ .../java/com/gathin/tvhome/WeatherNow.java    | 55 ++++++-------
+ .../com/gathin/tvhome/ProviderWatchTest.java  | 19 +++++
+ 8 files changed, 145 insertions(+), 73 deletions(-)
+ create mode 100644 launcher/app/src/main/java/com/gathin/tvhome/ProviderWatch.java
+ create mode 100644 launcher/app/src/test/java/com/gathin/tvhome/ProviderWatchTest.java
+
+diff --git a/addons/weather/app/src/main/java/io/github/sumyabazar1/weather/NowProvider.java b/addons/weather/app/src/main/java/io/github/sumyabazar1/weather/NowProvider.java
+index 4092cfb..0edef6f 100644
+--- a/addons/weather/app/src/main/java/io/github/sumyabazar1/weather/NowProvider.java
++++ b/addons/weather/app/src/main/java/io/github/sumyabazar1/weather/NowProvider.java
+@@ -44,7 +44,9 @@ public final class NowProvider extends ContentProvider {
+         SharedPreferences now = ctx.getSharedPreferences("now", Context.MODE_PRIVATE);
+         boolean sameCity = now.contains("lat") && now.getLong("lat", 0) == lat && now.getLong("lon", 0) == lon;
+         boolean sameLanguage = Locale.getDefault().toLanguageTag().equals(now.getString("lang", ""));
+-        if (NowText.needsFetch(System.currentTimeMillis(), now.getLong("fetched", 0), now.getLong("tried", 0), sameCity,
++        // ?online=1: the internet has just come back, so a try that failed before it did does not count.
++        long tried = uri.getBooleanQueryParameter("online", false) ? 0 : now.getLong("tried", 0);
++        if (NowText.needsFetch(System.currentTimeMillis(), now.getLong("fetched", 0), tried, sameCity,
+                 sameLanguage)) {
+             fetch(ctx, now, lat, lon);
+         }
+diff --git a/addons/weather/app/src/test/java/io/github/sumyabazar1/weather/NowTextTest.java b/addons/weather/app/src/test/java/io/github/sumyabazar1/weather/NowTextTest.java
+index 27cc367..b8eb7fb 100644
+--- a/addons/weather/app/src/test/java/io/github/sumyabazar1/weather/NowTextTest.java
++++ b/addons/weather/app/src/test/java/io/github/sumyabazar1/weather/NowTextTest.java
+@@ -53,6 +53,7 @@ public class NowTextTest {
+         assertTrue(NowText.needsFetch(now, now - 31 * MIN, now - 31 * MIN, true, true));
+         assertFalse(NowText.needsFetch(now, now - 31 * MIN, now - 2 * MIN, true, true));
+         assertTrue(NowText.needsFetch(now, now - 31 * MIN, now - 6 * MIN, true, true));
++        assertTrue(NowText.needsFetch(now, now - 31 * MIN, 0, true, true));   // ?online=1 forgets the failed try
+     }
+ 
+     @Test
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+index d72fc47..c52a773 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+@@ -5,7 +5,6 @@ import android.content.Context;
+ import android.content.Intent;
+ import android.content.ServiceConnection;
+ import android.content.res.ColorStateList;
+-import android.database.ContentObserver;
+ import android.database.Cursor;
+ import android.graphics.drawable.GradientDrawable;
+ import android.net.Uri;
+@@ -39,21 +38,14 @@ final class CasaRow {
+     private final Handler main = new Handler(Looper.getMainLooper());
+     private final ExecutorService io = Executors.newSingleThreadExecutor();
+     private TextView light, heater, temperature, humidity;
+-    private final ContentObserver observer;
+-    private final Runnable startAgain = this::start;
+-    private boolean watching;
++    private final ProviderWatch watch;
+ 
+     private CasaRow(MainActivity activity, String pkg) {
+         this.activity = activity;
+         this.pkg = pkg;
+         this.now = Uri.parse("content://" + pkg + ".now/now");
+         this.density = activity.getResources().getDisplayMetrics().density;
+-        this.observer = new ContentObserver(main) {
+-            @Override
+-            public void onChange(boolean selfChange) {
+-                refresh();
+-            }
+-        };
++        this.watch = new ProviderWatch(activity, main, () -> now, this::refresh);
+     }
+ 
+     /**
+@@ -63,14 +55,13 @@ final class CasaRow {
+      */
+     static CasaRow attach(MainActivity activity, String pkg, LinearLayout bar, int leftBlockId) {
+         if (pkg.isEmpty()) return null;
+-        keepCasaUp(activity.getApplicationContext(), pkg, RETRY_MS);
++        keepCasaUp(activity.getApplicationContext(), pkg, ProviderWatch.RETRY_MS);
+         CasaRow row = new CasaRow(activity, pkg);
+         row.build(bar, leftBlockId);
+         return row;
+     }
+ 
+     private static boolean bound;
+-    private static final long RETRY_MS = 3000, RETRY_MAX_MS = 60_000;
+     private static final Handler REBIND = new Handler(Looper.getMainLooper());
+ 
+     /**
+@@ -97,7 +88,7 @@ final class CasaRow {
+                 release(app, this);
+                 bound = false;
+                 // The new Casa may still be installing: try again in a moment.
+-                REBIND.postDelayed(() -> keepCasaUp(app, pkg, RETRY_MS), RETRY_MS);
++                REBIND.postDelayed(() -> keepCasaUp(app, pkg, ProviderWatch.RETRY_MS), ProviderWatch.RETRY_MS);
+             }
+         };
+         try {
+@@ -109,7 +100,7 @@ final class CasaRow {
+         if (bound) return;
+         release(app, connection);   // a failed bind still has to be released
+         Log.w("CasaRow", "Casa is not answering yet; next try in " + retryMs + " ms");
+-        REBIND.postDelayed(() -> keepCasaUp(app, pkg, Math.min(retryMs * 2, RETRY_MAX_MS)), retryMs);
++        REBIND.postDelayed(() -> keepCasaUp(app, pkg, ProviderWatch.nextRetry(retryMs)), retryMs);
+     }
+ 
+     private static void release(Context app, ServiceConnection connection) {
+@@ -246,22 +237,11 @@ final class CasaRow {
+     }
+ 
+     void start() {
+-        main.removeCallbacks(startAgain);
+-        if (!watching) {
+-            try {
+-                activity.getContentResolver().registerContentObserver(now, false, observer);
+-                watching = true;
+-            } catch (SecurityException notFoundYet) {   // Android throws this while it does not find Casa's provider
+-                main.postDelayed(startAgain, RETRY_MS);
+-            }
+-        }
+-        refresh();
++        watch.start();
+     }
+ 
+     void stop() {
+-        main.removeCallbacks(startAgain);
+-        if (watching) activity.getContentResolver().unregisterContentObserver(observer);
+-        watching = false;
++        watch.stop();
+     }
+ 
+     private void refresh() {
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/ClockCasa.java b/launcher/app/src/main/java/com/gathin/tvhome/ClockCasa.java
+index 42ede86..34fb2ce 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/ClockCasa.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/ClockCasa.java
+@@ -1,7 +1,6 @@
+ package com.gathin.tvhome;
+ 
+ import android.content.Context;
+-import android.database.ContentObserver;
+ import android.database.Cursor;
+ import android.net.Uri;
+ import android.os.Handler;
+@@ -30,12 +29,12 @@ final class ClockCasa {
+     private final ExecutorService io = Executors.newSingleThreadExecutor();
+     private final TextView weatherLine, outsideLabel, temperature, humidity;
+     private final LinearLayout homeColumn;
+-    private final ContentObserver observer;
+-    private boolean watching, hasReading;
++    private final ProviderWatch watch;
++    private boolean hasReading;
+ 
+-    /** The columns when Casa is installed and answers; null otherwise, and the clock stays as it was. */
++    /** Null without casa_row. Until Casa answers the Home column stays hidden and the clock looks as it was. */
+     static ClockCasa attach(Context ctx, View root, String pkg) {
+-        if (pkg == null || pkg.isEmpty() || ctx.getPackageManager().resolveContentProvider(pkg + ".now", 0) == null) return null;
++        if (pkg == null || pkg.isEmpty()) return null;
+         return new ClockCasa(ctx, root, pkg);
+     }
+ 
+@@ -75,12 +74,7 @@ final class ClockCasa {
+                 ViewGroup.LayoutParams.WRAP_CONTENT));
+         block.addView(pair, at, lineParams);   // where the weather line was, with its margins
+ 
+-        observer = new ContentObserver(main) {
+-            @Override
+-            public void onChange(boolean selfChange) {
+-                refresh();
+-            }
+-        };
++        watch = new ProviderWatch(ctx, main, () -> now, this::refresh);
+         relabel();
+     }
+ 
+@@ -134,16 +128,11 @@ final class ClockCasa {
+     }
+ 
+     void start() {
+-        if (!watching) {
+-            ctx.getContentResolver().registerContentObserver(now, false, observer);
+-            watching = true;
+-        }
+-        refresh();
++        watch.start();
+     }
+ 
+     void stop() {
+-        if (watching) ctx.getContentResolver().unregisterContentObserver(observer);
+-        watching = false;
++        watch.stop();
+     }
+ 
+     private void refresh() {
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+index 8552480..4126c8b 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+@@ -406,6 +406,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+             if (validated && startPending != null) handler.post(openWhenOnline);
+             if (validated == lastValidated) return;
+             lastValidated = validated;
++            if (validated) handler.post(() -> {
++                if (weather != null && !stopped) weather.online();
++            });
+             if (wifiNoInternetTint != null) handler.post(MainActivity.this::updateWifiLabel);
+         }
+     };
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/ProviderWatch.java b/launcher/app/src/main/java/com/gathin/tvhome/ProviderWatch.java
+new file mode 100644
+index 0000000..75298b6
+--- /dev/null
++++ b/launcher/app/src/main/java/com/gathin/tvhome/ProviderWatch.java
+@@ -0,0 +1,77 @@
++package com.gathin.tvhome;
++
++import android.content.Context;
++import android.database.ContentObserver;
++import android.net.Uri;
++import android.os.Handler;
++import android.util.Log;
++import java.util.function.Supplier;
++
++/**
++ * Watches an add-on's provider while a screen shows it, and reads it at once and on every change. In the first seconds
++ * after a power cut Android may say the add-on is not there; asking once and believing it left Home without it until
++ * the next restart, so a provider that is not found is looked for again, at most once a minute.
++ */
++final class ProviderWatch {
++    static final long RETRY_MS = 3000;
++    private static final long RETRY_MAX_MS = 60_000;
++
++    private final Context ctx;
++    private final Handler main;
++    private final Supplier<Uri> uri;
++    private final Runnable read;
++    private final ContentObserver observer;
++    private final Runnable look = this::look;
++    private boolean watching;
++    private long retryMs;
++
++    /** @param uri what to watch, or null while its add-on is not found; asked again on every try */
++    ProviderWatch(Context ctx, Handler main, Supplier<Uri> uri, Runnable read) {
++        this.ctx = ctx;
++        this.main = main;
++        this.uri = uri;
++        this.read = read;
++        observer = new ContentObserver(main) {
++            @Override
++            public void onChange(boolean selfChange) {
++                read.run();
++            }
++        };
++    }
++
++    void start() {
++        main.removeCallbacks(look);
++        retryMs = RETRY_MS;
++        if (watching) read.run();
++        else look();
++    }
++
++    void stop() {
++        main.removeCallbacks(look);
++        if (watching) ctx.getContentResolver().unregisterContentObserver(observer);
++        watching = false;
++    }
++
++    private void look() {
++        Uri found = uri.get();
++        if (found != null) {
++            try {
++                ctx.getContentResolver().registerContentObserver(found, false, observer);
++                watching = true;
++            } catch (SecurityException notFoundYet) {
++                // what Android throws for a provider it does not find
++            }
++        }
++        if (!watching) {
++            Log.w("ProviderWatch", (found == null ? "an add-on" : found.getAuthority()) + " not found yet; next try in "
++                    + retryMs + " ms");
++            main.postDelayed(look, retryMs);
++            retryMs = nextRetry(retryMs);
++        }
++        read.run();
++    }
++
++    static long nextRetry(long ms) {
++        return Math.min(ms * 2, RETRY_MAX_MS);
++    }
++}
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/WeatherNow.java b/launcher/app/src/main/java/com/gathin/tvhome/WeatherNow.java
+index e475244..8537d4d 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/WeatherNow.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/WeatherNow.java
+@@ -1,7 +1,6 @@
+ package com.gathin.tvhome;
+ 
+ import android.content.Context;
+-import android.database.ContentObserver;
+ import android.database.Cursor;
+ import android.net.Uri;
+ import android.os.Handler;
+@@ -38,47 +37,38 @@ final class WeatherNow {
+     }
+ 
+     private final Context ctx;
+-    private final Uri uri;
++    private final String pkg;
+     private final Handler main;
+     private final Runnable onChange;
+     private final ExecutorService io = Executors.newSingleThreadExecutor();
+-    private final ContentObserver observer;
++    private final ProviderWatch watch;
+     /** Asked again this often while on screen (the screensaver runs for hours); the add-on fetches only when stale. */
+     private static final long REREAD_MS = 30 * 60_000L;
+     private final Runnable reread = this::rereadTick;
+-    private boolean watching;
++    private volatile Uri uri;   // null until Android finds the add-on
+     private Now now;
+ 
+-    private WeatherNow(Context ctx, Uri uri, Handler main, Runnable onChange) {
++    private WeatherNow(Context ctx, String pkg, Handler main, Runnable onChange) {
+         this.ctx = ctx;
+-        this.uri = uri;
++        this.pkg = pkg;
+         this.main = main;
+         this.onChange = onChange;
+-        observer = new ContentObserver(main) {
+-            @Override
+-            public void onChange(boolean selfChange) {
+-                read();
+-            }
+-        };
++        watch = new ProviderWatch(ctx, main, this::find, this::read);
+     }
+ 
+-    /** Null when the key is empty or the package publishes no weather of its own. */
++    /** Null when the key is empty. */
+     static WeatherNow create(Context ctx, String pkg, Handler main, Runnable onChange) {
+-        Uri uri = GameDay.ownProviderUri(ctx, pkg, META, "now");
+-        return uri == null ? null : new WeatherNow(ctx, uri, main, onChange);
++        return pkg == null || pkg.trim().isEmpty() ? null : new WeatherNow(ctx, pkg, main, onChange);
++    }
++
++    private Uri find() {
++        if (uri == null) uri = GameDay.ownProviderUri(ctx, pkg, META, "now");
++        return uri;
+     }
+ 
+     /** On screen: read now (the add-on fetches if its copy is old) and watch for the fresh one. */
+     void start() {
+-        if (!watching) {
+-            try {
+-                ctx.getContentResolver().registerContentObserver(uri, false, observer);
+-                watching = true;
+-            } catch (SecurityException e) {
+-                // The add-on's provider went away; the line keeps what it had.
+-            }
+-        }
+-        read();
++        watch.start();
+         main.removeCallbacks(reread);
+         main.postDelayed(reread, REREAD_MS);
+     }
+@@ -91,8 +81,7 @@ final class WeatherNow {
+     /** Off screen: nothing is read, so the add-on fetches nothing. */
+     void stop() {
+         main.removeCallbacks(reread);
+-        if (watching) ctx.getContentResolver().unregisterContentObserver(observer);
+-        watching = false;
++        watch.stop();
+     }
+ 
+     void shutdown() {
+@@ -102,10 +91,22 @@ final class WeatherNow {
+ 
+     /** One query off the main thread (the provider lives in the add-on's process), then onChange on the main thread. */
+     void read() {
++        read(uri);
++    }
++
++    /** The internet is back (the router takes longer than the TV after a power cut): an old copy is fetched now, even
++     *  if a try failed a moment ago, instead of at the next re-read. */
++    void online() {
++        Uri u = uri;
++        if (u != null) read(u.buildUpon().appendQueryParameter("online", "1").build());
++    }
++
++    private void read(Uri from) {
++        if (from == null) return;
+         try {
+             io.execute(() -> {
+                 Object[] row = null;
+-                try (Cursor c = ctx.getContentResolver().query(uri, COLUMNS, null, null, null)) {
++                try (Cursor c = ctx.getContentResolver().query(from, COLUMNS, null, null, null)) {
+                     if (c != null && c.moveToFirst()) {
+                         row = new Object[] {c.getString(0), c.getString(1), c.getString(2), c.getInt(3), c.getInt(4)};
+                     }
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/ProviderWatchTest.java b/launcher/app/src/test/java/com/gathin/tvhome/ProviderWatchTest.java
+new file mode 100644
+index 0000000..20ea434
+--- /dev/null
++++ b/launcher/app/src/test/java/com/gathin/tvhome/ProviderWatchTest.java
+@@ -0,0 +1,19 @@
++package com.gathin.tvhome;
++
++import static org.junit.Assert.assertEquals;
++
++import org.junit.Test;
++
++public class ProviderWatchTest {
++    @Test
++    public void triesSpreadOutToOneAMinuteAndNeverStop() {
++        long ms = ProviderWatch.RETRY_MS, waited = 0;
++        for (int i = 0; i < 4; i++) {
++            waited += ms;
++            ms = ProviderWatch.nextRetry(ms);
++        }
++        assertEquals(45_000, waited);   // 3 + 6 + 12 + 24 s: four tries in the first minute
++        for (int i = 0; i < 100; i++) ms = ProviderWatch.nextRetry(ms);
++        assertEquals(60_000, ms);
++    }
++}
+-- 
+2.54.0.windows.1
+

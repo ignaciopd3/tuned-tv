@@ -1,0 +1,61 @@
+From b7c331b5e7033f32a879ba845883f0926d14c51d Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 15:11:32 +0100
+Subject: [PATCH 37/38] Config: a damaged config.json falls back to the last
+ good copy
+
+It deleted the copy and showed the stock Home. The copy is now written only when it changes, beside and renamed, so a power cut never leaves half of one.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../main/java/com/gathin/tvhome/Config.java   | 29 +++++++++++++------
+ 1 file changed, 20 insertions(+), 9 deletions(-)
+
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/Config.java b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+index 52db3c4..199bffe 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/Config.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+@@ -859,20 +859,31 @@ final class Config {
+      */
+     private static JSONObject readOverlay(Context ctx, File file, boolean mounted) {
+         File copy = new File(ctx.getFilesDir(), FILE_NAME);
+-        if (!mounted) return read(copy);
+-        JSONObject json = read(file);
+-        if (json == null) {
++        if (!mounted || file == null) return read(copy);
++        if (!file.exists()) {   // the theme was taken off
+             copy.delete();
+-        } else {
+-            try (FileOutputStream out = new FileOutputStream(copy)) {
+-                out.write(json.toString().getBytes(StandardCharsets.UTF_8));
+-            } catch (IOException e) {
+-                Log.w(TAG, "could not keep a copy of " + file + ": " + e.getMessage());
+-            }
++            return null;
+         }
++        JSONObject json = read(file);
++        JSONObject kept = read(copy);
++        if (json == null) return kept;   // damaged: the last good one rather than the stock Home
++        if (kept == null || !kept.toString().equals(json.toString())) keep(json, copy);
+         return json;
+     }
+ 
++    /** Written beside and renamed, so a power cut leaves the old copy or the new one, never half of one. */
++    private static void keep(JSONObject json, File copy) {
++        File fresh = new File(copy.getPath() + ".new");
++        try (FileOutputStream out = new FileOutputStream(fresh)) {
++            out.write(json.toString().getBytes(StandardCharsets.UTF_8));
++            out.getFD().sync();
++        } catch (IOException e) {
++            Log.w(TAG, "could not keep a copy of " + FILE_NAME + ": " + e.getMessage());
++            return;
++        }
++        if (!fresh.renameTo(copy)) Log.w(TAG, "could not keep a copy of " + FILE_NAME);
++    }
++
+     private static JSONObject read(File file) {
+         if (file == null || !file.isFile()) return null;
+         if (file.length() > 64 * 1024) {
+-- 
+2.54.0.windows.1
+

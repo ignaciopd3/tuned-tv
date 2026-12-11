@@ -12,6 +12,8 @@ launcher (`run.py launcher`) en Android TV, Google TV y Fire TV.
 | 🔥 **Gas** | Oscurece la pantalla, pone una alarma roja grande y pita cada 3 segundos hasta que pulses OK. | Red de casa, al momento |
 | 💡 **Luz** · ♨️ **Calefactor** | Botones en el inicio, junto a la barra de arriba, y si quieres en un botón del mando. | Red de casa, sin internet |
 | 🌡️ **Temperatura y humedad** | Las de casa, en el inicio y en el reloj de reposo, al lado del tiempo de fuera. | Nube de Tuya |
+| 🔋 **Pila baja** | Un aviso pequeño cuando el sensor de la puerta o el de temperatura está al 15 % o menos. Uno al día como mucho. | Nube de Tuya |
+| 🔑 **Sesión caducada** | Si Smart Life cierra la sesión de la tele, el inicio enseña **Conectar** en el sitio de la temperatura: ábrelo y escanea el código con el móvil. Sin ordenador. | Nube de Tuya |
 
 Los avisos salen encima de cualquier canal, app o entrada HDMI, con la tele encendida.
 
@@ -70,7 +72,7 @@ Además:
    Después, `uv run run.py launcher --perfil <perfil>`.
 5. **Prueba los avisos** sin abrir la puerta de verdad:
    ```bash
-   adb shell am start -n io.github.ignaciopd3.casa/.ImportActivity --es simulate puerta   # o sigue, cerrada
+   adb shell am start -n io.github.ignaciopd3.casa/.ImportActivity --es simulate puerta   # o sigue, cerrada, pila, caducada
    ```
    `simulate gas` hace sonar la alarma a todo volumen (`gas-normal` la quita). Avisa en casa antes de probarla.
 

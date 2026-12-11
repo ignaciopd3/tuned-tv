@@ -1,0 +1,156 @@
+From b45f627cca0eedca0cff9d57f29d51ea8b282951 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 15:05:01 +0100
+Subject: [PATCH] casa_row: the row and Casa's service no longer depend on one
+ question asked while Android starts
+
+After a power cut Home started before Android found the Casa add-on: the row was left out and the service never bound, until the next restart. The row is now built whenever casa_row is set, and binding and observing Casa are tried again until they work.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../main/java/com/gathin/tvhome/CasaRow.java  | 58 +++++++++++--------
+ launcher/app/src/main/res/values/config.xml   |  2 +-
+ 2 files changed, 36 insertions(+), 24 deletions(-)
+
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+index 18d1bb8..d72fc47 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+@@ -12,6 +12,7 @@ import android.net.Uri;
+ import android.os.Handler;
+ import android.os.IBinder;
+ import android.os.Looper;
++import android.util.Log;
+ import android.view.Gravity;
+ import android.view.KeyEvent;
+ import android.view.View;
+@@ -39,6 +40,7 @@ final class CasaRow {
+     private final ExecutorService io = Executors.newSingleThreadExecutor();
+     private TextView light, heater, temperature, humidity;
+     private final ContentObserver observer;
++    private final Runnable startAgain = this::start;
+     private boolean watching;
+ 
+     private CasaRow(MainActivity activity, String pkg) {
+@@ -54,26 +56,31 @@ final class CasaRow {
+         };
+     }
+ 
+-    /** Adds the row when Casa is installed and answers; null otherwise, and the top bar stays as it was. */
++    /**
++     * Adds the row whenever casa_row names Casa, without asking Android whether it is installed: in the first seconds
++     * after a power cut Android may still say it is not, and a Home that believed it stayed without the row, and Casa
++     * without its service, until the next restart (TCL C845). Until Casa answers the row shows dashes.
++     */
+     static CasaRow attach(MainActivity activity, String pkg, LinearLayout bar, int leftBlockId) {
+-        if (pkg.isEmpty() || activity.getPackageManager().resolveContentProvider(pkg + ".now", 0) == null) return null;
+-        keepCasaUp(activity.getApplicationContext(), pkg, 0);
++        if (pkg.isEmpty()) return null;
++        keepCasaUp(activity.getApplicationContext(), pkg, RETRY_MS);
+         CasaRow row = new CasaRow(activity, pkg);
+         row.build(bar, leftBlockId);
+         return row;
+     }
+ 
+     private static boolean bound;
+-    private static final long REBIND_MS = 3000;
+-    private static final int REBIND_TRIES = 20;   // a minute, then the next start of Home binds it
++    private static final long RETRY_MS = 3000, RETRY_MAX_MS = 60_000;
+     private static final Handler REBIND = new Handler(Looper.getMainLooper());
+ 
+     /**
+      * Binds Casa's service for as long as the launcher's process lives, which keeps its alerts running over any channel.
+      * TCL refuses to let Casa make itself a foreground service from the background, but a binding from Home is allowed.
+      * When Casa is updated or force-stopped Android ends the binding for good (onBindingDied), so it is made again.
++     * A bind that fails is tried again until it works, at most once a minute: Home may not start again for weeks.
+      */
+-    private static void keepCasaUp(Context app, String pkg, int retriesLeft) {
++    private static void keepCasaUp(Context app, String pkg, long retryMs) {
++        REBIND.removeCallbacksAndMessages(null);   // one chain of tries, however many times Home is rebuilt
+         if (bound) return;
+         ServiceConnection connection = new ServiceConnection() {
+             @Override
+@@ -87,30 +94,29 @@ final class CasaRow {
+ 
+             @Override
+             public void onBindingDied(ComponentName name) {
+-                try {
+-                    app.unbindService(this);
+-                } catch (IllegalArgumentException alreadyGone) {
+-                    // nothing left to release
+-                }
++                release(app, this);
+                 bound = false;
+                 // The new Casa may still be installing: try again in a moment.
+-                REBIND.postDelayed(() -> keepCasaUp(app, pkg, REBIND_TRIES), REBIND_MS);
++                REBIND.postDelayed(() -> keepCasaUp(app, pkg, RETRY_MS), RETRY_MS);
+             }
+         };
+         try {
+             bound = app.bindService(new Intent().setComponent(new ComponentName(pkg, pkg + ".CasaService")), connection,
+                     Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT);
+         } catch (RuntimeException refused) {
+-            // An older Casa without the service, or without our permission: the row still reads what it can.
+-            return;
++            // Not ready yet, or an older Casa without the service: the row still reads what it can.
+         }
+-        if (!bound) {
+-            try {
+-                app.unbindService(connection);   // a failed bind still has to be released
+-            } catch (IllegalArgumentException notRegistered) {
+-                // older Android: nothing was registered
+-            }
+-            if (retriesLeft > 0) REBIND.postDelayed(() -> keepCasaUp(app, pkg, retriesLeft - 1), REBIND_MS);
++        if (bound) return;
++        release(app, connection);   // a failed bind still has to be released
++        Log.w("CasaRow", "Casa is not answering yet; next try in " + retryMs + " ms");
++        REBIND.postDelayed(() -> keepCasaUp(app, pkg, Math.min(retryMs * 2, RETRY_MAX_MS)), retryMs);
++    }
++
++    private static void release(Context app, ServiceConnection connection) {
++        try {
++            app.unbindService(connection);
++        } catch (IllegalArgumentException alreadyGone) {
++            // nothing left to release
+         }
+     }
+ 
+@@ -240,14 +246,20 @@ final class CasaRow {
+     }
+ 
+     void start() {
++        main.removeCallbacks(startAgain);
+         if (!watching) {
+-            activity.getContentResolver().registerContentObserver(now, false, observer);
+-            watching = true;
++            try {
++                activity.getContentResolver().registerContentObserver(now, false, observer);
++                watching = true;
++            } catch (SecurityException notFoundYet) {   // Android throws this while it does not find Casa's provider
++                main.postDelayed(startAgain, RETRY_MS);
++            }
+         }
+         refresh();
+     }
+ 
+     void stop() {
++        main.removeCallbacks(startAgain);
+         if (watching) activity.getContentResolver().unregisterContentObserver(observer);
+         watching = false;
+     }
+diff --git a/launcher/app/src/main/res/values/config.xml b/launcher/app/src/main/res/values/config.xml
+index 7f9c564..6404d3e 100644
+--- a/launcher/app/src/main/res/values/config.xml
++++ b/launcher/app/src/main/res/values/config.xml
+@@ -316,7 +316,7 @@
+     <string name="vpn_app_per_app" translatable="false"></string>
+     <!-- The Casa add-on's package (io.github.ignaciopd3.casa): with top_bar_capsule on, a second row under the top bar,
+          in the same dark glass, holds the living-room light and the heater (OK switches them; amber or orange while
+-         on) and the room's temperature and humidity. Empty, or Casa not installed: no row. -->
++         on) and the room's temperature and humidity. Empty: no row. Until Casa answers: dashes. -->
+     <string name="casa_row" translatable="false"></string>
+     <!-- The date on the greeting's line instead of beside the clock, so the weather there shows the whole sky, the
+          feels-like and the next days on two lines; with adb_warning, the warning becomes a short badge at the end of
+-- 
+2.54.0.windows.1
+

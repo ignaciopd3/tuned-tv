@@ -1,0 +1,212 @@
+From 19eef5991134df5302633b4e57103ac21771496e Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 15:11:32 +0100
+Subject: [PATCH 38/38] Casa: waits and durations on the clock that never jumps
+
+A TV without a clock battery starts after a power cut in the past (a TCL C845 in January 2024). Setting the time then looked like years without the cloud or with the door open, and could warn for nothing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../github/ignaciopd3/casa/CasaService.java   | 25 +++++++++++--------
+ .../io/github/ignaciopd3/casa/GasWatch.java   |  6 ++---
+ .../io/github/ignaciopd3/casa/HaWatch.java    |  4 +--
+ .../github/ignaciopd3/casa/TimbreService.java |  8 +++---
+ 4 files changed, 23 insertions(+), 20 deletions(-)
+
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+index 181482c..1a9cc49 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+@@ -11,6 +11,7 @@ import android.os.Bundle;
+ import android.os.Handler;
+ import android.os.IBinder;
+ import android.os.Looper;
++import android.os.SystemClock;
+ import android.widget.Toast;
+ import java.security.SecureRandom;
+ import java.util.Arrays;
+@@ -41,6 +42,8 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     private MqttWatch mqtt;
+     private GasWatch gasWatch;
+     private String lastGas;
++    // Times here are elapsedRealtime: a TV without a clock battery starts after a power cut in the past, and setting
++    // the time then looked like years without the cloud or with the door open.
+     private long cloudDownSince, gasDownSince, haDownSince;
+     private boolean cloudWarned, gasWarned, haWarned, doorKnown, tuyaUp;
+     private volatile boolean haUp;
+@@ -53,7 +56,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     private final Runnable doorTick = new Runnable() {
+         @Override
+         public void run() {
+-            show(door.onTick(System.currentTimeMillis()));
++            show(door.onTick(SystemClock.elapsedRealtime()));
+             scheduleDoorTick();
+         }
+     };
+@@ -67,7 +70,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     private final BroadcastReceiver screenOn = new BroadcastReceiver() {
+         @Override
+         public void onReceive(Context c, Intent i) {
+-            show(door.onScreenOn(System.currentTimeMillis()));
++            show(door.onScreenOn(SystemClock.elapsedRealtime()));
+         }
+     };
+ 
+@@ -142,7 +145,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         lastRing = new long[c == null ? 0 : c.doorbells.size()];
+         Arrays.fill(lastRing, -1);
+         if (c != null) {
+-            haDownSince = System.currentTimeMillis();   // warned about if it never connects
++            haDownSince = SystemClock.elapsedRealtime();   // warned about if it never connects
+             haWarned = false;
+             HaWatch w = new HaWatch(c, () -> WebSocket.connect(c.ws, 10_000), this);
+             haWatch = w;
+@@ -171,7 +174,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     @Override
+     public void cloudLink(boolean up) {
+         main.post(() -> {
+-            cloudDownSince = up ? 0 : (cloudDownSince == 0 ? System.currentTimeMillis() : cloudDownSince);
++            cloudDownSince = up ? 0 : (cloudDownSince == 0 ? SystemClock.elapsedRealtime() : cloudDownSince);
+             if (up) cloudWarned = false;
+             tuyaUp = up;
+             publishLink();
+@@ -201,7 +204,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     @Override
+     public void haLink(boolean up) {
+         main.post(() -> {
+-            haDownSince = up ? 0 : (haDownSince == 0 ? System.currentTimeMillis() : haDownSince);
++            haDownSince = up ? 0 : (haDownSince == 0 ? SystemClock.elapsedRealtime() : haDownSince);
+             if (up) haWarned = false;
+             haUp = up;
+             publishLink();
+@@ -249,7 +252,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     }
+ 
+     private void onRing(int i) {
+-        long now = System.currentTimeMillis();
++        long now = SystemClock.elapsedRealtime();
+         lastRing[i] = now;
+         timbre.show(card(i, now, TimbreClient.RING));
+     }
+@@ -349,14 +352,14 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     @Override
+     public void gasLink(boolean up) {
+         main.post(() -> {
+-            gasDownSince = up ? 0 : (gasDownSince == 0 ? System.currentTimeMillis() : gasDownSince);
++            gasDownSince = up ? 0 : (gasDownSince == 0 ? SystemClock.elapsedRealtime() : gasDownSince);
+             if (up) gasWarned = false;
+         });
+     }
+ 
+     /** One reading, on the main thread: the state for the row, and the door and gas messages. */
+     private void apply(String role, Roles.Field f, Object value) {
+-        long now = System.currentTimeMillis();
++        long now = SystemClock.elapsedRealtime();
+         State s = copy();
+         switch (f) {
+             case ON:
+@@ -405,12 +408,12 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     private void scheduleDoorTick() {
+         main.removeCallbacks(doorTick);
+         long at = door.nextTickAt();
+-        if (at > 0) main.postDelayed(doorTick, Math.max(1000, at - System.currentTimeMillis()));
++        if (at > 0) main.postDelayed(doorTick, Math.max(1000, at - SystemClock.elapsedRealtime()));
+     }
+ 
+     /** A message of its own when the cloud or the gas sensor has been unreachable for five minutes, once per outage. */
+     private void checkHealth() {
+-        long now = System.currentTimeMillis();
++        long now = SystemClock.elapsedRealtime();
+         if (mqtt != null && cloudDownSince > 0 && now - cloudDownSince > WARN_AFTER_MS && !cloudWarned) {
+             cloudWarned = true;
+             overlay.showSmall(Overlay.GREY, R.drawable.ic_info, getString(R.string.cloud_down), getString(R.string.cloud_down_sub), 8000);
+@@ -427,7 +430,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+ 
+     /** ADB-only tests of the messages (ImportActivity --es simulate ...). */
+     private void simulate(String what) {
+-        long now = System.currentTimeMillis();
++        long now = SystemClock.elapsedRealtime();
+         if ("gas".equals(what)) {
+             apply(Roles.GAS, Roles.Field.GAS, "alarm");
+         } else if ("gas-normal".equals(what)) {
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/GasWatch.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/GasWatch.java
+index 651dc9c..dd07686 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/GasWatch.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/GasWatch.java
+@@ -51,7 +51,7 @@ final class GasWatch implements Runnable {
+                 int seq = 3;
+                 t.write(Frames.encode34(seq++, Frames.DP_QUERY_NEW, "{}".getBytes(StandardCharsets.UTF_8), session));
+                 listener.gasLink(true);
+-                long nextBeat = System.currentTimeMillis() + HEARTBEAT_MS;
++                long nextBeat = System.nanoTime() / 1_000_000 + HEARTBEAT_MS;
+                 byte[] beat = ("{\"gwId\":\"" + device.id + "\",\"devId\":\"" + device.id + "\"}").getBytes(StandardCharsets.UTF_8);
+                 while (!stopped) {
+                     byte[] f = null;
+@@ -64,9 +64,9 @@ final class GasWatch implements Runnable {
+                         String gas = gasStatus(Frames.decode34(f, session).payload);
+                         if (gas != null) listener.gas(gas);
+                     }
+-                    if (System.currentTimeMillis() >= nextBeat) {
++                    if (System.nanoTime() / 1_000_000 >= nextBeat) {
+                         t.write(Frames.encode34(seq++, Frames.HEART_BEAT, beat, session));
+-                        nextBeat = System.currentTimeMillis() + HEARTBEAT_MS;
++                        nextBeat = System.nanoTime() / 1_000_000 + HEARTBEAT_MS;
+                     }
+                 }
+             } catch (IOException | RuntimeException e) {
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/HaWatch.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/HaWatch.java
+index b932e63..6cd341a 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/HaWatch.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/HaWatch.java
+@@ -182,9 +182,9 @@ final class HaWatch implements Runnable {
+     }
+ 
+     private synchronized void sleep(long ms) {
+-        long until = System.currentTimeMillis() + ms;
++        long until = System.nanoTime() / 1_000_000 + ms;
+         try {
+-            for (long left = ms; left > 0 && !stopped; left = until - System.currentTimeMillis()) wait(left);
++            for (long left = ms; left > 0 && !stopped; left = until - System.nanoTime() / 1_000_000) wait(left);
+         } catch (InterruptedException e) {
+             Thread.currentThread().interrupt();
+             stopped = true;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/TimbreService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/TimbreService.java
+index 19e4633..f0cec7d 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/TimbreService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/TimbreService.java
+@@ -43,7 +43,7 @@ public class TimbreService extends Service implements TimbreCard.Listener, Timbr
+         @Override
+         public void run() {
+             if (card == null) return;
+-            long now = System.currentTimeMillis();
++            long now = SystemClock.elapsedRealtime();
+             if (rules.shouldClose(now) || (motionOnly && now >= motionUntil)) {
+                 onClose();
+                 return;
+@@ -67,7 +67,7 @@ public class TimbreService extends Service implements TimbreCard.Listener, Timbr
+     }
+ 
+     private void show(Bundle b) {
+-        long now = System.currentTimeMillis();
++        long now = SystemClock.elapsedRealtime();
+         String kind = b.getString(KIND, TimbreClient.VIEW);
+         boolean sameDoor = card != null && current != null && b.getString(NAME, "").equals(current.getString(NAME));
+         if (sameDoor && TimbreClient.RING.equals(kind)) {   // rung again while looking
+@@ -134,12 +134,12 @@ public class TimbreService extends Service implements TimbreCard.Listener, Timbr
+ 
+     @Override
+     public void onKey() {
+-        if (rules != null) rules.onKey(System.currentTimeMillis());
++        if (rules != null) rules.onKey(SystemClock.elapsedRealtime());
+     }
+ 
+     @Override
+     public void onOpen(int which) {
+-        if (card == null || !rules.canOpen(System.currentTimeMillis())) return;   // the window may have just passed
++        if (card == null || !rules.canOpen(SystemClock.elapsedRealtime())) return;   // the window may have just passed
+         String id = current.getStringArray(OPEN_IDS)[which];
+         String[] service = current.getStringArray(OPEN_SERVICES)[which].split("/", 2);
+         TimbreCard forCard = card;
+-- 
+2.54.0.windows.1
+

@@ -66,3 +66,13 @@ def test_keep_alive_grants_and_enables_guard_revival() -> None:
     assert "cmd notification allow_listener com.gathin.tvhome/.GuardRevival" in ok.sent
     with pytest.raises(Fail):
         device.keep_alive(cast(Adb, _Shell("Security exception\nno\n")), Log())
+
+
+def test_dns_guard_gets_its_permission_or_says_so(capsys: pytest.CaptureFixture[str]) -> None:
+    ok = _Shell("listo")
+    device.allow_dns_guard(cast(Adb, ok), Log())
+    assert "pm grant io.github.ignaciopd3.casa android.permission.WRITE_SECURE_SETTINGS" in ok.sent
+    capsys.readouterr()
+    device.allow_dns_guard(cast(Adb, _Shell("no")), Log())  # sin él, el resto del launcher sigue
+    out = capsys.readouterr()
+    assert "DNS" in out.out + out.err

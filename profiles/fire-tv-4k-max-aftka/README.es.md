@@ -40,7 +40,8 @@ enlaces de anuncios, soporte remoto y el actualizador OTA). `appops.conf` les qu
 - Seguimiento publicitario limitado, sin anuncios personalizados ni subida de datos de uso.
 - Sin avisos emergentes ni vídeo destacado que se reproduce solo.
 - Animaciones a 0,25.
-- DNS privado con bloqueo de anuncios y rastreadores (`p2.freedns.controld.com`).
+- DNS privado con bloqueo de anuncios y rastreadores (`p2.freedns.controld.com`). Con el launcher de este repo
+  (`casa_service`), si ese servidor deja de responder la tele usa el DNS de la red hasta que vuelva.
 - **Sin salvapantallas del sistema.** En Fire OS, al salir de un salvapantallas se cierra a la fuerza el paquete que lo
   da; ver [rarezas](#rarezas-de-fire-os-que-conviene-saber). En su lugar, el launcher pone su reloj tras 3 minutos
   quieto en el inicio, y la pantalla sigue apagándose a los 20 minutos (`screen_off_timeout` = `sleep_timeout`).

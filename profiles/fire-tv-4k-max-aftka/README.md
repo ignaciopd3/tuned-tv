@@ -38,7 +38,8 @@ ignore`).
 - Ad tracking limited, no personalised ads, no usage-data upload.
 - No heads-up notifications, no featured video that plays by itself.
 - Animations at 0.25.
-- Private DNS with ad and tracker blocking (`p2.freedns.controld.com`).
+- Private DNS with ad and tracker blocking (`p2.freedns.controld.com`). With this repo's launcher (`casa_service`), if
+  that server stops answering the TV uses the network's own DNS until it is back.
 - **No system screensaver.** On Fire OS, leaving a screensaver force-stops the package that provides it; see
   [quirks](#fire-os-quirks-worth-knowing). The launcher shows its own clock after 3 minutes idle on Home instead, and
   the screen still sleeps after 20 minutes (`screen_off_timeout` = `sleep_timeout`).

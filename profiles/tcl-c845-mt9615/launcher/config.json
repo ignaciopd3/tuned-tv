@@ -73,6 +73,8 @@
   "clock_wallpaper": true,
   "clock_wallpaper_dim": 35,
   "home_idle_clock_minutes": 3,
+  "restore_key_services": true,
+  "casa_service": "io.github.ignaciopd3.casa",
   "reduced_motion": true,
   "focus_overshoot": false,
   "glow_snap": true,

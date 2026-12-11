@@ -1,0 +1,823 @@
+From 314da518a2fd48748d2d2fad127ebcb81fc0ac21 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 15:28:43 +0100
+Subject: [PATCH] Casa gives the TV back its internet when the private DNS
+ server stops answering
+
+Android's private DNS with a named server is all or nothing: if that server goes down or a network blocks it, the TV
+is left without internet and nothing on it says why. Casa now checks every two minutes; after two failures in a row,
+with the internet reachable without that server, it leaves the TV on the network's own DNS and goes back as soon as
+the server answers over TLS with its own certificate. A mode somebody chose is never touched.
+
+It needs WRITE_SECURE_SETTINGS, granted from the PC; until then it changes nothing. casa_service keeps Casa running on
+a TV without the casa_row.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ addons/casa/README.md                         |   4 +-
+ addons/casa/app/src/main/AndroidManifest.xml  |   5 +-
+ .../io/github/ignaciopd3/casa/AndroidDns.java |  85 +++++++
+ .../github/ignaciopd3/casa/CasaService.java   |  23 +-
+ .../io/github/ignaciopd3/casa/DnsGuard.java   | 106 +++++++++
+ .../io/github/ignaciopd3/casa/DnsProbe.java   | 147 ++++++++++++
+ .../github/ignaciopd3/casa/DnsGuardTest.java  | 216 ++++++++++++++++++
+ .../main/java/com/gathin/tvhome/CasaRow.java  |   1 -
+ .../main/java/com/gathin/tvhome/Config.java   |   9 +-
+ .../java/com/gathin/tvhome/GuardRevival.java  |   2 +-
+ .../java/com/gathin/tvhome/MainActivity.java  |   1 +
+ launcher/app/src/main/res/values/config.xml   |   4 +
+ 12 files changed, 593 insertions(+), 10 deletions(-)
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/AndroidDns.java
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DnsGuard.java
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DnsProbe.java
+ create mode 100644 addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DnsGuardTest.java
+
+diff --git a/addons/casa/README.md b/addons/casa/README.md
+index 867c8c7..9900da1 100644
+--- a/addons/casa/README.md
++++ b/addons/casa/README.md
+@@ -21,6 +21,7 @@ Built with tv-opt (`run.py casa` sets up Home Assistant from the PC); see tv-opt
+ | `Ha`, `HaConfig` | Home Assistant's messages (sign-in, `subscribe_entities`, `call_service`, WebRTC) and the checked `ha.json` |
+ | `HaWatch` | The live line to Home Assistant: only the configured entities, pushed by the server, ping on silence, retry from 2 s to 1 min |
+ | `BatteryAlerts` | The sensors' low batteries (15 % or less, or "low"), in one message at most once a day |
++| `DnsGuard`, `DnsProbe`, `AndroidDns` | While the TV's private DNS server does not answer and the internet does, the TV uses the network's DNS, and goes back by itself. Needs none of the devices above |
+ | `ConfigProvider` | Takes `ha.json` from the PC with `content write` (a file, never a command line) and answers `/status` |
+ | `DoorbellRules` | Opening only within a few minutes of a real ring, OK held 1.5 s, the card closing 90 s after the last ring or press, motion |
+ | `TimbreClient`, `TimbreService`, `TimbreCard`, `TimbreVideo`, `HaWebRtc` | The doorbell card in its own process (`:timbre`, which ends with the card): window, live video through libwebrtc over Home Assistant's WebRTC, the opening calls, pausing what was playing |
+@@ -30,7 +31,8 @@ Built with tv-opt (`run.py casa` sets up Home Assistant from the PC); see tv-opt
+ 
+ | Permission | Why |
+ |---|---|
+-| `INTERNET` | The plugs on the home network, Tuya's cloud for the sensors, and your Home Assistant; nothing else |
++| `INTERNET` | The plugs on the home network, Tuya's cloud for the sensors, your Home Assistant, and `DnsGuard`'s check (the TV's DNS servers and Android's own check names under `gstatic.com`); nothing else |
++| `WRITE_SECURE_SETTINGS` | Only `DnsGuard`, for `private_dns_mode` (granted from the PC) |
+ | `SYSTEM_ALERT_WINDOW` | The door, gas and doorbell messages over any channel or app (granted from the PC) |
+ | `CHANGE_WIFI_MULTICAST_STATE` | Only while `Discovery` listens, so Wi-Fi lets the plugs' broadcasts through (normal permission) |
+ | `ACCESS_NETWORK_STATE`, `MODIFY_AUDIO_SETTINGS` | libwebrtc watches the network and routes the doorbell's sound (normal permissions) |
+diff --git a/addons/casa/app/src/main/AndroidManifest.xml b/addons/casa/app/src/main/AndroidManifest.xml
+index 4349808..49972f1 100644
+--- a/addons/casa/app/src/main/AndroidManifest.xml
++++ b/addons/casa/app/src/main/AndroidManifest.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++<manifest xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:tools="http://schemas.android.com/tools">
+ 
+     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+ 
+@@ -10,6 +11,8 @@
+     <!-- libwebrtc, for the doorbell's live video: it watches the network and sets the audio route (normal permissions). -->
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
++    <!-- DnsGuard: the TV's private DNS mode, and nothing else; granted from the PC (pm grant). -->
++    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+     <!-- The door and gas messages over any channel or app; granted from the PC (appops). -->
+     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+ 
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/AndroidDns.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/AndroidDns.java
+new file mode 100644
+index 0000000..dc07825
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/AndroidDns.java
+@@ -0,0 +1,85 @@
++package io.github.ignaciopd3.casa;
++
++import android.Manifest;
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.content.pm.PackageManager;
++import android.net.ConnectivityManager;
++import android.net.LinkProperties;
++import android.provider.Settings;
++import android.util.Log;
++import java.net.InetAddress;
++import java.net.InetSocketAddress;
++import java.net.UnknownHostException;
++import java.util.UUID;
++
++/** DnsGuard on a real TV: Android's private DNS settings and the network in use. */
++final class AndroidDns implements DnsGuard.Tv {
++    private static final String HOST = "connectivitycheck.gstatic.com";   // what Android itself asks to check the internet
++    private static final String MODE = "private_dns_mode", SERVER = "private_dns_specifier", LEFT = "dns_left";
++    private static final int TIMEOUT_MS = 4000;
++
++    private final Context ctx;
++    private final SharedPreferences kept;
++
++    AndroidDns(Context ctx) {
++        this.ctx = ctx;
++        kept = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE);
++    }
++
++    /** Null, which the guard leaves alone, until the PC grants the permission to change it: that may come later. */
++    @Override
++    public String mode() {
++        if (ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return null;
++        return Settings.Global.getString(ctx.getContentResolver(), MODE);
++    }
++
++    @Override
++    public void mode(String mode) {
++        Log.w("DnsGuard", server() + ("hostname".equals(mode) ? " answers again: back to it" : " does not answer: the network's DNS for now"));
++        Settings.Global.putString(ctx.getContentResolver(), MODE, mode);
++    }
++
++    @Override
++    public String server() {
++        String s = Settings.Global.getString(ctx.getContentResolver(), SERVER);
++        return s == null || s.trim().isEmpty() ? null : s.trim();
++    }
++
++    @Override
++    public String left() {
++        return kept.getString(LEFT, null);
++    }
++
++    @Override
++    public void left(String server) {
++        kept.edit().putString(LEFT, server).commit();   // on disk before the setting changes
++    }
++
++    /** A name nobody has asked for before, as Android's own check does: a known one would come from the TV's memory. */
++    @Override
++    public boolean resolves() {
++        try {
++            return InetAddress.getByName(UUID.randomUUID().toString().substring(0, 8) + "-dnsotls-ds.metric.gstatic.com") != null;
++        } catch (UnknownHostException e) {
++            return false;
++        }
++    }
++
++    @Override
++    public boolean onlineWithout() {
++        ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
++        LinkProperties link = cm.getLinkProperties(cm.getActiveNetwork());
++        if (link == null) return false;
++        for (InetAddress dns : link.getDnsServers()) {
++            InetAddress ip = DnsProbe.askPlain(new InetSocketAddress(dns, 53), HOST, TIMEOUT_MS);
++            if (ip != null && DnsProbe.answers204(new InetSocketAddress(ip, 80), HOST, TIMEOUT_MS)) return true;
++        }
++        return false;
++    }
++
++    @Override
++    public boolean answers(String server) {
++        return DnsProbe.answersEncrypted(server, HOST, TIMEOUT_MS);
++    }
++}
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+index 28be29a..9dbcedd 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+@@ -7,6 +7,8 @@ import android.content.Intent;
+ import android.content.IntentFilter;
+ import android.content.SharedPreferences;
+ import android.media.AudioManager;
++import android.net.ConnectivityManager;
++import android.net.Network;
+ import android.net.Uri;
+ import android.os.Bundle;
+ import android.os.Handler;
+@@ -28,10 +30,11 @@ import org.json.JSONObject;
+ /**
+  * Casa running: the cloud (status at start-up, then MQTT), the gas sensor on the home network, Home Assistant when it
+  * is set up (HaWatch: the same roles and messages, plus the doorbells' card through TimbreClient), the door messages and
+- * the state the launcher row reads (CasaProvider). The launcher keeps it alive by binding to it for as long as its
+- * process lives, which on a TV is always: TCL forbids an app started in the background from going foreground
+- * (TclAppBoot "start_foreground ... default_borbid"), so a foreground service is not an option here. The other parts
+- * of Casa talk to it in-process (running()), never by asking the system to start it from the background.
++ * the state the launcher row reads (CasaProvider), and DnsGuard, which needs none of them. The launcher keeps it
++ * alive by binding to it for as long as its process lives, which on a TV is always: TCL forbids an app started in the
++ * background from going foreground (TclAppBoot "start_foreground ... default_borbid"), so a foreground service is not
++ * an option here. The other parts of Casa talk to it in-process (running()), never by asking the system to start it
++ * from the background.
+  */
+ public class CasaService extends Service implements MqttWatch.Listener, GasWatch.Listener, HaWatch.Listener {
+     static final Uri NOW = Uri.parse("content://io.github.ignaciopd3.casa.now/now");
+@@ -57,6 +60,13 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     private final Map<String, JSONObject> haAttrs = new HashMap<>();
+     private long[] lastRing = new long[0];
+     private TimbreClient timbre;
++    private DnsGuard dns;
++    private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
++        @Override
++        public void onAvailable(Network n) {
++            dns.networkChanged();
++        }
++    };
+ 
+     private final Runnable doorTick = new Runnable() {
+         @Override
+@@ -112,6 +122,9 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         registerReceiver(screenOn, new IntentFilter(Intent.ACTION_SCREEN_ON));
+         startWatchers();
+         main.postDelayed(health, HEALTH_EVERY_MS);
++        dns = new DnsGuard(new AndroidDns(this));
++        new Thread(dns, "casa-dns").start();
++        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network);
+     }
+ 
+     // ---- watchers ----
+@@ -514,6 +527,8 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     public void onDestroy() {
+         running = null;
+         stopWatchers();
++        getSystemService(ConnectivityManager.class).unregisterNetworkCallback(network);
++        dns.stop();
+         main.removeCallbacksAndMessages(null);
+         overlay.dismissGas();
+         timbre.unbind();
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DnsGuard.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DnsGuard.java
+new file mode 100644
+index 0000000..50ed6ce
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DnsGuard.java
+@@ -0,0 +1,106 @@
++package io.github.ignaciopd3.casa;
++
++/**
++ * The TV's encrypted DNS (Android's private DNS, with a server that also blocks ads) is all or nothing: when that
++ * server stops answering, or a network does not let it through, the TV has no internet and its menus say nothing
++ * about why. While the server does not answer and the internet does, the guard leaves the TV on the network's own DNS
++ * ("opportunistic", Android's default), and goes back as soon as the server answers. Nothing else is ever changed: a
++ * mode somebody chose stays.
++ */
++final class DnsGuard implements Runnable {
++    static final long CHECK_MS = 2 * 60_000L, CONFIRM_MS = 20_000, AWAY_MS = 10 * 60_000L, SETTLE_MS = 15_000;
++    private static final String STRICT = "hostname", AUTOMATIC = "opportunistic";
++
++    /** The TV's settings and its network; AndroidDns on a TV, a fake in the tests. */
++    interface Tv {
++        String mode();
++
++        void mode(String mode);
++
++        /** The encrypted server's name, or null. */
++        String server();
++
++        /** The server the guard left, kept across restarts; null when it has left none. */
++        String left();
++
++        void left(String server);
++
++        /** Whether the TV finds a name the normal way, as its apps do. */
++        boolean resolves();
++
++        /** Whether the internet answers without the encrypted server. */
++        boolean onlineWithout();
++
++        boolean answers(String server);
++    }
++
++    private final Tv tv;
++    private int failures;
++    private long wakeAt = now();
++    private boolean stopped;
++
++    DnsGuard(Tv tv) {
++        this.tv = tv;
++    }
++
++    /** One look; how long until the next. */
++    long step() {
++        String mode = tv.mode(), server = tv.server(), left = tv.left();
++        if (left != null) {
++            if (AUTOMATIC.equals(mode) && left.equals(server)) {
++                if (!tv.answers(server)) return AWAY_MS;
++                tv.mode(STRICT);
++            }
++            tv.left(null);   // back, or changed by somebody meanwhile: theirs
++            return CHECK_MS;
++        }
++        if (!STRICT.equals(mode) || server == null || tv.resolves()) {
++            failures = 0;
++            return CHECK_MS;
++        }
++        if (!tv.onlineWithout()) {
++            failures = 0;
++            return CHECK_MS;
++        }
++        if (++failures < 2) return CONFIRM_MS;
++        failures = 0;
++        tv.left(server);   // first, so a power cut in between does not leave the TV away for good
++        tv.mode(AUTOMATIC);
++        return AWAY_MS;
++    }
++
++    @Override
++    public void run() {
++        while (sleep()) {
++            long ms = step();
++            synchronized (this) {
++                wakeAt = Math.min(wakeAt, now() + ms);   // a network change during the look counts too
++            }
++        }
++    }
++
++    /** Another network, or this one again: look soon. */
++    synchronized void networkChanged() {
++        wakeAt = Math.min(wakeAt, now() + SETTLE_MS);
++        notifyAll();
++    }
++
++    synchronized void stop() {
++        stopped = true;
++        notifyAll();
++    }
++
++    private synchronized boolean sleep() {
++        try {
++            for (long left = wakeAt - now(); left > 0 && !stopped; left = wakeAt - now()) wait(left);
++            wakeAt = Long.MAX_VALUE;
++        } catch (InterruptedException e) {
++            stopped = true;
++        }
++        return !stopped;
++    }
++
++    private static long now() {
++        return System.nanoTime() / 1_000_000;
++    }
++}
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DnsProbe.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DnsProbe.java
+new file mode 100644
+index 0000000..21274e6
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DnsProbe.java
+@@ -0,0 +1,147 @@
++package io.github.ignaciopd3.casa;
++
++import java.io.ByteArrayOutputStream;
++import java.io.DataInputStream;
++import java.io.DataOutputStream;
++import java.io.IOException;
++import java.net.DatagramPacket;
++import java.net.DatagramSocket;
++import java.net.InetAddress;
++import java.net.InetSocketAddress;
++import java.net.Socket;
++import java.nio.ByteBuffer;
++import java.nio.charset.StandardCharsets;
++import java.security.SecureRandom;
++import java.util.Arrays;
++import javax.net.ssl.SSLParameters;
++import javax.net.ssl.SSLSocket;
++import javax.net.ssl.SSLSocketFactory;
++
++/** DnsGuard's questions, asked without going through Android's DNS: a name to a plain server or to an encrypted one
++ *  (DNS over TLS, RFC 7858), and whether the internet answers at an address. Only type A, the first one. */
++final class DnsProbe {
++    private static final int DOT_PORT = 853, HEADER = 12, TYPE_A = 1;
++    private static final SecureRandom RANDOM = new SecureRandom();
++
++    private DnsProbe() {
++    }
++
++    static byte[] query(int id, String host) {
++        ByteArrayOutputStream b = new ByteArrayOutputStream();
++        try (DataOutputStream d = new DataOutputStream(b)) {
++            d.writeShort(id);
++            d.writeShort(0x0100);   // recursion, please
++            d.writeShort(1);
++            d.write(new byte[6]);
++            for (String label : host.split("\\.")) {
++                d.writeByte(label.length());
++                d.write(label.getBytes(StandardCharsets.US_ASCII));
++            }
++            d.writeByte(0);
++            d.writeShort(TYPE_A);
++            d.writeShort(1);
++        } catch (IOException inMemory) {
++            throw new IllegalStateException(inMemory);
++        }
++        return b.toByteArray();
++    }
++
++    /** The first A record of an answer to query {@code id}, or null: an error, none, cut short or not ours. */
++    static InetAddress address(byte[] answer, int length, int id) {
++        ByteBuffer b = ByteBuffer.wrap(answer, 0, length);
++        try {
++            if ((b.getShort() & 0xFFFF) != id) return null;
++            int flags = b.getShort();
++            if ((flags & 0x8000) == 0 || (flags & 0x000F) != 0) return null;
++            int questions = b.getShort(), answers = b.getShort();
++            b.position(HEADER);
++            for (int i = 0; i < questions; i++) {
++                skipName(b);
++                b.getInt();
++            }
++            for (int i = 0; i < answers; i++) {
++                skipName(b);
++                int type = b.getShort();
++                b.position(b.position() + 6);   // class and time to live
++                int size = b.getShort() & 0xFFFF;
++                if (type == TYPE_A && size == 4) {
++                    byte[] ip = new byte[4];
++                    b.get(ip);
++                    return InetAddress.getByAddress(ip);
++                }
++                b.position(b.position() + size);
++            }
++        } catch (RuntimeException | IOException cutShort) {
++            return null;
++        }
++        return null;
++    }
++
++    private static void skipName(ByteBuffer b) {
++        for (int n = b.get() & 0xFF; n != 0; n = b.get() & 0xFF) {
++            if (n >= 0xC0) {   // the rest is elsewhere: one more byte and the name ends
++                b.get();
++                return;
++            }
++            b.position(b.position() + n);
++        }
++    }
++
++    static InetAddress askPlain(InetSocketAddress server, String host, int timeoutMs) {
++        int id = RANDOM.nextInt(0x10000);
++        byte[] q = query(id, host);
++        try (DatagramSocket s = new DatagramSocket()) {
++            s.setSoTimeout(timeoutMs);
++            s.connect(server);
++            s.send(new DatagramPacket(q, q.length));
++            DatagramPacket p = new DatagramPacket(new byte[1500], 1500);
++            s.receive(p);
++            return address(p.getData(), p.getLength(), id);
++        } catch (IOException | RuntimeException noAnswer) {
++            return null;
++        }
++    }
++
++    static InetAddress askStream(Socket s, String host) throws IOException {
++        int id = RANDOM.nextInt(0x10000);
++        byte[] q = query(id, host);
++        byte[] framed = ByteBuffer.allocate(2 + q.length).putShort((short) q.length).put(q).array();
++        s.getOutputStream().write(framed);
++        DataInputStream in = new DataInputStream(s.getInputStream());
++        byte[] a = new byte[in.readUnsignedShort()];
++        in.readFully(a);
++        return address(a, a.length, id);
++    }
++
++    /** Whether an encrypted DNS server answers, with its certificate checked against its name as Android does. */
++    static boolean answersEncrypted(String server, String host, int timeoutMs) {
++        try (Socket plain = new Socket()) {
++            plain.connect(new InetSocketAddress(InetAddress.getByName(server), DOT_PORT), timeoutMs);
++            plain.setSoTimeout(timeoutMs);
++            try (SSLSocket tls = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault())
++                    .createSocket(plain, server, DOT_PORT, true)) {
++                SSLParameters p = tls.getSSLParameters();
++                p.setEndpointIdentificationAlgorithm("HTTPS");
++                tls.setSSLParameters(p);
++                return askStream(tls, host) != null;
++            }
++        } catch (IOException | RuntimeException no) {
++            return false;
++        }
++    }
++
++    /** Android's own internet check (generate_204) at an address: a hotel's login page or a dead line is not a 204. */
++    static boolean answers204(InetSocketAddress web, String host, int timeoutMs) {
++        try (Socket s = new Socket()) {
++            s.connect(web, timeoutMs);
++            s.setSoTimeout(timeoutMs);
++            s.getOutputStream().write(("GET /generate_204 HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n")
++                    .getBytes(StandardCharsets.US_ASCII));
++            byte[] status = new byte[12];   // "HTTP/1.1 204"
++            new DataInputStream(s.getInputStream()).readFully(status);
++            return " 204".equals(new String(Arrays.copyOfRange(status, 8, 12), StandardCharsets.US_ASCII));
++        } catch (IOException | RuntimeException no) {
++            return false;
++        }
++    }
++}
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DnsGuardTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DnsGuardTest.java
+new file mode 100644
+index 0000000..125bc99
+--- /dev/null
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DnsGuardTest.java
+@@ -0,0 +1,216 @@
++package io.github.ignaciopd3.casa;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertNull;
++import static org.junit.Assert.assertTrue;
++
++import java.io.ByteArrayOutputStream;
++import java.io.DataInputStream;
++import java.io.DataOutputStream;
++import java.io.IOException;
++import java.net.DatagramPacket;
++import java.net.DatagramSocket;
++import java.net.InetAddress;
++import java.net.InetSocketAddress;
++import java.net.ServerSocket;
++import java.net.Socket;
++import java.nio.charset.StandardCharsets;
++import java.util.Arrays;
++import org.junit.Test;
++
++/** When the TV leaves its encrypted DNS and goes back to it, and the questions that decide it, against local servers. */
++public class DnsGuardTest {
++    /** A TV whose DNS and internet the test switches on and off. */
++    private static final class FakeTv implements DnsGuard.Tv {
++        String mode = "hostname", server = "dns.example", left;
++        boolean encryptedUp = true, internetUp = true;
++
++        @Override public String mode() { return mode; }
++        @Override public void mode(String m) { mode = m; }
++        @Override public String server() { return server; }
++        @Override public String left() { return left; }
++        @Override public void left(String s) { left = s; }
++        @Override public boolean resolves() { return internetUp && (encryptedUp || !"hostname".equals(mode)); }
++        @Override public boolean onlineWithout() { return internetUp; }
++        @Override public boolean answers(String s) { return internetUp && encryptedUp; }
++    }
++
++    private final FakeTv tv = new FakeTv();
++    private final DnsGuard guard = new DnsGuard(tv);
++
++    @Test
++    public void aWorkingEncryptedDnsIsLeftAlone() {
++        for (int i = 0; i < 5; i++) guard.step();
++        assertEquals("hostname", tv.mode);
++        assertNull(tv.left);
++    }
++
++    @Test
++    public void anEncryptedDnsThatStopsAnsweringIsLeftAfterTwoChecksAndComesBack() {
++        tv.encryptedUp = false;
++        assertEquals(DnsGuard.CONFIRM_MS, guard.step());
++        assertEquals("hostname", tv.mode);          // once may be the network still starting
++        guard.step();
++        assertEquals("opportunistic", tv.mode);     // the router's DNS, and the TV has internet again
++        guard.step();
++        assertEquals("opportunistic", tv.mode);
++        tv.encryptedUp = true;
++        guard.step();
++        assertEquals("hostname", tv.mode);
++        assertNull(tv.left);
++    }
++
++    @Test
++    public void withoutInternetNothingChanges() {
++        tv.internetUp = false;
++        tv.encryptedUp = false;
++        for (int i = 0; i < 5; i++) guard.step();
++        assertEquals("hostname", tv.mode);
++    }
++
++    @Test
++    public void oneGoodCheckForgetsAnEarlierFailure() {
++        tv.encryptedUp = false;
++        guard.step();
++        tv.encryptedUp = true;
++        guard.step();
++        tv.encryptedUp = false;
++        guard.step();
++        assertEquals("hostname", tv.mode);
++    }
++
++    @Test
++    public void aRestartInBetweenStillComesBack() {
++        tv.encryptedUp = false;
++        guard.step();
++        guard.step();
++        tv.encryptedUp = true;
++        new DnsGuard(tv).step();
++        assertEquals("hostname", tv.mode);
++    }
++
++    @Test
++    public void whatSomebodyChoseIsNeverTouched() {
++        for (String chosen : new String[] {"off", "opportunistic", null}) {
++            tv.mode = chosen;
++            tv.encryptedUp = false;
++            for (int i = 0; i < 3; i++) guard.step();
++            tv.encryptedUp = true;
++            guard.step();
++            assertEquals(chosen, tv.mode);
++        }
++        // Left by the guard, then undone from the PC (rollback): the server is another one or none.
++        tv.mode = "opportunistic";
++        tv.left = "dns.example";
++        tv.server = null;
++        guard.step();
++        assertEquals("opportunistic", tv.mode);
++        assertNull(tv.left);
++    }
++
++    // ---- the questions ----
++
++    /** An answer to a query: one CNAME, then an A record, names compressed as real servers do. */
++    private static byte[] answer(byte[] query, int length, int... ip) throws IOException {
++        ByteArrayOutputStream b = new ByteArrayOutputStream();
++        DataOutputStream d = new DataOutputStream(b);
++        d.write(query, 0, 2);
++        d.writeShort(0x8180);
++        d.writeShort(1);
++        d.writeShort(ip.length == 4 ? 2 : 0);
++        d.writeInt(0);
++        d.write(query, 12, length - 12);
++        if (ip.length != 4) return b.toByteArray();
++        d.writeShort(0xC00C);
++        d.writeShort(5);
++        d.writeShort(1);
++        d.writeInt(60);
++        d.writeShort(4);
++        d.write(new byte[] {1, 'x', (byte) 0xC0, 0x0C});
++        d.writeShort(0xC00C);
++        d.writeShort(1);
++        d.writeShort(1);
++        d.writeInt(60);
++        d.writeShort(4);
++        for (int part : ip) d.writeByte(part);
++        return b.toByteArray();
++    }
++
++    @Test
++    public void aPlainDnsServerGivesTheAddress() throws Exception {
++        try (DatagramSocket server = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
++            Thread t = new Thread(() -> {
++                try {
++                    DatagramPacket p = new DatagramPacket(new byte[512], 512);
++                    server.receive(p);
++                    byte[] a = answer(p.getData(), p.getLength(), 142, 250, 1, 2);
++                    server.send(new DatagramPacket(a, a.length, p.getSocketAddress()));
++                } catch (IOException closed) {
++                    // the test is over
++                }
++            });
++            t.start();
++            InetAddress ip = DnsProbe.askPlain(new InetSocketAddress(server.getLocalAddress(), server.getLocalPort()), "example.org", 2000);
++            assertEquals("142.250.1.2", ip.getHostAddress());
++        }
++    }
++
++    @Test
++    public void noAnswerAnEmptyOneOrAnotherQuestionsIsNoAddress() throws Exception {
++        byte[] q = DnsProbe.query(7, "example.org");
++        assertNull(DnsProbe.address(answer(q, q.length), answer(q, q.length).length, 7));
++        byte[] a = answer(q, q.length, 1, 2, 3, 4);
++        assertNull(DnsProbe.address(a, a.length, 8));
++        for (int cut = 0; cut < a.length; cut++) assertNull("cut at " + cut, DnsProbe.address(Arrays.copyOf(a, cut), cut, 7));
++        try (DatagramSocket silent = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
++            assertNull(DnsProbe.askPlain(new InetSocketAddress(silent.getLocalAddress(), silent.getLocalPort()), "example.org", 100));
++        }
++    }
++
++    @Test
++    public void theInternetIsThereOnlyWithA204() throws Exception {
++        assertTrue(web("HTTP/1.1 204 No Content\r\n\r\n"));
++        assertFalse(web("HTTP/1.1 302 Found\r\nLocation: http://hotel.example/login\r\n\r\n"));
++        assertFalse(web(""));
++    }
++
++    private static boolean web(String says) throws Exception {
++        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
++            Thread t = new Thread(() -> {
++                try (Socket s = server.accept()) {
++                    s.getInputStream().read(new byte[1024]);
++                    s.getOutputStream().write(says.getBytes(StandardCharsets.US_ASCII));
++                } catch (IOException closed) {
++                    // the test is over
++                }
++            });
++            t.start();
++            return DnsProbe.answers204(new InetSocketAddress(server.getInetAddress(), server.getLocalPort()), "example.org", 2000);
++        }
++    }
++
++    @Test
++    public void theEncryptedServerIsAskedOverTheSameSocketWithALengthFirst() throws Exception {
++        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
++            Thread t = new Thread(() -> {
++                try (Socket s = server.accept()) {
++                    DataInputStream in = new DataInputStream(s.getInputStream());
++                    byte[] q = new byte[in.readUnsignedShort()];
++                    in.readFully(q);
++                    byte[] a = answer(q, q.length, 9, 9, 9, 9);
++                    DataOutputStream out = new DataOutputStream(s.getOutputStream());
++                    out.writeShort(a.length);
++                    out.write(a);
++                } catch (IOException closed) {
++                    // the test is over
++                }
++            });
++            t.start();
++            try (Socket s = new Socket(server.getInetAddress(), server.getLocalPort())) {
++                s.setSoTimeout(2000);
++                assertEquals("9.9.9.9", DnsProbe.askStream(s, "example.org").getHostAddress());
++            }
++        }
++    }
++}
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+index 7a125d0..5f7cd1e 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+@@ -55,7 +55,6 @@ final class CasaRow {
+      */
+     static CasaRow attach(MainActivity activity, String pkg, LinearLayout bar, int leftBlockId) {
+         if (pkg.isEmpty()) return null;
+-        keepCasaUp(activity, pkg);
+         CasaRow row = new CasaRow(activity, pkg);
+         row.build(bar, leftBlockId);
+         return row;
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/Config.java b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+index 199bffe..4b3257c 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/Config.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+@@ -150,6 +150,8 @@ final class Config {
+     final boolean topBarCapsule;
+     /** casa_row: the Casa add-on's package; its light, heater and climate go in a second row under the top bar. */
+     final String casaRow;
++    /** casa_service: Casa kept running without the row, for the rest it does (its DNS guard); casa_row implies it. */
++    final String casaService;
+     /**
+      * date_on_top: the date on the greeting's line, so the weather beside the clock has room for the whole sky, the
+      * feels-like and the next days; the ADB warning becomes a short badge at the end of that line.
+@@ -319,10 +321,11 @@ final class Config {
+                    Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough, boolean consumeVolumeKeys, boolean volumePausesFilter, boolean homeIgnoreChannelKeys, boolean powerOnHome, boolean homeLongPressHome, boolean wifiStatusWarnings, List<String> topBarApps, boolean showGreeting, boolean headerWhite, boolean clockWallpaper, int clockWallpaperDim, boolean clockGlow, String glassStyle, boolean singleRow, boolean dockBandAll, boolean lunarDate, int lunarUtcOffset, boolean dateBelowClock, boolean vpnPill, String locale, boolean powerOnHomeAlways, boolean inputsConnectedOnly, boolean inputsCecStateOnly,
+                    int openOnStartNetworkWait, boolean openOnStartOnWake, boolean iconOnlyVpn, String clockFormat, boolean backOpensClock, boolean glowSnap,
+                    boolean settingsKeyClearTask, String weatherApp, boolean adbWarning,
+-                   boolean headerCapsule, boolean topBarCapsule, String vpnAppPerApp, String casaRow, boolean dateOnTop,
++                   boolean headerCapsule, boolean topBarCapsule, String vpnAppPerApp, String casaRow, String casaService, boolean dateOnTop,
+                    List<String> redirectApps) {
+         this.redirectApps = Collections.unmodifiableList(redirectApps);
+         this.casaRow = casaRow;
++        this.casaService = casaRow.isEmpty() ? casaService : casaRow;
+         this.dateOnTop = dateOnTop;
+         this.weatherApp = weatherApp;
+         this.vpnAppPerApp = vpnAppPerApp;
+@@ -530,6 +533,7 @@ final class Config {
+         String vpn = res.getString(R.string.vpn_app).trim();
+         String vpnPerApp = res.getString(R.string.vpn_app_per_app).trim();
+         String casaRow = res.getString(R.string.casa_row).trim();
++        String casaService = res.getString(R.string.casa_service).trim();
+         boolean dateOnTop = res.getBoolean(R.bool.date_on_top);
+         boolean homeSettings = res.getBoolean(R.bool.show_home_settings_shortcut);
+         boolean showStats = res.getBoolean(R.bool.show_stats);
+@@ -655,6 +659,7 @@ final class Config {
+             vpn = string(json, "vpn_app", vpn);
+             vpnPerApp = string(json, "vpn_app_per_app", vpnPerApp);
+             casaRow = string(json, "casa_row", casaRow);
++            casaService = string(json, "casa_service", casaService);
+             dateOnTop = bool(json, "date_on_top", dateOnTop);
+             homeSettings = bool(json, "show_home_settings_shortcut", homeSettings);
+             showStats = bool(json, "show_stats", showStats);
+@@ -777,7 +782,7 @@ final class Config {
+                 Math.max(0, Math.min(90, clockWallpaperDim)), clockGlow, glassStyle, singleRow && dockRow, dockBandAll, lunar, lunarOffset,
+                 dateBelowClock, vpnPill, locale, powerOnHomeAlways, inputsConnectedOnly, inputsCecStateOnly,
+                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
+-                settingsKeyClearTask, weatherApp, adbWarning, headerCapsule, topBarCapsule, vpnPerApp, casaRow, dateOnTop,
++                settingsKeyClearTask, weatherApp, adbWarning, headerCapsule, topBarCapsule, vpnPerApp, casaRow, casaService, dateOnTop,
+                 redirectApps);
+     }
+ 
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/GuardRevival.java b/launcher/app/src/main/java/com/gathin/tvhome/GuardRevival.java
+index 5711f24..d0e6f76 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/GuardRevival.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/GuardRevival.java
+@@ -47,7 +47,7 @@ public class GuardRevival extends NotificationListenerService {
+         Config cfg = Config.load(this);
+         if (cfg.restoreKeyServices) ServiceRepair.restore(this);
+         // After a force stop with an app in front Home stays closed, and the door and gas messages with it.
+-        CasaRow.keepCasaUp(this, cfg.casaRow);
++        CasaRow.keepCasaUp(this, cfg.casaService);
+     }
+ 
+     private void stopWaiting() {
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+index 4126c8b..d8920c6 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+@@ -918,6 +918,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+         }
+         if (cfg.iconOnlyInputs) makeIconOnly((TextView) btnInputs);
+         applyHeaderCapsules(cfg);
++        CasaRow.keepCasaUp(this, cfg.casaService);
+         casaRow = cfg.topBarCapsule ? CasaRow.attach(this, cfg.casaRow, findViewById(R.id.topButtons), R.id.leftBlock) : null;
+         iconOnlyVpn = vpnPill && cfg.iconOnlyVpn;
+         if (iconOnlyVpn) {
+diff --git a/launcher/app/src/main/res/values/config.xml b/launcher/app/src/main/res/values/config.xml
+index 6404d3e..5f59bab 100644
+--- a/launcher/app/src/main/res/values/config.xml
++++ b/launcher/app/src/main/res/values/config.xml
+@@ -318,6 +318,10 @@
+          in the same dark glass, holds the living-room light and the heater (OK switches them; amber or orange while
+          on) and the room's temperature and humidity. Empty: no row. Until Casa answers: dashes. -->
+     <string name="casa_row" translatable="false"></string>
++    <!-- The Casa add-on's package again, to keep it running without the row: its DNS guard gives the TV back its internet
++         when the private DNS server stops answering. casa_row already does it. Can also be set with "casa_service" in
++         a theme. -->
++    <string name="casa_service" translatable="false"></string>
+     <!-- The date on the greeting's line instead of beside the clock, so the weather there shows the whole sky, the
+          feels-like and the next days on two lines; with adb_warning, the warning becomes a short badge at the end of
+          that line. Can also be set with "date_on_top" in a theme. -->
+-- 
+2.54.0.windows.1
+

@@ -129,8 +129,11 @@ def launcher(profile_id: str, build_only: bool, force: bool) -> int:
         homes = (device.LAUNCHER, stock) if stock else (device.LAUNCHER,)
         device.install(adb, wanted, {pkg for _name, pkg in src.addons}, log, force=force, homes=homes)
         theme.apply(adb, launcher_dir, cyt, log, force=force, shared=SHARED_LAUNCHER)
-        if theme.config(launcher_dir).get("restore_key_services") is True:
+        config = theme.config(launcher_dir)
+        if config.get("restore_key_services") is True:
             device.keep_alive(adb, log)
+        if config.get("casa_row") or config.get("casa_service"):
+            device.allow_dns_guard(adb, log)
         log.ok(tr("Launcher, complementos y tema del perfil {profile} al día", profile=profile_id))
         return 0
     except Fail as e:

@@ -1,0 +1,57 @@
+From a7156f0633d5284167d8ab7d8c02cd0d1da21d75 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 15:13:16 +0100
+Subject: [PATCH] Casa comes back with the launcher's process, not only with
+ Home
+
+After a force stop with an app in front Android restarts the process (GuardRevival) but not Home, and Casa's door and gas messages stayed off until Home was opened.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java   | 6 +++++-
+ .../app/src/main/java/com/gathin/tvhome/GuardRevival.java   | 5 ++++-
+ 2 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+index c52a773..7a125d0 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+@@ -55,7 +55,7 @@ final class CasaRow {
+      */
+     static CasaRow attach(MainActivity activity, String pkg, LinearLayout bar, int leftBlockId) {
+         if (pkg.isEmpty()) return null;
+-        keepCasaUp(activity.getApplicationContext(), pkg, ProviderWatch.RETRY_MS);
++        keepCasaUp(activity, pkg);
+         CasaRow row = new CasaRow(activity, pkg);
+         row.build(bar, leftBlockId);
+         return row;
+@@ -70,6 +70,10 @@ final class CasaRow {
+      * When Casa is updated or force-stopped Android ends the binding for good (onBindingDied), so it is made again.
+      * A bind that fails is tried again until it works, at most once a minute: Home may not start again for weeks.
+      */
++    static void keepCasaUp(Context context, String pkg) {
++        if (!pkg.isEmpty()) keepCasaUp(context.getApplicationContext(), pkg, ProviderWatch.RETRY_MS);
++    }
++
+     private static void keepCasaUp(Context app, String pkg, long retryMs) {
+         REBIND.removeCallbacksAndMessages(null);   // one chain of tries, however many times Home is rebuilt
+         if (bound) return;
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/GuardRevival.java b/launcher/app/src/main/java/com/gathin/tvhome/GuardRevival.java
+index e6667d4..5711f24 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/GuardRevival.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/GuardRevival.java
+@@ -44,7 +44,10 @@ public class GuardRevival extends NotificationListenerService {
+      *  stock home stayed, ads and all, until the helper was turned on again over ADB (Fire TV Stick 4K Max). */
+     private void revive() {
+         GuardKeep.ensureHomeKey(this);
+-        if (Config.load(this).restoreKeyServices) ServiceRepair.restore(this);
++        Config cfg = Config.load(this);
++        if (cfg.restoreKeyServices) ServiceRepair.restore(this);
++        // After a force stop with an app in front Home stays closed, and the door and gas messages with it.
++        CasaRow.keepCasaUp(this, cfg.casaRow);
+     }
+ 
+     private void stopWaiting() {
+-- 
+2.54.0.windows.1
+
