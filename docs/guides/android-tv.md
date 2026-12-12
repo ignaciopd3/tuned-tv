@@ -6,7 +6,7 @@
 (Android models), Hisense (Android models, not VIDAA), Sharp, Toshiba, Nokia, Chromecast with Google TV, Google TV
 Streamer, NVIDIA Shield, onn and many more. Android 8 or newer.
 
-**Status:** ✅ supported and tested (TCL C845 on Google TV 11).
+**Status:** ✅ supported and tested (TCL C845 and [Xiaomi MiTV-MOSR4](../../profiles/xiaomi-mitv-mosr4-mt5867/README.md), both on Google TV 11).
 
 ## 1. Turn on developer options
 
