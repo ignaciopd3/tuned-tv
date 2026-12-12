@@ -1,0 +1,28 @@
+# Nivel seguro: bloatware, telemetría y anuncios. Todo se DESHABILITA (reversible), nada se desinstala.
+# Formato: paquete [disable|uninstall]   # motivo   (disable por defecto)
+#
+# Cruzado con esta TV el 2026-12-12 (138 paquetes, build RTM5.220609.003.1585). Memoria en reposo medida ese día
+# (dumpsys meminfo, PSS): la tele tiene 1,4 GB, 46 MB libres y 407 MB en intercambio antes de limpiar.
+# Solo entra lo ajeno a imagen, sonido, mando, HDMI, TDT, DRM y actualizaciones. Lo demás va a packages.caution.
+
+# Telemetría y analítica
+com.miui.tv.analytics                   # MiTVBiAnalytics: analítica de Xiaomi (~12 MB residente)
+com.xiaomi.statistic                    # MiTVStat: estadísticas de uso para Xiaomi
+com.google.android.feedback             # «Enviar comentarios» a Google
+com.google.android.partnersetup         # atribución de apps de partners
+
+# Anuncios, promos y contenido de Xiaomi
+com.mitv.tvhome.mitvplus                # Xiaomi TV+: canales FAST con anuncios (~72 MB residente en reposo)
+com.mitv.tvhome.michannel               # filas de contenido de Xiaomi en el inicio
+com.mitv.tvhome.oemtab                  # pestaña de promos de Xiaomi en el inicio de Google TV
+android.autoinstalls.config.xiaomi.amelie   # instala apps de partners sin preguntar
+fusion.android.tv.demo                  # modo demo de tienda
+
+# Preinstalados sin uso
+com.xiaomi.mitv.manualhelp              # manual electrónico
+com.google.android.play.games           # Play Juegos
+com.google.android.videos               # tienda Google TV / Play Películas (lo comprado se ve en YouTube)
+com.google.android.marvin.talkback      # lector de pantalla
+com.google.android.syncadapters.calendar    # sincronización de Google Calendar
+com.google.android.onetimeinitializer   # inicializador de un solo uso (ya ejecutado)
+com.android.printspooler                # cola de impresión

@@ -42,6 +42,18 @@ com.tcl.eva                              # RemoterService (ayudante de accesibil
 com.tcl.suspension                       # panel de fuentes del botón Input
 com.tcl.common.shortcutmenu              # HotKey: atajos del mando (Fase 4)
 
+# Xiaomi Google TV (MiTV-MOSR4, MediaTek MT5867, 2026-12-12): TV en directo, entradas, mando y ajustes
+com.mitv.livetv                          # TV en directo y fuentes
+com.mitv.livetv.ci_mediatek              # módulo CI de la TDT
+com.mediatek.tv.service                  # servicio de TV de MediaTek
+com.mediatek.tvinput                     # entradas HDMI y sintonizador
+mitv.service                             # servicio de TV de Xiaomi
+com.xiaomi.gtv.settings                  # ajustes de imagen y sonido de Xiaomi
+com.xiaomi.tvqs.overseas                 # panel de ajustes rápidos del mando
+com.mi.bluetooth                         # emparejamiento del mando Bluetooth de Xiaomi
+com.xiaomi.android.tvsetup.partnercustomizer   # configuración de Xiaomi para el asistente de Google TV
+mediatek.factorymenu.ui                  # menú de fábrica (calibración)
+
 # Fire OS (2026-11-23): lo que no se toca nunca, de data/fireos/never-disable.txt de dumbtv (MIT): el inicio, los
 # ajustes, las entradas HDMI, el mando, la TV en directo, la tienda, Prime Video (com.amazon.firebat), el webview y
 # com.amazon.vizzini (desactivado pinta una ventana imposible de cerrar sobre la tele).

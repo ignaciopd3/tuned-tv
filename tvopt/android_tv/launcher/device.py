@@ -52,6 +52,22 @@ def is_home(resumed: str, homes: tuple[str, ...]) -> bool:
     return any(f" {pkg}/" in resumed for pkg in homes)
 
 
+def parse_home(out: str) -> str:
+    """El paquete del inicio actual, de la última línea de «cmd package resolve-activity --brief» (o «»)."""
+    lines = [line.strip() for line in out.splitlines() if "/" in line]
+    return lines[-1].split("/", 1)[0] if lines else ""
+
+
+def current_home(adb: Adb) -> str:
+    """El inicio que la tele abre ahora con Home: el de serie, mientras el launcher aún no está instalado."""
+    try:
+        return parse_home(
+            adb.shell(f"cmd package resolve-activity --brief {_HOME.removeprefix('am start ')}", timeout=30)
+        )
+    except AdbError:
+        return ""
+
+
 def home_front(adb: Adb, homes: tuple[str, ...] = (LAUNCHER,)) -> bool:
     try:
         # mResumedActivity en Android TV; Fire OS 7 solo escribe «ResumedActivity:».
@@ -87,6 +103,10 @@ def install(
     if not pending:
         log.ok(tr("La tele ya tiene estos mismos APK: no se instala nada"))
         return []
+    if LAUNCHER in pending and LAUNCHER not in installed:
+        # Primera instalación: el launcher aún no puede estar delante; vale el inicio que tenga la tele.
+        stock = current_home(adb)
+        homes = (*homes, stock) if stock and stock not in homes else homes
     wait_home(adb, log, homes)
     for pkg in sorted(pending, key=lambda p: p == LAUNCHER):  # el launcher, el último
         ok, said = adb.install(wanted[pkg])

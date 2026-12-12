@@ -49,6 +49,14 @@ def test_home_is_ours_or_the_stock_one_given() -> None:
     assert not device.is_home("", stock)
 
 
+def test_first_install_accepts_the_stock_home() -> None:
+    """Sin el launcher instalado, esperar a que esté delante no acabaría nunca: vale el inicio de serie."""
+    out = "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\n"
+    out += "com.google.android.apps.tv.launcherx/.home.HomeActivity\n"
+    assert device.parse_home(out) == "com.google.android.apps.tv.launcherx"
+    assert device.parse_home("No activity found\n") == ""
+
+
 class _Shell:
     def __init__(self, answer: str) -> None:
         self.answer, self.sent = answer, ""

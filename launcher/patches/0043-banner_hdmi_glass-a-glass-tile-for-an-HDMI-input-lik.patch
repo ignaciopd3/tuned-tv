@@ -1,0 +1,48 @@
+From 77f8e4c0df53347d5ab30b9f5770dd80133902eb Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 00:30:45 +0100
+Subject: [PATCH] banner_hdmi_glass: a glass tile for an HDMI input, like the
+ TDT one
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A launch_actions "input:" entry turns a tile into a shortcut to a TV input (the set-top box on HDMI 1, say), but the
+only bundled glass banner says TDT. This one is the same dark glass with an HDMI plug glyph and «HDMI» drawn as
+strokes; app_labels names the device, so the title over the dock says which box it is.
+---
+ .../main/res/drawable/banner_hdmi_glass.xml   | 22 +++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+ create mode 100644 launcher/app/src/main/res/drawable/banner_hdmi_glass.xml
+
+diff --git a/launcher/app/src/main/res/drawable/banner_hdmi_glass.xml b/launcher/app/src/main/res/drawable/banner_hdmi_glass.xml
+new file mode 100644
+index 00000000..d5a8a95e
+--- /dev/null
++++ b/launcher/app/src/main/res/drawable/banner_hdmi_glass.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Banner for a tile that opens an HDMI input (config.xml, app_banners, with a launch_actions "input:" entry): the
++     same dark glass as banner_tdt_glass, a thin HDMI plug glyph and «HDMI» drawn as strokes. The tile's name (app_labels)
++     says which device it is, e.g. the set-top box on that port. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="160dp" android:height="90dp"
++    android:viewportWidth="320" android:viewportHeight="180">
++    <path android:fillColor="#CC0A0C12" android:pathData="M0,0h320v180h-320z" />
++    <path android:strokeColor="#33FFFFFF" android:strokeWidth="3" android:fillColor="#00000000"
++        android:pathData="M28.5,1.5h263a27,27 0,0 1,27 27v123a27,27 0,0 1,-27 27h-263a27,27 0,0 1,-27 -27v-123a27,27 0,0 1,27 -27z" />
++    <group android:translateX="62" android:translateY="59" android:scaleX="2.6" android:scaleY="2.6">
++        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round"
++            android:strokeLineJoin="round" android:fillColor="#00000000"
++            android:pathData="M3,7.5h18v5.5l-3,4h-12l-3,-4z" />
++        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round"
++            android:strokeLineJoin="round" android:fillColor="#00000000"
++            android:pathData="M7.5,11.5h9" />
++    </group>
++    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="5" android:strokeLineCap="round"
++        android:strokeLineJoin="round" android:fillColor="#00000000"
++        android:pathData="M139,75.5V106.5M163,75.5V106.5M139,91H163M173.5,75.5H180a15.5,15.5 0,0 1,0 31H173.5zM207.5,106.5V75.5L219,95L230.5,75.5V106.5M241,75.5V106.5" />
++</vector>
+-- 
+2.56.1.windows.2
+

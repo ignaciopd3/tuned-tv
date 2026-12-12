@@ -5,10 +5,13 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Generator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 
 from tvopt.core.i18n import tr
@@ -16,6 +19,20 @@ from tvopt.core.i18n import tr
 SERIAL_RE = re.compile(r"^[A-Za-z0-9._:-]+$")
 _SECTION_NAME_RE = re.compile(r"^[a-z0-9_.]+$")
 _SECTION_MARK_RE = re.compile(r"^==([a-z0-9_.]+)==$")
+
+
+# adb.exe no abre rutas de más de 260 caracteres (MAX_PATH de Windows), ni relativas: resuelve la carpeta actual.
+_WINDOWS_MAX_PATH = 240
+
+
+@contextmanager
+def _short_path(local: Path) -> Generator[Path]:
+    """En Windows, un archivo de ruta larga se copia a la carpeta temporal para que adb lo abra; si no, el mismo."""
+    if sys.platform != "win32" or len(str(local.resolve())) < _WINDOWS_MAX_PATH:
+        yield local
+        return
+    with tempfile.TemporaryDirectory(prefix="tvopt-") as tmp:
+        yield Path(shutil.copy2(local, Path(tmp) / local.name))
 
 
 class AdbError(Exception):
@@ -137,20 +154,21 @@ class Adb:
     def run_script(self, local: Path, timeout: float = 300) -> tuple[int, str]:
         """Sube un script, lo ejecuta en una sola sesión y lo borra: (código, salida). Si no se pudo subir, código 1."""
         remote = f"/data/local/tmp/tvopt-{os.getpid()}-{local.name}"
-        pushed = self._run(["-s", self.serial, "push", local.as_posix(), remote], timeout=timeout)
-        if pushed.returncode != 0:
+        if not self.push(local, remote, timeout=timeout):
             return 1, ""
         return self.shell_rc(f"sh {remote}; rc=$?; rm -f {remote}; exit $rc", timeout=timeout)
 
     def install(self, apk: Path, timeout: float = 600) -> tuple[bool, str]:
         """adb install -r (conserva los datos de la app): (bien, última línea de adb)."""
-        result = self._run(["-s", self.serial, "install", "-r", apk.as_posix()], timeout=timeout)
+        with _short_path(apk) as path:
+            result = self._run(["-s", self.serial, "install", "-r", path.as_posix()], timeout=timeout)
         last = (result.stdout + result.stderr).replace("\r", "").strip().splitlines()[-1:] or [""]
         return last[0].startswith("Success"), last[0]
 
     def push(self, local: Path, remote: str, timeout: float = 600) -> bool:
         """adb push de un archivo; True si llegó."""
-        return self._run(["-s", self.serial, "push", local.as_posix(), remote], timeout=timeout).returncode == 0
+        with _short_path(local) as path:
+            return self._run(["-s", self.serial, "push", path.as_posix(), remote], timeout=timeout).returncode == 0
 
     def batch(self, sections: Mapping[str, str], timeout: float = 120) -> dict[str, str]:
         """Varias lecturas en una sola ida y vuelta: {nombre: orden} → {nombre: salida}."""

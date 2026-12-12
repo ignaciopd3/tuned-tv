@@ -107,6 +107,7 @@ Roku, Hisense VIDAA and anything that needs root are out of scope.
 |---|---|---|---|
 | TCL C845 (G05, MediaTek MT9615, EU) | Google TV 11 | [`profiles/tcl-c845-mt9615`](profiles/tcl-c845-mt9615/README.md) | [CPU −7.1 points · swap −46 MB · 153 → 113 packages](profiles/tcl-c845-mt9615/results.md); partial: measured after the first clean-up, the real gain is much larger |
 | Amazon Fire TV Stick 4K Max (1st gen, AFTKA) | Fire OS 7.7 | [`profiles/fire-tv-4k-max-aftka`](profiles/fire-tv-4k-max-aftka/README.md) | [CPU −5.1 points · swap −128 MB · 58 fewer packages](profiles/fire-tv-4k-max-aftka/results.md) |
+| Xiaomi MiTV-MOSR4 (MediaTek MT5867, EU) | Google TV 11 | [`profiles/xiaomi-mitv-mosr4-mt5867`](profiles/xiaomi-mitv-mosr4-mt5867/README.md) | [swap −326 MB · available memory +170 MB · 34 fewer packages](profiles/xiaomi-mitv-mosr4-mt5867/results.md), with the clean home screen |
 
 Every profile brings its `results.md`, made by `run.py results` from its measurements before and after.
 
