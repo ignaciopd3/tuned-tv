@@ -20,7 +20,7 @@ com.google.android.apps.tv.dreamx
 # Inicio de Xiaomi. PatchWall es lo que abre el botón Xiaomi TV («Xiaomi TV+»).
 com.mitv.tvhome.atv uninstall           # PatchWall (~33 MB); deshabilitado, el actualizador de Xiaomi lo reactiva al actualizarlo. Vuelve con cmd package install-existing
 com.xm.webcontent                       # contenido web de Xiaomi
-com.mitv.overseaservice                 # servicios «oversea» de Xiaomi
+# KEEP com.mitv.overseaservice           # gestiona el reposo (STR): sin él, el piloto blanco se queda encendido con la tele apagada y tras encenderla
 
 # Launcher del repo (2026-12-13), en este orden: setupwraith con launcherx aún de Home; launcherx en otra pasada,
 # con com.gathin.tvhome ya instalado (sin launcherx, Home pasa al launcher).
