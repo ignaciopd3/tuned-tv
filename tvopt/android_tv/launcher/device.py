@@ -13,6 +13,7 @@ from tvopt.core.log import Fail, Log
 from tvopt.integrations.casa.ha import PKG as CASA
 
 LAUNCHER = "com.gathin.tvhome"
+REMOTE_ACCESS = "io.github.maxhayim.remoteaccess"
 _HOME = "am start -a android.intent.action.MAIN -c android.intent.category.HOME"
 _OURS = f"am start -n {LAUNCHER}/.MainActivity"  # donde HOME es de otro (Fire OS)
 
@@ -152,6 +153,16 @@ def allow_dns_guard(adb: Adb, log: Log) -> None:
         log.ok(tr("Si el DNS privado deja de responder, la tele usa el de la red hasta que vuelva"))
     else:
         log.warn(tr("Sin permiso para el DNS de reserva: si el DNS privado cae, la tele se queda sin internet"))
+
+
+def allow_remote_access(adb: Adb, log: Log) -> None:
+    """Remote Access apaga y enciende la depuración por red con dos OK; sin este permiso, que solo da ADB, abre
+    Opciones para desarrolladores en su lugar. El install.sh de cleanyourtv lo concedía; este instalador, no."""
+    out = adb.shell(f"pm grant {REMOTE_ACCESS} android.permission.WRITE_SECURE_SETTINGS && echo listo || echo no")
+    if "listo" in out:
+        log.ok(tr("Remote Access enciende y apaga la depuración por red sin pasar por Opciones para desarrolladores"))
+    else:
+        log.warn(tr("Sin permiso para Remote Access: su botón abrirá Opciones para desarrolladores"))
 
 
 def keep_home_front(adb: Adb, start: str = _HOME, sleep: Callable[[float], None] = time.sleep) -> None:
