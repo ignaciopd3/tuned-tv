@@ -1,4 +1,4 @@
-# Results · Xiaomi MiTV-MOSR4 · MT5867 · EU
+# Results · Xiaomi TV A 32 2025 · MiTV-MOSR4 · MT5867 · EU
 
 Measured with `run.py measure`, idle on the home screen: median of 2 measurements before the first change
 (2026-12-12) and 3 after the last one (2026-12-13).

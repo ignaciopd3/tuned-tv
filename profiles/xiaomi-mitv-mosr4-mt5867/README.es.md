@@ -1,9 +1,10 @@
-# Xiaomi MiTV-MOSR4 · MediaTek MT5867 · EU
+# Xiaomi TV A 32 2025 · MiTV-MOSR4 · MediaTek MT5867 · EU
 
 [English](README.md)
 
 | | |
 |---|---|
+| Modelo | Xiaomi TV A 32 2025: 32", HD 1366×768 (panel BOE) |
 | Identificador (`MATCH_PROP`) | `ro.product.model = MiTV-MOSR4` |
 | Producto / dispositivo | `bigbang` / `irobot` |
 | Chip | MT5867 (`ro.board.platform = mt5867`) |
