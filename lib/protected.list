@@ -42,7 +42,7 @@ com.tcl.eva                              # RemoterService (ayudante de accesibil
 com.tcl.suspension                       # panel de fuentes del botón Input
 com.tcl.common.shortcutmenu              # HotKey: atajos del mando (Fase 4)
 
-# Xiaomi Google TV (MiTV-MOSR4, MediaTek MT5867, 2026-12-12): TV en directo, entradas, mando y ajustes
+# Xiaomi TV A 32 2025 (MiTV-MOSR4, MediaTek MT5867, 2026-12-12): TV en directo, entradas, mando y ajustes
 com.mitv.livetv                          # TV en directo y fuentes
 com.mitv.livetv.ci_mediatek              # módulo CI de la TDT
 com.mediatek.tv.service                  # servicio de TV de MediaTek
