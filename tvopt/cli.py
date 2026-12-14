@@ -134,6 +134,8 @@ def launcher(profile_id: str, build_only: bool, force: bool) -> int:
             device.keep_alive(adb, log)
         if config.get("casa_row") or config.get("casa_service"):
             device.allow_dns_guard(adb, log)
+        if device.REMOTE_ACCESS in wanted:
+            device.allow_remote_access(adb, log)
         log.ok(tr("Launcher, complementos y tema del perfil {profile} al día", profile=profile_id))
         return 0
     except Fail as e:

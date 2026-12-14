@@ -29,10 +29,10 @@ disabled and can be undone, except PatchWall (see below).
   - Xiaomi's app updater (see "Drift");
   - Google Assistant (also the system's voice recognition) and Google's text-to-speech;
   - the Ambient screensaver;
-  - PatchWall, which the Xiaomi TV button opens, plus two Xiaomi services (`webcontent`, `overseaservice`);
+  - PatchWall, which the Xiaomi TV button opens, plus a Xiaomi web service (`webcontent`);
   - the first-boot wizard (`setupwraith`, needed before changing the home screen);
   - Miracast, YouTube Music and the USB music and photo apps.
-  - Lines with `# KEEP` stay: the firmware updaters and Chromecast.
+  - Lines with `# KEEP` stay: the firmware updaters, Xiaomi's standby service (`overseaservice`, see "Good to know") and Chromecast.
 - **Always kept** (`lib/protected.list`): live TV and the CI module, MediaTek's inputs and TV service, Xiaomi's TV
   service, picture and sound settings, the quick-settings panel, Bluetooth remote pairing and the factory menu.
 
@@ -87,8 +87,9 @@ The launcher replaces the Google TV home (`launcherx`) completely. Its settings 
 - **A tile for a device on HDMI** (the pay-TV set-top box, say): `launch_actions`
   `"<package>=input:com.mediatek.tvinput/.hdmi.HDMIInputService/HW4"` on an app nobody uses (here, the USB explorer
   `com.xiaomi.mitv.mediaexplorer`), with `app_banners` `banner_hdmi_glass` (patch 0043) and its name in `app_labels`.
-- **Turning the box on switches to its HDMI:** `hdmi_control_auto_wakeup_enabled 1` (commented out in
-  `settings.conf`) and CEC turned on in the box too.
+- **Turning the box on to switch to its HDMI** would need CEC (`hdmi_control_auto_wakeup_enabled 1`, commented out in
+  `settings.conf`) and a box that answers it. Not working here: the Movistar+ box never answered the TV's CEC polls,
+  and in standby it keeps the HDMI signal up, so the TV cannot tell when it turns on.
 - **Weather:** the city is chosen once inside the add-on (Open-Meteo, no account).
 
 **Back to the Google home:**
@@ -104,6 +105,8 @@ adb shell cmd package set-home-activity --user 0 com.google.android.apps.tv.laun
 - **Drift:** while Xiaomi's app updater stays enabled, whatever it updates comes back enabled. Run `--action debloat`
   again, or remove `com.xiaomi.mitv.updateservice` too (packages.caution). The firmware still updates through
   `com.mitv.upgrader`.
+- **The white light under the logo:** `com.mitv.overseaservice` runs standby. With it, the light blinks once when the TV goes off and stays off, and goes out again after power-on. Disabled, the light stays on with the TV off and even after turning it back on. The settings have no switch for it on this model (`vendor.mitv.standbylight` is fixed by the factory). Check after enabling it again that its service runs: `dumpsys activity services com.mitv.overseaservice`.
+- **Off is not the same as off:** a short press of the power button puts the TV to standby, and the Bluetooth remote turns it back on. Holding the button and choosing Power off shuts it down completely (`shutdown,userrequested` in `persist.sys.boot.reason.history`), and from there the Bluetooth remote cannot wake it: the firmware has no remote stored for that (`vendor.mitv.factory.wake_up_rc` is empty).
 - **Cold boot** takes about 50 s, straight to the clean home, and everything stays (packages, settings, key services,
   private DNS).
 - **Wi-Fi:** saved hidden networks make the TV probe for them all the time. If old networks are listed under

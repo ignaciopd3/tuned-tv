@@ -141,6 +141,12 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "Sin permiso para el DNS de reserva: si el DNS privado cae, la tele se queda sin internet": (
         "No permission for the fallback DNS: if the private DNS goes down, the TV is left without internet"
     ),
+    "Remote Access enciende y apaga la depuración por red sin pasar por Opciones para desarrolladores": (
+        "Remote Access switches network debugging on and off without going through Developer options"
+    ),
+    "Sin permiso para Remote Access: su botón abrirá Opciones para desarrolladores": (
+        "No permission for Remote Access: its button will open Developer options"
+    ),
     " (¿firmado con otra clave?)": " (signed with another key?)",
     "Falló la instalación de {pkg}{hint}: {said}": "Installing {pkg} failed{hint}: {said}",
     "Instalado {pkg} con arranque automático permitido": "Installed {pkg} with auto start allowed",

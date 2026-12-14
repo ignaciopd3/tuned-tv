@@ -30,10 +30,10 @@ deshabilita y se puede deshacer, salvo PatchWall (ver abajo).
   - el actualizador de apps de Xiaomi (ver «Deriva»);
   - el Asistente de Google (también el reconocimiento de voz del sistema) y la voz de Google;
   - el salvapantallas Ambient;
-  - PatchWall, lo que abre el botón Xiaomi TV, más dos servicios de Xiaomi (`webcontent`, `overseaservice`);
+  - PatchWall, lo que abre el botón Xiaomi TV, más un servicio web de Xiaomi (`webcontent`);
   - el asistente del primer arranque (`setupwraith`, necesario antes de cambiar el inicio);
   - Miracast, YouTube Music y las apps de música y fotos por USB.
-  - Las líneas con `# KEEP` se quedan: los actualizadores del firmware y Chromecast.
+  - Las líneas con `# KEEP` se quedan: los actualizadores del firmware, el servicio de reposo de Xiaomi (`overseaservice`, ver «Conviene saber») y Chromecast.
 - **Se quedan siempre** (`lib/protected.list`): la TV en directo y el módulo CI, las entradas y el servicio de TV de
   MediaTek, el servicio de TV de Xiaomi, los ajustes de imagen y sonido, el panel de ajustes rápidos, el emparejamiento
   del mando Bluetooth y el menú de fábrica.
@@ -90,8 +90,9 @@ El launcher sustituye por completo al inicio de Google TV (`launcherx`). Los aju
 - **Una ficha para un aparato del HDMI** (el deco de la tele de pago, por ejemplo): `launch_actions`
   `"<paquete>=input:com.mediatek.tvinput/.hdmi.HDMIInputService/HW4"` sobre una app que no se use (aquí, el explorador
   USB `com.xiaomi.mitv.mediaexplorer`), con `app_banners` `banner_hdmi_glass` (parche 0043) y su nombre en `app_labels`.
-- **Encender el deco cambia a su HDMI:** `hdmi_control_auto_wakeup_enabled 1` (comentado en `settings.conf`) y el CEC
-  activado también en el deco.
+- **Que encender el deco cambie a su HDMI** pediría CEC (`hdmi_control_auto_wakeup_enabled 1`, comentado en
+  `settings.conf`) y un deco que lo conteste. Aquí no funciona: el deco de Movistar+ nunca contestó a la tele por CEC, y
+  en reposo mantiene la señal HDMI, así que la tele no puede saber cuándo se enciende.
 - **El tiempo:** la ciudad se elige una vez dentro del complemento (Open-Meteo, sin cuenta).
 
 **Volver al inicio de Google:**
@@ -107,6 +108,8 @@ adb shell cmd package set-home-activity --user 0 com.google.android.apps.tv.laun
 - **Deriva:** mientras el actualizador de apps de Xiaomi siga activo, lo que actualice vuelve a activarse. Vuelve a
   lanzar `--action debloat`, o quita también `com.xiaomi.mitv.updateservice` (packages.caution). El firmware sigue
   actualizándose con `com.mitv.upgrader`.
+- **La luz blanca bajo el logo:** `com.mitv.overseaservice` lleva el reposo. Con él, la luz parpadea una vez al apagar la tele y se queda apagada, y vuelve a apagarse tras encenderla. Deshabilitado, la luz se queda encendida con la tele apagada e incluso después de encenderla. Los ajustes no tienen interruptor para ella en este modelo (`vendor.mitv.standbylight` viene fijado de fábrica). Al volver a habilitarlo, comprueba que su servicio funciona: `dumpsys activity services com.mitv.overseaservice`.
+- **Apagar no es lo mismo que apagar:** una pulsación corta del botón deja la tele en reposo, y el mando Bluetooth la vuelve a encender. Mantenerlo pulsado y elegir Apagar la apaga del todo (`shutdown,userrequested` en `persist.sys.boot.reason.history`), y desde ahí el mando Bluetooth no puede despertarla: el firmware no tiene ningún mando guardado para eso (`vendor.mitv.factory.wake_up_rc` está vacío).
 - **El arranque en frío** tarda unos 50 s, directo al inicio limpio, y se mantiene todo (paquetes, ajustes, servicios
   de teclas, DNS privado).
 - **Wifi:** las redes ocultas guardadas obligan a la tele a buscarlas sin parar. Si hay redes viejas en Ajustes →

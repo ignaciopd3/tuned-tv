@@ -84,3 +84,13 @@ def test_dns_guard_gets_its_permission_or_says_so(capsys: pytest.CaptureFixture[
     device.allow_dns_guard(cast(Adb, _Shell("no")), Log())  # sin él, el resto del launcher sigue
     out = capsys.readouterr()
     assert "DNS" in out.out + out.err
+
+
+def test_remote_access_gets_its_permission_or_says_so(capsys: pytest.CaptureFixture[str]) -> None:
+    ok = _Shell("listo")
+    device.allow_remote_access(cast(Adb, ok), Log())
+    assert "pm grant io.github.maxhayim.remoteaccess android.permission.WRITE_SECURE_SETTINGS" in ok.sent
+    capsys.readouterr()
+    device.allow_remote_access(cast(Adb, _Shell("no")), Log())  # sin él, el botón abre Opciones para desarrolladores
+    out = capsys.readouterr()
+    assert "Remote Access" in out.out + out.err
