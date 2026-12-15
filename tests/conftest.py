@@ -182,3 +182,21 @@ def run_engine(name: str, *args: str) -> subprocess.CompletedProcess[str]:
         env=os.environ.copy(),
         check=False,
     )
+
+
+@pytest.fixture
+def check(fake_tv: FakeTv) -> Callable[..., subprocess.CompletedProcess[str]]:
+    """run.py comprobar sobre la tele simulada, con el mismo entorno que el motor."""
+
+    def run(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(ROOT / "run.py"), "comprobar", "--perfil", "test", *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=os.environ.copy(),
+            check=False,
+        )
+
+    return run

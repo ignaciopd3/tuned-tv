@@ -10,7 +10,7 @@ import os
 import re
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from tvopt.adb.client import Adb, AdbError
@@ -103,6 +103,49 @@ def parse(argv: list[str]) -> Options | None:
     return o
 
 
+def profile_dir(profile_id: str) -> Path:
+    """La carpeta del perfil: TV_OPT_PROFILES_DIR (pruebas) o profiles/. Fail(2) si el nombre no vale."""
+    if not PROFILE_ID_RE.match(profile_id):
+        raise Fail(2, tr("Nombre de perfil inválido: {profile}", profile=profile_id))
+    return Path(os.environ.get("TV_OPT_PROFILES_DIR") or ROOT / "profiles") / profile_id
+
+
+@dataclass
+class Wants:
+    """Lo que pide el perfil para una acción, ya cargado y validado."""
+
+    pkgs: dict[str, str] = field(default_factory=lambda: {})
+    sets: dict[str, str] = field(default_factory=lambda: {})
+    set_order: list[str] = field(default_factory=lambda: [])
+    ops: dict[str, str] = field(default_factory=lambda: {})
+    op_order: list[str] = field(default_factory=lambda: [])
+    props: dict[str, str] = field(default_factory=lambda: {})
+    prop_order: list[str] = field(default_factory=lambda: [])
+
+
+def load_wants(pdir: Path, action: str, include_caution: bool) -> Wants:
+    """Los manifiestos del perfil que usa la acción; Fail(2) si la acción no existe."""
+    if action not in _WANTS:
+        print(tr(USAGE), file=sys.stderr)
+        raise Fail(2, tr("Acción desconocida: {action}", action=action))
+    with_pkgs, with_sets, with_remap, with_ops, with_props = _WANTS[action]
+    protected = load_protected(PROTECTED_LIST)
+    w = Wants()
+    if with_pkgs:
+        load_packages(pdir / "packages.remove", protected, w.pkgs)
+        if include_caution:
+            load_packages(pdir / "packages.caution", protected, w.pkgs)
+    if with_sets:
+        load_settings(pdir / "settings.conf", w.sets, w.set_order)
+    if with_remap:  # los botones del mando son ajustes, con el mismo formato
+        load_settings(pdir / "remap.conf", w.sets, w.set_order)
+    if with_ops:
+        load_appops(pdir / "appops.conf", protected, w.ops, w.op_order)
+    if with_props:
+        load_props(pdir / "props.conf", w.props, w.prop_order)
+    return w
+
+
 def main(argv: list[str]) -> int:
     log = Log()
     try:
@@ -123,51 +166,30 @@ def _main(argv: list[str], log: Log) -> int:
     if not o.profile or not o.action:
         print(tr(USAGE), file=sys.stderr)
         raise Fail(2, tr("Faltan --profile y --action"))
-    if not PROFILE_ID_RE.match(o.profile):
-        raise Fail(2, tr("Nombre de perfil inválido: {profile}", profile=o.profile))
+    pdir = profile_dir(o.profile)
     if not o.serial:
         raise Fail(2, tr("Indica la TV con --serial <ip:puerto> o la variable TV_SERIAL"))
-    profile_dir = Path(os.environ.get("TV_OPT_PROFILES_DIR") or ROOT / "profiles") / o.profile
-    backups = profile_dir / "backups"
-    if not profile_dir.is_dir():
-        raise Fail(2, tr("No existe el perfil: {path}", path=profile_dir))
+    backups = pdir / "backups"
+    if not pdir.is_dir():
+        raise Fail(2, tr("No existe el perfil: {path}", path=pdir))
 
     # 1. Perfil y manifiestos, antes de tocar la red
-    protected = load_protected(PROTECTED_LIST)
-    env = load_env(profile_dir)
-    if o.action not in _WANTS:
-        print(tr(USAGE), file=sys.stderr)
-        raise Fail(2, tr("Acción desconocida: {action}", action=o.action))
+    env = load_env(pdir)
+    wants = load_wants(pdir, o.action, o.include_caution)
     with_pkgs, with_sets, with_remap, with_ops, with_props = _WANTS[o.action]
-    want_pkgs: dict[str, str] = {}
-    want_sets: dict[str, str] = {}
-    order: list[str] = []
-    want_ops: dict[str, str] = {}
-    op_order: list[str] = []
-    want_props: dict[str, str] = {}
-    prop_order: list[str] = []
-    if with_pkgs:
-        load_packages(profile_dir / "packages.remove", protected, want_pkgs)
-        if o.include_caution:
-            load_packages(profile_dir / "packages.caution", protected, want_pkgs)
-    if with_sets:
-        load_settings(profile_dir / "settings.conf", want_sets, order)
-    if with_remap:  # los botones del mando son ajustes, con el mismo formato
-        load_settings(profile_dir / "remap.conf", want_sets, order)
-    if with_ops:
-        load_appops(profile_dir / "appops.conf", protected, want_ops, op_order)
-    if with_props:
-        load_props(profile_dir / "props.conf", want_props, prop_order)
+    want_pkgs, want_sets, order = wants.pkgs, wants.sets, wants.set_order
+    want_ops, op_order = wants.ops, wants.op_order
+    want_props, prop_order = wants.props, wants.prop_order
 
     # 2. Conectar y confirmar que la tele es la del perfil
     try:
-        adb = Adb(o.serial, warn=log.warn)
+        adb = Adb(o.serial, warn=log.warn, info=log.info)
     except ValueError as e:
         raise Fail(2, str(e)) from e
-    _connect(adb, log)
-    _check_device(adb, env, log)
+    connect(adb, log)
+    check_device(adb, env, log)
     if want_pkgs:
-        _protect_active_keyboard(adb, want_pkgs)
+        protect_active_keyboard(adb, want_pkgs)
     if o.action == "rollback":
         _rollback(o, adb, backups, log)
         return 0
@@ -225,7 +247,7 @@ def _main(argv: list[str], log: Log) -> int:
     return 0
 
 
-def _connect(adb: Adb, log: Log) -> None:
+def connect(adb: Adb, log: Log) -> None:
     try:
         adb.connect()
     except AdbError as e:
@@ -233,7 +255,7 @@ def _connect(adb: Adb, log: Log) -> None:
     log.ok(tr("Conectado a {serial}", serial=adb.serial))
 
 
-def _check_device(adb: Adb, env: dict[str, str], log: Log) -> None:
+def check_device(adb: Adb, env: dict[str, str], log: Log) -> None:
     try:
         got = adb.shell(f"getprop {env['MATCH_PROP']}").strip()
     except AdbError as e:
@@ -251,7 +273,7 @@ def _check_device(adb: Adb, env: dict[str, str], log: Log) -> None:
     log.ok(tr("TV verificada: {name}", name=env.get("PROFILE_NAME") or env["MATCH_VALUE"]))
 
 
-def _protect_active_keyboard(adb: Adb, want_pkgs: dict[str, str]) -> None:
+def protect_active_keyboard(adb: Adb, want_pkgs: dict[str, str]) -> None:
     """El teclado que usa esta tele es intocable (sin él no se puede escribir nada), sea el que sea."""
     try:
         current = adb.shell("settings get secure default_input_method").strip()
@@ -300,7 +322,7 @@ def _apply(adb: Adb, run_dir: Path, count: int, profile_id: str, log: Log) -> No
     (run_dir / "apply.out").write_text(out, encoding="utf-8", newline="\n")
     if rc != 0:
         log.warn(tr("El lote se interrumpió; reconectando para comprobar el estado real"))
-        _connect(adb, log)
+        connect(adb, log)
     for line in out.splitlines():
         if line.startswith("FAIL"):
             log.warn(f"TV: {line}")
@@ -384,7 +406,7 @@ def _rollback(o: Options, adb: Adb, backups: Path, log: Log) -> None:
         (run_dir / "rollback.out").write_text(out, encoding="utf-8", newline="\n")
         if rc != 0:
             log.warn(tr("Rollback interrumpido; reconectando para comprobar el estado"))
-            _connect(adb, log)
+            connect(adb, log)
         snap_dir = snapshot.fresh(run_dir, f"rollback-{time.strftime('%Y%m%d-%H%M%S')}")
         snapshot.take(adb, snap_dir, log, _plan_ops(run_dir))
         bad = verify(run_dir, snap_dir.name, "rollback", log)

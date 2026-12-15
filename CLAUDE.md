@@ -4,10 +4,15 @@ Remove ads, bloat and tracking from smart TVs and streaming sticks over the netw
 whenever you want. Android TV and Google TV and Fire OS are supported and tested; LG webOS and Samsung Tizen have
 guides and are on the way. Start with [README.md](README.md) and [docs/how-it-works.md](docs/how-it-works.md).
 
+**A new TV ("empezamos", "set up this TV", "haz todo para esta tele"): follow `.claude/skills/tele-nueva/SKILL.md` in
+full.**
+
 ## Map
 
 ```
-run.py                 single entry point: engine (motor), measure (medir), launcher
+run.py                 single entry point: engine (motor), measure (medir), launcher, apps, check (comprobar),
+                       results (resultados)
+apps/catalog.json      third-party apps `run.py apps` can install, each with its package and signing key pinned
 tvopt/core/            shared: profiles and manifests, logging, privacy scan
 tvopt/adb/             ADB client (one connection per TV, batched commands)
 tvopt/android_tv/      Android TV, Google TV and Fire OS: engine (snapshot, plan, apply, rollback, verify),

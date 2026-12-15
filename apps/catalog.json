@@ -1,0 +1,16 @@
+{
+  "s0undtv": {
+    "package": "com.s0und.s0undtv",
+    "name": {"en": "S0undTV", "es": "S0undTV"},
+    "description": {"en": "Twitch client for TV (beta)", "es": "Cliente de Twitch para la tele (beta)"},
+    "cert_sha256": "3561f1eb70818c4628b6c7e4096c653e1ace29f1822bf6de6eb080a9c8b4b632",
+    "source": {"type": "github", "repo": "S0und/S0undTV", "tag": "beta", "asset": "^beta_(\\d+)\\.apk$"}
+  },
+  "strtv": {
+    "package": "com.strtv.kotlin",
+    "name": {"en": "STRTV", "es": "STRTV"},
+    "description": {"en": "IPTV list player (Xtream/M3U)", "es": "Reproductor de listas IPTV (Xtream/M3U)"},
+    "cert_sha256": "e0b75378ce3b46a294297af762e598ff023049b26fbb1521dafc59719d8826b2",
+    "source": {"type": "url", "url": "https://apk.playxrun.com/app/strtv/tv", "host": "apk.playxrun.com"}
+  }
+}

@@ -6,6 +6,45 @@ tests/test_i18n.py comprueba que estén todos los del código, que no sobre ning
 from __future__ import annotations
 
 EN: dict[str, str] = {
+    # ---- APK
+    "APK no válido o dañado": "Invalid or corrupt APK",
+    "APK sin firma v2: en Android 7 a 12 y Fire OS podría instalarse con otra firma": (
+        "APK without a v2 signature: on Android 7 to 12 and Fire OS it could install under another signature"
+    ),
+    # ---- catálogo de apps
+    "Catálogo de apps, «{app}»: {why}": 'App catalog, "{app}": {why}',
+    "falta o es inválido el campo {field}": "missing or invalid field {field}",
+    "source.asset no es una expresión regular válida": "source.asset is not a valid regular expression",
+    "source.asset debe tener exactamente un grupo de captura": "source.asset must have exactly one capture group",
+    "source.url debe ser https y estar en source.host": "source.url must be https and on source.host",
+    "source.repo debe ser propietario/nombre": "source.repo must be owner/name",
+    "No se pudo leer {path}: {e}": "Could not read {path}: {e}",
+    # ---- descarga y verificación de apps
+    "Redirección a otro dominio ({host}); se rechaza": "Redirect to another domain ({host}); refused",
+    "No se pudo descargar {url}: {e}": "Could not download {url}: {e}",
+    "Respuesta no válida de {url}": "Invalid response from {url}",
+    "La descarga supera {mb} MB": "The download exceeds {mb} MB",
+    "{app}: la descarga supera {mb} MB": "{app}: the download exceeds {mb} MB",
+    "{app}: no hay ningún archivo que encaje en la versión «{tag}»": '{app}: no file matches release "{tag}"',
+    "{app}: nombre de archivo no válido: {name}": "{app}: invalid file name: {name}",
+    "{app}: la descarga no está en el repositorio {repo}": "{app}: the download is not in repository {repo}",
+    "{app}: la versión no publica huella sha256; no se instala": (
+        "{app}: the release publishes no sha256 digest; not installing"
+    ),
+    "{app}: no es un APK válido y firmado ({e})": "{app}: not a valid signed APK ({e})",
+    "{app}: el paquete es «{got}», no «{want}»": '{app}: the package is "{got}", not "{want}"',
+    "{app}: firma no fijada en el catálogo ({cert})": "{app}: signer not pinned in the catalog ({cert})",
+    "{app}: la huella sha256 de la descarga no coincide con la publicada": (
+        "{app}: the download's sha256 does not match the published one"
+    ),
+    "tipo de origen desconocido: {kind}": "unknown source type: {kind}",
+    "No se pudo leer el catálogo de apps {path}: {e}": "Could not read the app catalog {path}: {e}",
+    "El catálogo de apps {path} no es un objeto JSON": "The app catalog {path} is not a JSON object",
+    "no es un objeto": "is not an object",
+    "cert_sha256 debe tener 64 caracteres hexadecimales en minúsculas": (
+        "cert_sha256 must be 64 lowercase hex characters"
+    ),
+    "{path}:{n}: app desconocida: {app}": "{path}:{n}: unknown app: {app}",
     # ---- ADB
     "Nombre de sección inválido: {name}": "Invalid section name: {name}",
     "Serial inválido: {serial}": "Invalid serial: {serial}",
@@ -15,7 +54,10 @@ EN: dict[str, str] = {
     "Acepta en la tele el aviso «¿Permitir la depuración USB?» (marca «Permitir siempre»)": (
         'Accept the "Allow USB debugging?" prompt on the TV (tick "Always allow")'
     ),
-    "No se pudo conectar a {serial} (estado: {state})": "Could not connect to {serial} (state: {state})",
+    "No se pudo conectar a {serial} en {seconds} s (estado: {state})": (
+        "Could not connect to {serial} in {seconds} s (state: {state})"
+    ),
+    "Conectando con {serial} (hasta {seconds} s)…": "Connecting to {serial} (up to {seconds} s)…",
     "sin respuesta": "no answer",
     # ---- auditoría
     """# Auditoría · {profile} · run {run}
@@ -147,7 +189,19 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "Sin permiso para Remote Access: su botón abrirá Opciones para desarrolladores": (
         "No permission for Remote Access: its button will open Developer options"
     ),
-    " (¿firmado con otra clave?)": " (signed with another key?)",
+    (
+        " (firmada con otra clave: para instalarla habría que desinstalar la actual y se borrarían sus"
+        " datos; no se hace sin que lo decida la persona)"
+    ): (
+        " (signed with another key: installing it would mean uninstalling the current one, which deletes its data;"
+        " this is not done unless the person decides it)"
+    ),
+    "instala o actualiza las apps del perfil, verificadas, sin tocar lo que ya tiene la tele": (
+        "installs or updates the profile's apps, verified, without touching what the TV already has"
+    ),
+    "apps a instalar (por defecto, las de apps.conf)": "apps to install (default: those in apps.conf)",
+    "Este perfil no pide ninguna app": "This profile asks for no apps",
+    "App desconocida: {app}": "Unknown app: {app}",
     "Falló la instalación de {pkg}{hint}: {said}": "Installing {pkg} failed{hint}: {said}",
     "Instalado {pkg} con arranque automático permitido": "Installed {pkg} with auto start allowed",
     "Instalado {pkg}": "Installed {pkg}",
@@ -543,6 +597,31 @@ You can ask for several. The files are kept in .tv-opt/pc-games in your home fol
         "The fingerprint of {name} is not the one GitHub publishes: it is not kept"
     ),
     "{kind}: bajado y comprobado, {path}": "{kind}: downloaded and checked, {path}",
+    "Paquetes, ajustes, permisos, registro y botones: como pide el perfil": (
+        "Packages, settings, permissions, logging and buttons: as the profile asks"
+    ),
+    "No se pudo leer la lista de paquetes de la tele": "Could not read the TV's package list",
+    "No se pudo leer el permiso {op} de {pkg}": "Could not read permission {op} of {pkg}",
+    "No se pudo leer la tele: {detail}": "Could not read the TV: {detail}",
+    "Launcher limpio": "Clean launcher",
+    "Complemento {pkg}": "Add-on {pkg}",
+    "{name}: instalado": "{name}: installed",
+    "{name}: sin instalar (run.py launcher)": "{name}: not installed (run.py launcher)",
+    "Fire OS: el inicio de serie se redirige": "Fire OS: the stock home is redirected",
+    "El inicio es el launcher limpio": "The home is the clean launcher",
+    "El inicio no es el launcher limpio (ahora: {home})": "The home is not the clean launcher (now: {home})",
+    "App {app}: sin instalar (run.py apps)": "App {app}: not installed (run.py apps)",
+    "App {app}: instalada": "App {app}: installed",
+    "no se pudo leer el número de versión": "could not read the version number",
+    "App {app}: no se pudo comprobar la última versión ({e})": "App {app}: could not check the newest version ({e})",
+    "App {app}: hay una versión más nueva: {new} (instalada: {old})": (
+        "App {app}: there is a newer version: {new} (installed: {old})"
+    ),
+    "ADB abierto: ciérralo al terminar si así se decidió": "ADB is open: close it when finished if so decided",
+    "comprueba qué le falta a la tele de lo que pide el perfil, sin tocar nada": (
+        "checks what the TV still lacks of what the profile asks for, changing nothing"
+    ),
+    "también lo opcional (packages.caution)": "also the optional ones (packages.caution)",
 }
 
 # Los textos propios de argparse, en español (en inglés salen tal cual).

@@ -39,6 +39,10 @@ class AdbError(Exception):
     """La tele no responde o no se pudo conectar (código de salida 1)."""
 
 
+class AdbTimeout(AdbError):
+    """Una llamada a adb no terminó a tiempo (connect la cuenta como «sin respuesta» y sigue)."""
+
+
 def adb_command() -> list[str]:
     """TVOPT_ADB si está (orden completa con / como separador, p. ej. la tele simulada); si no, ADB o «adb»."""
     forced = os.environ.get("TVOPT_ADB")
@@ -83,6 +87,7 @@ class Adb:
         command: list[str] | None = None,
         wait_secs: int | None = None,
         warn: Callable[[str], None] = _stderr,
+        info: Callable[[str], None] = _stderr,
     ) -> None:
         if not SERIAL_RE.match(serial):
             raise ValueError(tr("Serial inválido: {serial}", serial=serial))
@@ -90,6 +95,7 @@ class Adb:
         self.command = command or adb_command()
         self.wait_secs = int(os.environ.get("ADB_WAIT_SECS", "60")) if wait_secs is None else wait_secs
         self._warn = warn
+        self._info = info
 
     def _run(self, args: list[str], timeout: float, data: str | None = None) -> subprocess.CompletedProcess[str]:
         try:
@@ -104,35 +110,44 @@ class Adb:
                 check=False,
             )
         except subprocess.TimeoutExpired as e:
-            raise AdbError(
+            raise AdbTimeout(
                 tr("La tele {serial} no respondió en {seconds:.0f} s", serial=self.serial, seconds=timeout)
             ) from e
         except FileNotFoundError as e:
             raise AdbError(tr("No encuentro adb ({path})", path=self.command[0])) from e
 
     def connect(self) -> None:
-        """Conecta (si es ip:puerto) y espera a que la tele esté autorizada, como adb_connect del motor de Bash."""
-        waited, warned = 0, False
+        """Conecta (si es ip:puerto) y espera a que la tele esté autorizada: como mucho wait_secs en total."""
+        self._info(tr("Conectando con {serial} (hasta {seconds} s)…", serial=self.serial, seconds=self.wait_secs))
+        # Por reloj, no por pausas: con una IP que no contesta, cada «adb connect» tarda decenas de segundos.
+        deadline, warned = time.monotonic() + self.wait_secs, False
+
+        def left() -> float:  # lo que queda, hasta 30 s (y 5 al menos: el primer adb arranca su servidor)
+            return min(30.0, max(5.0, deadline - time.monotonic()))
+
         while True:
-            if ":" in self.serial:
-                self._run(["connect", self.serial], timeout=30)
-            result = self._run(["-s", self.serial, "get-state"], timeout=30)
-            state = (result.stdout + result.stderr).replace("\r", "").strip()
+            try:
+                if ":" in self.serial:
+                    self._run(["connect", self.serial], timeout=left())
+                result = self._run(["-s", self.serial, "get-state"], timeout=left())
+                state = (result.stdout + result.stderr).replace("\r", "").strip()
+            except AdbTimeout:
+                state = ""  # sin respuesta en este intento: se sigue hasta el plazo (sin adb, en cambio, se sale ya)
             if state == "device":
                 return
             if "unauthorized" in state and not warned:
                 self._warn(tr("Acepta en la tele el aviso «¿Permitir la depuración USB?» (marca «Permitir siempre»)"))
                 warned = True
-            if waited >= self.wait_secs:
+            if time.monotonic() >= deadline:
                 raise AdbError(
                     tr(
-                        "No se pudo conectar a {serial} (estado: {state})",
+                        "No se pudo conectar a {serial} en {seconds} s (estado: {state})",
                         serial=self.serial,
+                        seconds=self.wait_secs,
                         state=state or tr("sin respuesta"),
                     )
                 )
             time.sleep(2)
-            waited += 2
 
     def shell(self, script: str, timeout: float = 120) -> str:
         """Ejecuta script en el shell de la tele, en una sola sesión, y devuelve su salida sin \\r."""

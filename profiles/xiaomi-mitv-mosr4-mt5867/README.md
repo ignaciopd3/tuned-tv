@@ -74,13 +74,9 @@ The launcher replaces the Google TV home (`launcherx`) completely. Its settings 
 
 - **Live TV first:** the first dock tile is the antenna (`com.mediatek.tvinput/.tuner.TunerInputService/HW0`). It
   opens the TV even when the last source was an HDMI. HDMI 1 is `HW4` and HDMI 2 is `HW5`.
-- **The key services:** `InputKeyService` and `HomeKeyService` are turned on by hand the first time (cleanyourtv's
-  script used to do it):
-  ```bash
-  adb shell settings put secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService
-  adb shell settings put secure accessibility_enabled 1
-  ```
-  With `restore_key_services`, `run.py launcher` puts them back after a force stop.
+- **The key services:** `InputKeyService` and `HomeKeyService` are in `remap.conf`, so the engine turns them on
+  (`--action remap` or `all`, after `run.py launcher`) and `run.py check` sees them. With `restore_key_services`,
+  `run.py launcher` puts them back after a force stop.
 - **The order:** `run.py launcher` (on the first install, the stock home in front is accepted), then `setupwraith`
   with `launcherx` still enabled, and `launcherx` last. Disabling `launcherx` hands Home to the launcher;
   `cmd package set-home-activity` alone is not enough while `launcherx` is enabled.
@@ -88,8 +84,8 @@ The launcher replaces the Google TV home (`launcherx`) completely. Its settings 
   `"<package>=input:com.mediatek.tvinput/.hdmi.HDMIInputService/HW4"` on an app nobody uses (here, the USB explorer
   `com.xiaomi.mitv.mediaexplorer`), with `app_banners` `banner_hdmi_glass` (patch 0043) and its name in `app_labels`.
 - **Turning the box on to switch to its HDMI** would need CEC (`hdmi_control_auto_wakeup_enabled 1`, commented out in
-  `settings.conf`) and a box that answers it. Not working here: the Movistar+ box never answered the TV's CEC polls,
-  and in standby it keeps the HDMI signal up, so the TV cannot tell when it turns on.
+  `settings.conf`) and a box that answers it. Not working here: the pay-TV set-top box tested never answered the TV's
+  CEC polls, and in standby it keeps the HDMI signal up, so the TV cannot tell when it turns on.
 - **Weather:** the city is chosen once inside the add-on (Open-Meteo, no account).
 
 **Back to the Google home:**
@@ -118,7 +114,7 @@ adb shell cmd package set-home-activity --user 0 com.google.android.apps.tv.laun
 export TV_SERIAL=<tv-ip>:5555
 uv run run.py measure --profile xiaomi-mitv-mosr4-mt5867
 uv run run.py engine --profile xiaomi-mitv-mosr4-mt5867 --action all --dry-run
+uv run run.py launcher --profile xiaomi-mitv-mosr4-mt5867        # the clean home screen, before the engine
 uv run run.py engine --profile xiaomi-mitv-mosr4-mt5867 --action all
-uv run run.py launcher --profile xiaomi-mitv-mosr4-mt5867        # optional: the clean home screen
-uv run run.py engine --profile xiaomi-mitv-mosr4-mt5867 --action rollback --all   # back to stock
+uv run run.py engine --profile xiaomi-mitv-mosr4-mt5867 --action rollback --all   # back to stock, after "Back to the Google home"
 ```

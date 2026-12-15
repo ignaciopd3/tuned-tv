@@ -1,13 +1,14 @@
-"""Launcher: lectura de BASE y ADDONS, y huella de la caché de APK."""
+"""Launcher: lectura de BASE y ADDONS, huella de la caché de APK y cleanyourtv con los parches."""
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from tvopt.android_tv.launcher import source
-from tvopt.core.log import Fail
+from tvopt.core.log import Fail, Log
 
 
 def _profile(tmp_path: Path, patch: str = "parche 1\n", addons: str = "weather io.x.weather\n") -> Path:
@@ -54,3 +55,42 @@ def test_cache_round_trip(tmp_path: Path) -> None:
     got = cache.get("f1", ("launcher", "weather"))
     assert got is not None and got["weather"].read_bytes() == b"apk-weather"
     assert cache.get("f1", ("launcher", "casa")) is None, "si falta un APK, no vale la entrada"
+
+
+def _git(repo: Path, *args: str) -> str:
+    who = ("-c", "user.name=Autor", "-c", "user.email=autor@example.org")
+    done = subprocess.run(["git", "-C", str(repo), *who, *args], capture_output=True, text=True, check=True)
+    return done.stdout.strip()
+
+
+def test_checkout_works_without_a_git_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # En el ordenador de otra casa no hay user.name ni user.email, y git am los necesita para el committer.
+    upstream = tmp_path / "upstream"
+    upstream.mkdir()
+    _git(upstream, "init", "-q")
+    (upstream / "a.txt").write_text("uno\n", encoding="utf-8")
+    _git(upstream, "add", "a.txt")
+    _git(upstream, "commit", "-q", "-m", "base")
+    base = _git(upstream, "rev-parse", "HEAD")
+    (upstream / "a.txt").write_text("dos\n", encoding="utf-8")
+    _git(upstream, "commit", "-q", "-am", "cambio")
+    patch = Path(_git(upstream, "format-patch", "-1", "-o", str(tmp_path / "patches")))
+
+    empty = tmp_path / "gitconfig"
+    empty.write_text("", encoding="utf-8")
+    for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")  # que git no se invente una identidad con el nombre del equipo
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "user.useConfigOnly")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "true")
+
+    src = source.Source(str(upstream), base, (patch,), (), f"{upstream} {base}", "")
+    cyt = tmp_path / "cyt"
+    source.checkout(src, cyt, "tele", Log())
+    assert (cyt / "a.txt").read_text(encoding="utf-8") == "dos\n"
+    who = subprocess.run(
+        ["git", "-C", str(cyt), "log", "-1", "--format=%an|%cn"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    assert who == "Autor|tuned-tv", "el autor del parche se conserva; el committer es el fijo, sin tocar la config"

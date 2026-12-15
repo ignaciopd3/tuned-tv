@@ -94,3 +94,87 @@ def test_remote_access_gets_its_permission_or_says_so(capsys: pytest.CaptureFixt
     device.allow_remote_access(cast(Adb, _Shell("no")), Log())  # sin él, el botón abre Opciones para desarrolladores
     out = capsys.readouterr()
     assert "Remote Access" in out.out + out.err
+
+
+class FakeTv:
+    """Una tele en Python: responde a batch, shell e install, y apunta cada orden que recibe."""
+
+    def __init__(
+        self,
+        fronts: list[str],
+        installed: dict[str, str] | None = None,
+        result: tuple[bool, str] = (True, "Success"),
+        props: dict[str, str] | None = None,
+    ) -> None:
+        self.fronts, self.installed, self.result = list(fronts), installed or {}, result
+        self.props = props or {}
+        self.serial = "1.2.3.4:5555"
+        self.sent: list[str] = []
+        self.installs: list[Path] = []
+
+    def connect(self) -> None:
+        self.sent.append("connect")
+
+    def batch(self, sections: dict[str, str], timeout: float = 120) -> dict[str, str]:
+        self.sent.append("batch")
+        out: dict[str, str] = {}
+        for name, script in sections.items():
+            pkg = script.split("pm path ")[1].split()[0]
+            out[name] = f"{self.installed[pkg]}  /data/app/{pkg}/base.apk" if pkg in self.installed else ""
+        return out
+
+    def shell(self, script: str, timeout: float = 120) -> str:
+        self.sent.append(script)
+        if "resolve-activity" in script:
+            return "priority=0\ncom.google.android.apps.tv.launcherx/.home.HomeActivity\n"
+        if "ResumedActivity" in script:
+            return self.fronts.pop(0) if len(self.fronts) > 1 else self.fronts[0]
+        if script.startswith("getprop "):
+            return self.props.get(script.split()[1], "")
+        return ""
+
+    def install(self, apk: Path, timeout: float = 600) -> tuple[bool, str]:
+        self.sent.append(f"install {apk.name}")
+        self.installs.append(apk)
+        return self.result
+
+
+LAUNCHERX = "  mResumedActivity: ActivityRecord{1 u0 com.google.android.apps.tv.launcherx/.home.HomeActivity t5}"
+NETFLIX = "  mResumedActivity: ActivityRecord{2 u0 com.netflix.ninja/.MainActivity t7}"
+
+
+def test_current_home_parses_resolve_activity() -> None:
+    assert device.current_home(cast(Adb, FakeTv([LAUNCHERX]))) == "com.google.android.apps.tv.launcherx"
+
+
+def test_up_to_date_app_is_not_installed(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    apk = tmp_path / "a.apk"
+    apk.write_bytes(b"igual")
+    tv = FakeTv([LAUNCHERX], installed={"io.a": device.sha256(apk)})
+    assert device.install(cast(Adb, tv), {"io.a": apk}, set(), Log()) == []
+    assert tv.installs == []
+    assert "ya tiene estos mismos APK" in capsys.readouterr().err
+
+
+def test_waits_for_home_before_installing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    apk = tmp_path / "a.apk"
+    apk.write_bytes(b"nuevo")
+    tv = FakeTv([NETFLIX, NETFLIX, LAUNCHERX])
+    sleeps: list[float] = []
+    original = device.wait_home
+    monkeypatch.setattr(device, "wait_home", lambda adb, log, homes: original(adb, log, homes, sleep=sleeps.append))
+    homes = (device.LAUNCHER, "com.google.android.apps.tv.launcherx")
+    assert device.install(cast(Adb, tv), {"io.a": apk}, set(), Log(), homes=homes) == ["io.a"]
+    assert sleeps == [15, 15]
+    assert len(tv.installs) == 1
+    assert tv.sent.index("install a.apk") > max(i for i, s in enumerate(tv.sent) if "ResumedActivity" in s)
+
+
+def test_incompatible_signature_is_explained_not_uninstalled(tmp_path: Path) -> None:
+    apk = tmp_path / "a.apk"
+    apk.write_bytes(b"nuevo")
+    tv = FakeTv([LAUNCHERX], result=(False, "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]"))
+    homes = (device.LAUNCHER, "com.google.android.apps.tv.launcherx")
+    with pytest.raises(Fail, match="se borrarían sus datos"):
+        device.install(cast(Adb, tv), {"io.a": apk}, set(), Log(), homes=homes)
+    assert not any("uninstall" in s for s in tv.sent)

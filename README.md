@@ -126,6 +126,9 @@ cd tuned-tv
 uv sync
 ```
 
+Or open Claude Code in the repo and say "set up this TV": it prepares the computer, asks every question once, applies
+the full package and does not call the TV done until `run.py check` finds nothing missing. By hand:
+
 1. **Turn on debugging on the TV:** follow the [guide for your system](#supported-systems). Accept the "Allow
    debugging?" prompt the first time your computer connects.
 2. **Point the tool at the TV:**
@@ -152,6 +155,10 @@ uv sync
 
 Actions: `audit` (read only), `debloat`, `optimize` (settings, app permissions, log levels), `remap` (remote
 buttons), `all`, `rollback`. Add `--include-caution` for the optional packages in `packages.caution`.
+
+Third-party apps: `uv run run.py apps --profile <profile>` installs or updates the ones in the profile's `apps.conf`,
+from [`apps/catalog.json`](apps/catalog.json): always the latest version, only if the package and its author's
+signing key match the ones pinned there, and only with the home screen in front.
 
 **When you are done, turn debugging off again** (Developer options → USB/Network/ADB debugging off). Network ADB is
 plain text, and on some firmware anyone on your network gets a shell. The changes and the clean home keep working

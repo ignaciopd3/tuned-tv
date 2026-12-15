@@ -77,12 +77,8 @@ El launcher sustituye por completo al inicio de Google TV (`launcherx`). Los aju
 
 - **Primero la TDT:** la primera ficha del dock es la antena (`com.mediatek.tvinput/.tuner.TunerInputService/HW0`).
   Abre la tele aunque la última fuente fuera un HDMI. HDMI 1 es `HW4` y HDMI 2, `HW5`.
-- **Los servicios de teclas:** `InputKeyService` y `HomeKeyService` se activan a mano la primera vez (lo hacía el
-  script de cleanyourtv):
-  ```bash
-  adb shell settings put secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService
-  adb shell settings put secure accessibility_enabled 1
-  ```
+- **Los servicios de teclas:** `InputKeyService` y `HomeKeyService` están en `remap.conf`, así que los activa el motor
+  (`--action remap` o `all`, después de `run.py launcher`) y `run.py comprobar` los ve.
   Con `restore_key_services`, `run.py launcher` los repone después de un cierre forzado.
 - **El orden:** `run.py launcher` (en la primera instalación vale el inicio de serie delante), después `setupwraith`
   con `launcherx` todavía activo, y al final `launcherx`. Al deshabilitar `launcherx`, Home pasa al launcher;
@@ -91,8 +87,8 @@ El launcher sustituye por completo al inicio de Google TV (`launcherx`). Los aju
   `"<paquete>=input:com.mediatek.tvinput/.hdmi.HDMIInputService/HW4"` sobre una app que no se use (aquí, el explorador
   USB `com.xiaomi.mitv.mediaexplorer`), con `app_banners` `banner_hdmi_glass` (parche 0043) y su nombre en `app_labels`.
 - **Que encender el deco cambie a su HDMI** pediría CEC (`hdmi_control_auto_wakeup_enabled 1`, comentado en
-  `settings.conf`) y un deco que lo conteste. Aquí no funciona: el deco de Movistar+ nunca contestó a la tele por CEC, y
-  en reposo mantiene la señal HDMI, así que la tele no puede saber cuándo se enciende.
+  `settings.conf`) y un deco que lo conteste. Aquí no funciona: el deco de tele de pago probado nunca contestó a la tele
+  por CEC, y en reposo mantiene la señal HDMI, así que la tele no puede saber cuándo se enciende.
 - **El tiempo:** la ciudad se elige una vez dentro del complemento (Open-Meteo, sin cuenta).
 
 **Volver al inicio de Google:**
@@ -121,7 +117,7 @@ adb shell cmd package set-home-activity --user 0 com.google.android.apps.tv.laun
 export TV_SERIAL=<ip-de-la-tele>:5555
 uv run run.py medir --perfil xiaomi-mitv-mosr4-mt5867
 uv run run.py motor --profile xiaomi-mitv-mosr4-mt5867 --action all --dry-run
+uv run run.py launcher --perfil xiaomi-mitv-mosr4-mt5867        # el inicio limpio, antes del motor
 uv run run.py motor --profile xiaomi-mitv-mosr4-mt5867 --action all
-uv run run.py launcher --perfil xiaomi-mitv-mosr4-mt5867        # opcional: el inicio limpio
-uv run run.py motor --profile xiaomi-mitv-mosr4-mt5867 --action rollback --all   # vuelve a como venía
+uv run run.py motor --profile xiaomi-mitv-mosr4-mt5867 --action rollback --all   # vuelve a como venía, tras «Volver al inicio de Google»
 ```

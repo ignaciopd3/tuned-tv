@@ -124,8 +124,7 @@ def install_android(apk: Path) -> None:
     serial = os.environ.get("TV_SERIAL") or sys.exit(tr("Indica la tele con la variable TV_SERIAL (ip:puerto)"))
     adb = Adb(serial)
     adb.connect()
-    home = adb.shell("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1").split("/")[0]
-    device.install(adb, {MOONLIGHT: apk}, set(), Log(), homes=tuple({device.LAUNCHER, home.strip()} - {""}))
+    device.install(adb, {MOONLIGHT: apk}, set(), Log(), homes=tuple({device.LAUNCHER, device.current_home(adb)} - {""}))
 
 
 def main() -> None:

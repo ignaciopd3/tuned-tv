@@ -1,4 +1,4 @@
-# Nivel precaución: solo con --include-caution y tras OK explícito del dueño.
+# Nivel precaución: solo con --include-caution y tras el OK explícito de quien usa la tele.
 # Las líneas «# KEEP» se quedan activas en este perfil; las demás se deshabilitan con --include-caution.
 # Formato: paquete [disable|uninstall]   # motivo
 
@@ -32,7 +32,7 @@ com.google.android.tungsten.setupwraith # asistente de primer arranque; su Recov
 com.xiaomi.mitv.smartshare              # duplicar pantalla de Xiaomi (Miracast)
 com.xiaomi.wfdsinkhelperservice         # ayudante de Miracast
 
-# Apps preinstaladas que el dueño puede usar
+# Apps preinstaladas que alguien puede usar
 com.google.android.youtube.tvmusic      # YouTube Music
 com.xiaomi.mimusic2                     # reproductor de música USB
 com.mitv.gallery                        # galería de fotos USB

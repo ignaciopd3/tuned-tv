@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from tvopt.android_tv.apps import load_catalog, load_wanted
 from tvopt.android_tv.launcher import theme
 from tvopt.core.manifests import load_appops, load_packages, load_props, load_protected, load_settings
 from tvopt.core.profile import PROFILE_ID_RE, load_env
@@ -29,5 +30,19 @@ def test_every_profile_is_complete_and_loads(profile: Path) -> None:
     load_settings(profile / "remap.conf", {}, [])
     load_appops(profile / "appops.conf", protected, {}, [])
     load_props(profile / "props.conf", {}, [])
+    load_wanted(profile, load_catalog())
     if (profile / "launcher").is_dir():
         theme.config(profile / "launcher")
+
+
+def test_readmes_do_not_name_catalog_apps() -> None:
+    # Las apps del catálogo se instalan si el perfil las pide, pero la portada no las anuncia.
+    # private/publico/README.md solo existe en el repo de origen: es la versión pública de README.md.
+    paths = (ROOT / "README.md", ROOT / "README.es.md", ROOT / "private" / "publico" / "README.md")
+    readmes = [p for p in paths if p.is_file()]
+    assert readmes
+    banned = {word.lower() for app in load_catalog().values() for word in (app.package, *app.name.values())}
+    for readme in readmes:
+        text = readme.read_text(encoding="utf-8").lower()
+        named = sorted(word for word in banned if word in text)
+        assert not named, f"{readme.relative_to(ROOT)} nombra apps del catálogo: {named}"

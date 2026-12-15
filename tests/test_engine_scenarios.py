@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 from conftest import Engine, FakeTv, run_engine
@@ -108,3 +110,48 @@ def test_active_keyboard_is_protected(fake_tv: FakeTv) -> None:
     assert result.returncode == 2
     assert "teclado activo" in result.stderr
     assert not (fake_tv.profile / "backups").exists()
+
+
+Check = Callable[..., "subprocess.CompletedProcess[str]"]
+
+
+def test_check_fails_before_and_passes_after_apply(engine: Engine, fake_tv: FakeTv, check: Check) -> None:
+    assert check().returncode == 1  # tele de fábrica: hay cambios pendientes
+    assert engine("--action", "all").returncode == 0
+    runs = len(fake_tv.runs())
+    r = check()
+    assert r.returncode == 0 and "✓" in r.stdout and "✗" not in r.stdout, r.stdout
+    assert len(fake_tv.runs()) == runs, "comprobar no crea runs"
+
+
+def test_check_sees_drift(engine: Engine, fake_tv: FakeTv, check: Check) -> None:
+    engine("--action", "all")
+    pkgs = fake_tv.tv / "pkgs"
+    pkgs.write_text(
+        pkgs.read_text(encoding="utf-8").replace("com.bloat.ads disabled", "com.bloat.ads enabled"),
+        encoding="utf-8",
+        newline="\n",
+    )
+    r = check()
+    assert r.returncode == 1 and "✗" in r.stdout and "com.bloat.ads" in r.stdout, r.stdout
+
+
+def test_check_is_read_only(fake_tv: FakeTv, check: Check) -> None:
+    check()
+    fake_tv.assert_original()
+    assert not (fake_tv.profile / "backups").exists()
+
+
+def test_check_wrong_device_exits_3(fake_tv: FakeTv, check: Check) -> None:
+    env = fake_tv.profile / "profile.env"
+    env.write_text(
+        re.sub(r"(?m)^MATCH_VALUE=.*$", "MATCH_VALUE=OTRA-TV", env.read_text(encoding="utf-8")),
+        encoding="utf-8",
+        newline="\n",
+    )
+    assert check().returncode == 3
+
+
+def test_check_invalid_profile_exits_2(fake_tv: FakeTv, check: Check) -> None:
+    _append(fake_tv.profile / "settings.conf", "global clave con espacios\n")
+    assert check().returncode == 2

@@ -122,7 +122,7 @@ def launcher(profile_id: str, build_only: bool, force: bool) -> int:
         serial = os.environ.get("TV_SERIAL")
         if not serial:
             raise Fail(2, tr("Define TV_SERIAL (ip:puerto)"))
-        adb = Adb(serial, warn=log.warn)
+        adb = Adb(serial, warn=log.warn, info=log.info)
         adb.connect()
         wanted = {pkg: apks[name] for name, pkg in src.addons}
         wanted[device.LAUNCHER] = apks["launcher"]
@@ -210,6 +210,32 @@ def casa(action: str, serial: str | None) -> int:
         return 1
 
 
+def apps(profile_id: str, ids: list[str], serial: str | None) -> int:
+    """Instala o actualiza las apps del perfil (o las ids dadas), verificadas y con el inicio delante."""
+    from tvopt.android_tv import apps as app_installer
+    from tvopt.core.log import Log
+
+    log = Log()
+    serial = serial or os.environ.get("TV_SERIAL")
+    if not serial:
+        log.error(tr("Indica la tele con --serial <ip:puerto> o la variable TV_SERIAL"))
+        return 2
+    return app_installer.run(profile_id, ids, serial, log)
+
+
+def comprobar(profile_id: str, include_caution: bool, serial: str | None) -> int:
+    """Lista ✓/✗ de lo que el perfil pide y la tele aún no tiene; solo lee. 0 si no hay ✗."""
+    from tvopt.android_tv import check
+    from tvopt.core.log import Log
+
+    log = Log()
+    serial = serial or os.environ.get("TV_SERIAL")
+    if not serial:
+        log.error(tr("Indica la tele con --serial <ip:puerto> o la variable TV_SERIAL"))
+        return 2
+    return check.run(profile_id, serial, include_caution, log)
+
+
 def _names(spanish: str, english: str) -> tuple[str, str]:
     """Las dos formas de una opción valen siempre; la ayuda enseña primero la del idioma de quien la lee."""
     return (english, spanish) if language() == "en" else (spanish, english)
@@ -264,6 +290,37 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=tr("recompila y reinstala aunque no haya cambios"),
     )
+    app = sub.add_parser(
+        "apps", help=tr("instala o actualiza las apps del perfil, verificadas, sin tocar lo que ya tiene la tele")
+    )
+    app.add_argument(
+        *_names("--perfil", "--profile"),
+        dest="perfil",
+        metavar=tr("PERFIL"),
+        required=True,
+        help=tr("perfil de la tele (carpeta de profiles/)"),
+    )
+    app.add_argument("ids", nargs="*", metavar="ID", help=tr("apps a instalar (por defecto, las de apps.conf)"))
+    app.add_argument("--serial", help=tr("ip:puerto de la tele (por defecto, la variable TV_SERIAL)"))
+    chk = sub.add_parser(
+        "comprobar",
+        aliases=["check"],
+        help=tr("comprueba qué le falta a la tele de lo que pide el perfil, sin tocar nada"),
+    )
+    chk.add_argument(
+        *_names("--perfil", "--profile"),
+        dest="perfil",
+        metavar=tr("PERFIL"),
+        required=True,
+        help=tr("perfil de la tele (carpeta de profiles/)"),
+    )
+    chk.add_argument(
+        *_names("--incluir-opcionales", "--include-caution"),
+        dest="incluir_opcionales",
+        action="store_true",
+        help=tr("también lo opcional (packages.caution)"),
+    )
+    chk.add_argument("--serial", help=tr("ip:puerto de la tele (por defecto, la variable TV_SERIAL)"))
     home = sub.add_parser(
         "casa", aliases=["home"], help=tr("Casa con Home Assistant: conectar, descubrir, enviar y probar el timbre")
     )
@@ -297,6 +354,10 @@ def main(argv: list[str] | None = None) -> int:
         return resultados(parsed.perfil)
     if parsed.orden == "launcher":
         return launcher(parsed.perfil, parsed.solo_compilar, parsed.forzar)
+    if parsed.orden == "apps":
+        return apps(parsed.perfil, parsed.ids, parsed.serial)
+    if parsed.orden in ("comprobar", "check"):
+        return comprobar(parsed.perfil, parsed.incluir_opcionales, parsed.serial)
     if parsed.orden in ("casa", "home"):
         return casa(parsed.accion, parsed.serial)
     return 2

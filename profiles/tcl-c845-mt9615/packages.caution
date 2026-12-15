@@ -1,4 +1,4 @@
-# Nivel precaución: solo con --include-caution y tras OK explícito del dueño.
+# Nivel precaución: solo con --include-caution y tras el OK explícito de quien usa la tele.
 # Las líneas «# KEEP» se quedan activas en este perfil (2026-11-17); las demás se deshabilitan.
 # Formato: paquete [disable|uninstall]   # motivo
 

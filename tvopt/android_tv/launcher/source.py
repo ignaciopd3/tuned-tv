@@ -113,7 +113,9 @@ def checkout(src: Source, cyt: Path, profile_id: str, log: Log) -> None:
         _git(cyt, "fetch", "-q", "origin")
     if _git(cyt, "checkout", "-q", "-B", f"tv-opt-{profile_id}", src.commit).returncode != 0:
         raise Fail(1, tr("No se pudo poner cleanyourtv en {commit}", commit=src.commit))
-    applied = _git(cyt, "am", "-q", *(str(p) for p in src.patches))
+    # Committer fijo: git am lo exige y el ordenador de otra casa puede no tener identidad; el autor sale del parche.
+    committer = ("-c", "user.name=tuned-tv", "-c", "user.email=tuned-tv@localhost")
+    applied = _git(cyt, *committer, "am", "-q", *(str(p) for p in src.patches))
     if applied.returncode != 0:
         _git(cyt, "am", "--abort")
         raise Fail(

@@ -112,7 +112,14 @@ def install(
     for pkg in sorted(pending, key=lambda p: p == LAUNCHER):  # el launcher, el último
         ok, said = adb.install(wanted[pkg])
         if not ok:
-            hint = tr(" (¿firmado con otra clave?)") if pkg == LAUNCHER else ""
+            hint = (
+                tr(
+                    " (firmada con otra clave: para instalarla habría que desinstalar la actual y se borrarían sus"
+                    " datos; no se hace sin que lo decida la persona)"
+                )
+                if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in said
+                else ""
+            )
             raise Fail(1, tr("Falló la instalación de {pkg}{hint}: {said}", pkg=pkg, hint=hint, said=said))
         # APP_AUTO_START es de TCL/MediaTek; Fire OS no lo conoce y no hace falta.
         allowed = pkg in auto_start and "permitido" in adb.shell(

@@ -124,6 +124,10 @@ cd tuned-tv
 uv sync
 ```
 
+O abre Claude Code en el repo y di «set up this TV» (o «haz todo para esta tele»): prepara el ordenador, pregunta todo
+de una vez, aplica el paquete completo y no da la tele por terminada hasta que `run.py comprobar` no encuentra nada
+pendiente. A mano:
+
 1. **Activa la depuración en la tele** con la [guía de tu sistema](#sistemas). La primera vez que se conecte el
    ordenador, acepta el aviso «¿Permitir depuración?».
 2. **Dile a la herramienta cuál es la tele:**
@@ -150,6 +154,10 @@ uv sync
 
 Acciones: `audit` (solo lectura), `debloat`, `optimize` (ajustes, permisos de apps y niveles de registro), `remap`
 (botones del mando), `all` y `rollback`. Con `--include-caution` entran los paquetes opcionales de `packages.caution`.
+
+Apps de terceros: `uv run run.py apps --perfil <perfil>` instala o actualiza las que pide el `apps.conf` del perfil, del
+[`apps/catalog.json`](apps/catalog.json): siempre en su última versión, solo si el paquete y la firma de su autor
+coinciden con los fijados allí, y solo con el inicio delante.
 
 **Al terminar, vuelve a apagar la depuración** (Opciones para desarrolladores → depuración USB, de red o ADB). El ADB
 por red va sin cifrar, y en algunos firmwares cualquiera de tu red tiene una terminal en la tele. Los cambios y el

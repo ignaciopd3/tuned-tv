@@ -1,4 +1,4 @@
-# Nivel precaución: solo con --include-caution y con el OK explícito del dueño.
+# Nivel precaución: solo con --include-caution y con el OK explícito de quien usa la tele.
 # Formato: paquete [disable|uninstall]   # motivo
-# Aquí van: actualizaciones (OTA), imagen y sonido, voz, casting y apps preinstaladas que el dueño puede usar.
-# Lo que el dueño decide conservar se deja comentado con «# KEEP paquete   # motivo».
+# Aquí van: actualizaciones (OTA), imagen y sonido, voz, casting y apps preinstaladas que alguien puede usar.
+# Lo que se decide conservar se deja comentado con «# KEEP paquete   # motivo».
