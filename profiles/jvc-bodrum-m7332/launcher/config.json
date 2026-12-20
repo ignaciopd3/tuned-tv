@@ -1,0 +1,67 @@
+{
+  "live_tv_package": "com.mediatek.wwtv.tvcenter",
+  "live_tv_input_id": "com.mediatek.tvinput/.tuner.TunerInputService/HW0",
+  "app_labels": [
+    "com.mediatek.wwtv.tvcenter=TDT"
+  ],
+  "app_banners": [
+    "com.mediatek.wwtv.tvcenter=banner_tdt_glass"
+  ],
+  "app_keys": [],
+  "dock_apps": [
+    "com.mediatek.wwtv.tvcenter",
+    "com.google.android.youtube.tv",
+    "com.amazon.amazonvideo.livingroom"
+  ],
+  "hidden_apps": [
+    "io.github.sumyabazar1.weather",
+    "io.github.ignaciopd3.casa"
+  ],
+  "app_library": true,
+  "library_button": true,
+  "show_library_pill": false,
+  "library_ok_opens": true,
+  "library_excluded_apps": [
+    "mediatek.factorymenu.ui",
+    "com.mediatek.tv.factory"
+  ],
+  "weather_app": "io.github.sumyabazar1.weather",
+  "adb_warning": true,
+  "header_capsule": true,
+  "top_bar_capsule": true,
+  "date_on_top": true,
+  "vpn_pill": false,
+  "fill_dock": false,
+  "columns": 7,
+  "rows_below_dock": 1,
+  "single_row": true,
+  "dock_band_all": true,
+  "inputs_connected_only": true,
+  "consume_volume_keys": false,
+  "background_color": "#05070C",
+  "wallpaper": true,
+  "wallpaper_rotation_minutes": 1440,
+  "wallpaper_order": "shuffle",
+  "wallpaper_captions": false,
+  "wallpaper_true_color": false,
+  "wallpaper_dim": 14,
+  "cinematic_home": false,
+  "dock_title": true,
+  "dock_glass": false,
+  "dock_opacity": 62,
+  "dock_even_padding": true,
+  "icon_only_buttons": true,
+  "icon_only_inputs": true,
+  "ambient_glow": false,
+  "app_glow": false,
+  "clock_wallpaper": true,
+  "clock_wallpaper_dim": 35,
+  "home_idle_clock_minutes": 3,
+  "restore_key_services": true,
+  "casa_service": "io.github.ignaciopd3.casa",
+  "reduced_motion": true,
+  "focus_overshoot": false,
+  "glow_snap": true,
+  "fade_rows": false,
+  "advanced_effects": false
+}

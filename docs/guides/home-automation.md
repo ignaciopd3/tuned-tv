@@ -60,6 +60,17 @@ Also:
    ```json
    {"luz": "Living room light", "calefactor": "Heater", "puerta": "Front door", "gas": "Gas sensor", "clima": "Thermometer"}
    ```
+   **Several doors** (up to 6, in different homes too): instead of `puerta`, a list with the home and the name the
+   alert will say (`casa` home, `nombre` name, `aparato` the device's name in the app). For example "Beach house:
+   door open" with "Back door" below it. The alert's circle is amber for the first home in the list and blue for the
+   second:
+   ```json
+   {"puertas": [
+     {"aparato": "Entrance sensor", "casa": "Beach house", "nombre": "Front door"},
+     {"aparato": "Patio sensor", "casa": "Beach house", "nombre": "Back door"},
+     {"aparato": "Flat sensor", "casa": "Flat", "nombre": "Flat door"}
+   ]}
+   ```
 3. **Send it to the TV**, with debugging on and `TV_SERIAL` set:
    ```bash
    casa push                  # sends the devices to Casa and lets it show alerts over everything
@@ -76,6 +87,7 @@ Also:
    ```bash
    adb shell am start -n io.github.ignaciopd3.casa/.ImportActivity --es simulate puerta   # or sigue, cerrada, pila (low battery), caducada (signed out)
    ```
+   With several doors, `puerta:2` (or `sigue:2`, `cerrada:2`) shows the second door's alert.
    `simulate gas` sounds the alarm at full volume (`gas-normal` clears it). Warn the household before you try it.
 
 ## Privacy

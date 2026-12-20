@@ -17,8 +17,10 @@ HOME_OUT = "priority=0 isDefault=true\n{pkg}/.Main\n"
 class FakeTv:
     """Responde a lo que pregunta check: pm path, versionCode y el inicio actual."""
 
-    def __init__(self, installed: dict[str, int], home: str = device.LAUNCHER, down: bool = False) -> None:
-        self.installed, self.home, self.down = installed, home, down
+    def __init__(
+        self, installed: dict[str, int], home: str = device.LAUNCHER, down: bool = False, granted: bool = True
+    ) -> None:
+        self.installed, self.home, self.down, self.granted = installed, home, down, granted
 
     def batch(self, sections: dict[str, str], timeout: float = 120) -> dict[str, str]:
         if self.down:
@@ -26,7 +28,9 @@ class FakeTv:
         out: dict[str, str] = {}
         for name, cmd in sections.items():
             pkg = cmd.split()[2]
-            if pkg in self.installed:
+            if name == "g":
+                out[name] = "1" if self.granted and pkg in self.installed else "0"
+            elif pkg in self.installed:
                 out[name] = (
                     f"package:/data/app/{pkg}/base.apk"
                     if name[0] == "p"
@@ -205,3 +209,17 @@ def test_package_truly_absent_is_not_failure() -> None:
     items = check.plan_items(w, {"com.other": "enabled"}, {}, {"com.gone X": "absent"}, {})
     assert not any(i.ok is False for i in items)
     assert any(i.ok is True for i in items) and any(i.ok is None and "com.gone" in i.text for i in items)
+
+
+def test_remote_access_without_permission_is_failure(tmp_path: Path) -> None:
+    tv = FakeTv({p: 1 for p in [device.LAUNCHER, *_addons()]}, granted=False)
+    items = check.launcher_items(_adb(tv), _launcher_profile(tmp_path))
+    assert any(i.ok is False and "Remote Access" in i.text for i in items)
+
+
+def test_remote_access_granted_and_hidden_is_info(tmp_path: Path) -> None:
+    tv = FakeTv({p: 1 for p in [device.LAUNCHER, *_addons()]})
+    items = check.launcher_items(_adb(tv), _launcher_profile(tmp_path, {"hidden_apps": [device.REMOTE_ACCESS]}))
+    assert any(i.ok is True and "Remote Access" in i.text for i in items)
+    assert any(i.ok is None and "oculto" in i.text for i in items)
+    assert not any(i.ok is False for i in items)

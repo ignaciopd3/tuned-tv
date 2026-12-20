@@ -1,0 +1,36 @@
+# Nivel seguro: telemetría, anuncios y lo que no usa una tele. Todo se DESHABILITA (reversible), nada se desinstala.
+# Formato: paquete [disable|uninstall]   # motivo   (disable por defecto)
+#
+# Cruzado con esta TV el 2026-12-20 (124 paquetes, build RTM5.220609.142) y con las listas probadas de cleanyourtv de
+# la misma plataforma Vestel: prosonic-bodrum-finch (misma placa BODRUM/finch), jvc-android-tv-menlo y
+# daewoo-50dm62ua-finch. Memoria en reposo ese día: 1,4 GB en total y ~500 MB disponibles antes de limpiar.
+# Solo entra lo ajeno a imagen, sonido, mando, HDMI, TDT, DRM y actualizaciones. Lo demás va a packages.caution.
+
+# Telemetría y «limpiador» de Vestel
+com.vestel.vestelreporter               # informes a Vestel: INTERNET y arranque, sin pantalla
+com.vestel.tv.speedup                   # «acelerador» de Vestel: cierra procesos por su cuenta
+android.autoinstalls.config.vestel.malin    # instala apps de partners sin preguntar tras iniciar sesión
+
+# Atribución, comentarios y restos del primer arranque
+com.google.android.partnersetup         # atribución de apps de partners
+com.google.android.feedback             # «Enviar comentarios» a Google
+com.google.android.onetimeinitializer   # inicializador de un solo uso (ya ejecutado)
+com.mstar.android.tv.disclaimercustomization    # pantalla de aviso legal del primer arranque
+
+# Preinstalados sin uso
+com.google.android.videos               # tienda Google TV / Play Películas; también registra dos entradas de TV
+com.google.android.play.games           # Play Juegos
+com.google.android.marvin.talkback      # lector de pantalla
+
+# Servicios de fondo que una tele no necesita
+com.google.android.syncadapters.calendar    # sincronización de Google Calendar
+com.android.providers.calendar          # almacén del calendario
+com.android.printspooler                # cola de impresión
+com.android.backupconfirm               # confirmación de copias por USB
+com.android.sharedstoragebackup         # copia del almacenamiento compartido
+com.android.wallpaperbackup             # copia del fondo de pantalla
+com.android.dynsystem                   # Dynamic System Updates (imágenes GSI)
+com.android.cts.ctsshim                 # cuña de pruebas de Android
+com.android.cts.priv.ctsshim            # cuña de pruebas de Android
+com.android.htmlviewer                  # visor HTML del sistema
+com.android.se                          # Secure Element: la tele no tiene NFC ni eSIM

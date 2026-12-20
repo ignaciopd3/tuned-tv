@@ -1,0 +1,585 @@
+From 9aa5ec7c837f8bcfe65a9810a7eb51ca0a726f65 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 15:45:06 +0100
+Subject: [PATCH] Casa: several doors, each alert with its home and name
+
+A household with doors in more than one home only had one "door" role, and the alert never said which door
+opened. The PC can now send "puertas": [{"id", "casa", "nombre"}, ...] (up to 6). Each door keeps its own
+state and reminders, and the alert says "<home>: door open" with the door's name below it. The circle is
+amber for the first home in the list and blue for the second. A low battery names its door the same way.
+A single "puerta" works as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../github/ignaciopd3/casa/BatteryAlerts.java | 15 +++-
+ .../github/ignaciopd3/casa/CasaService.java   | 89 ++++++++++++++-----
+ .../io/github/ignaciopd3/casa/Devices.java    | 87 ++++++++++++++----
+ .../io/github/ignaciopd3/casa/DoorAlerts.java | 25 ++++++
+ .../ignaciopd3/casa/ImportActivity.java       |  3 +-
+ .../io/github/ignaciopd3/casa/Overlay.java    |  2 +-
+ .../java/io/github/ignaciopd3/casa/Roles.java | 19 ++++
+ .../app/src/main/res/values-es/strings.xml    |  5 ++
+ .../casa/app/src/main/res/values/strings.xml  |  5 ++
+ .../io/github/ignaciopd3/casa/LogicTest.java  | 54 +++++++++++
+ 10 files changed, 260 insertions(+), 44 deletions(-)
+
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
+index 59c11913..ab8ef561 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/BatteryAlerts.java
+@@ -12,6 +12,17 @@ final class BatteryAlerts {
+     private static final int LOW_PERCENT = 15, NO_PERCENT = -1;
+ 
+     private final Map<String, Integer> low = new LinkedHashMap<>();   // role to percent, or NO_PERCENT
++    private final Map<String, String> names = new LinkedHashMap<>();   // a named door's role to "home · name"
++
++    /** Which door a role is, when there are several: its home and name, said instead of "Door sensor". */
++    void name(String role, String house, String door) {
++        if (house == null && door == null) names.remove(role);
++        else names.put(role, house == null ? door : door == null ? house : house + " · " + door);
++    }
++
++    void forgetNames() {
++        names.clear();
++    }
+ 
+     /** battery_percentage (a number) or battery_state ("low", "middle", "high"). */
+     void onReading(String role, Object value) {
+@@ -35,7 +46,9 @@ final class BatteryAlerts {
+         StringBuilder out = new StringBuilder();
+         for (Map.Entry<String, Integer> e : low.entrySet()) {
+             if (out.length() > 0) out.append(" · ");
+-            out.append(w.get(Roles.PUERTA.equals(e.getKey()) ? R.string.battery_door : R.string.battery_climate));
++            String named = names.get(e.getKey());
++            if (named != null) out.append(named);
++            else out.append(w.get(Roles.isDoor(e.getKey()) ? R.string.battery_door : R.string.battery_climate));
+             if (e.getValue() != NO_PERCENT) out.append(": ").append(State.humidity(e.getValue(), locale));
+         }
+         return out.toString();
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+index ecca49c2..2e525a36 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+@@ -19,9 +19,11 @@ import android.os.SystemClock;
+ import android.widget.Toast;
+ import java.security.SecureRandom;
+ import java.time.ZoneId;
++import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.HashMap;
+ import java.util.LinkedHashMap;
++import java.util.List;
+ import java.util.Locale;
+ import java.util.Map;
+ import org.json.JSONException;
+@@ -44,7 +46,9 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     static volatile State state = new State();
+ 
+     private final Handler main = new Handler(Looper.getMainLooper());
+-    private final DoorAlerts door = new DoorAlerts();
++    // Each door's messages by role ("puerta", or "puerta.1"... when there are several) and, for those, its home and name.
++    private final Map<String, DoorAlerts> doors = new LinkedHashMap<>();
++    private final Map<String, Devices.Device> namedDoors = new LinkedHashMap<>();
+     private final BatteryAlerts battery = new BatteryAlerts();
+     private Overlay overlay;
+     private MqttWatch mqtt;
+@@ -53,7 +57,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     // Times here are elapsedRealtime: a TV without a clock battery starts after a power cut in the past, and setting
+     // the time then looked like years without the cloud or with the door open.
+     private long cloudDownSince, gasDownSince, haDownSince;
+-    private boolean cloudWarned, gasWarned, haWarned, doorKnown, tuyaUp;
++    private boolean cloudWarned, gasWarned, haWarned, tuyaUp;
+     private volatile boolean haUp;
+     private volatile HaConfig ha;
+     private volatile HaWatch haWatch;
+@@ -71,7 +75,8 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     private final Runnable doorTick = new Runnable() {
+         @Override
+         public void run() {
+-            show(door.onTick(SystemClock.elapsedRealtime()));
++            long now = SystemClock.elapsedRealtime();
++            for (Map.Entry<String, DoorAlerts> e : doors.entrySet()) show(e.getKey(), e.getValue().onTick(now));
+             scheduleDoorTick();
+         }
+     };
+@@ -87,7 +92,14 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     private final BroadcastReceiver screenOn = new BroadcastReceiver() {
+         @Override
+         public void onReceive(Context c, Intent i) {
+-            show(door.onScreenOn(SystemClock.elapsedRealtime()));
++            long now = SystemClock.elapsedRealtime();
++            for (Map.Entry<String, DoorAlerts> e : doors.entrySet()) {
++                DoorAlerts.Alert a = e.getValue().onScreenOn(now);
++                if (a != null) {
++                    show(e.getKey(), a);   // one message: the first door left open
++                    break;
++                }
++            }
+         }
+     };
+ 
+@@ -144,10 +156,21 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         }
+         CloudApi.Session session = Devices.loadSession(this);
+         Map<String, String> roleById = new LinkedHashMap<>();
+-        for (String role : Devices.ROLES) {
++        doors.clear();
++        namedDoors.clear();
++        battery.forgetNames();
++        for (String role : Devices.roles(this)) {
+             Devices.Device d = Devices.load(this, role);
+-            if (d != null) roleById.put(d.id, role);
++            if (d == null) continue;
++            roleById.put(d.id, role);
++            if (!Roles.isDoor(role)) continue;
++            doors.put(role, new DoorAlerts());
++            if (d.house != null || d.name != null) {
++                namedDoors.put(role, d);
++                battery.name(role, d.house, d.name);
++            }
+         }
++        main.removeCallbacks(doorTick);
+         if (session != null && !roleById.isEmpty()) {
+             CloudApi api = CloudApi.forTv(session, renewed -> {
+                 try {
+@@ -417,13 +440,12 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+                 break;
+             case DOOR_OPEN:
+                 boolean open = Boolean.TRUE.equals(asBool(value));
+-                s.doorOpen = open;
+-                if (!doorKnown) {
+-                    door.init(open, now);   // the first reading only learns the state
+-                    doorKnown = true;
+-                } else {
+-                    show(door.onDoor(open, now));
+-                }
++                DoorAlerts door = doors.get(role);
++                if (door == null) doors.put(role, door = new DoorAlerts());   // Home Assistant's door
++                show(role, door.onDoor(open, now));   // the first reading only learns the state
++                boolean anyOpen = false;
++                for (DoorAlerts d : doors.values()) anyOpen |= d.isOpen();
++                s.doorOpen = anyOpen;
+                 scheduleDoorTick();
+                 break;
+             case GAS:
+@@ -442,18 +464,36 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         publish(s);
+     }
+ 
+-    private void show(DoorAlerts.Alert a) {
++    /**
++     * A door's message. With several doors it names the home and the door, and the circle takes the home's colour:
++     * amber for the first home in the PC's list, blue for the second (green "closed" stays green).
++     */
++    private void show(String role, DoorAlerts.Alert a) {
+         if (a == null) return;
++        Devices.Device d = namedDoors.get(role);
++        String house = d == null ? null : d.house, name = d == null ? null : d.name;
+         boolean closed = a.kind == DoorAlerts.Kind.CLOSED;
+-        int color = closed ? Overlay.GREEN : Overlay.AMBER;
++        int color = closed ? Overlay.GREEN : houseIndex(house) == 1 ? Overlay.BLUE : Overlay.AMBER;
+         int icon = closed ? R.drawable.ic_check
+                 : a.kind == DoorAlerts.Kind.STILL_OPEN ? R.drawable.ic_clock : R.drawable.ic_door;
+-        overlay.showSmall(color, icon, a.title(this::getString), a.sub(this::getString), closed ? 4000 : 5000);
++        overlay.showSmall(color, icon, a.title(this::getString, house), a.sub(this::getString, name), closed ? 4000 : 5000);
++    }
++
++    /** Where a home comes in the doors' order (0, 1...), or -1 for none. */
++    private int houseIndex(String house) {
++        if (house == null) return -1;
++        List<String> seen = new ArrayList<>();
++        for (Devices.Device d : namedDoors.values()) if (d.house != null && !seen.contains(d.house)) seen.add(d.house);
++        return seen.indexOf(house);
+     }
+ 
+     private void scheduleDoorTick() {
+         main.removeCallbacks(doorTick);
+-        long at = door.nextTickAt();
++        long at = -1;
++        for (DoorAlerts d : doors.values()) {
++            long next = d.nextTickAt();
++            if (next > 0 && (at < 0 || next < at)) at = next;
++        }
+         if (at > 0) main.postDelayed(doorTick, Math.max(1000, at - SystemClock.elapsedRealtime()));
+     }
+ 
+@@ -508,12 +548,15 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+             apply(Roles.GAS, Roles.Field.GAS, "alarm");
+         } else if ("gas-normal".equals(what)) {
+             apply(Roles.GAS, Roles.Field.GAS, "normal");
+-        } else if ("puerta".equals(what)) {
+-            show(new DoorAlerts.Alert(DoorAlerts.Kind.OPEN, 0));
+-        } else if ("sigue".equals(what)) {
+-            show(new DoorAlerts.Alert(DoorAlerts.Kind.STILL_OPEN, 5));
+-        } else if ("cerrada".equals(what)) {
+-            show(new DoorAlerts.Alert(DoorAlerts.Kind.CLOSED, 7));
++        } else if (what.matches("(puerta|sigue|cerrada)(:[1-9])?")) {
++            // "puerta:2": the second door in the PC's list, by its home and name; without a number, the first door.
++            String[] p = what.split(":");
++            List<String> roles = new ArrayList<>(doors.keySet());
++            int n = p.length > 1 ? Integer.parseInt(p[1]) - 1 : 0;
++            String role = n < roles.size() ? roles.get(n) : Roles.PUERTA;
++            DoorAlerts.Kind kind = "puerta".equals(p[0]) ? DoorAlerts.Kind.OPEN
++                    : "sigue".equals(p[0]) ? DoorAlerts.Kind.STILL_OPEN : DoorAlerts.Kind.CLOSED;
++            show(role, new DoorAlerts.Alert(kind, kind == DoorAlerts.Kind.OPEN ? 0 : kind == DoorAlerts.Kind.CLOSED ? 7 : 5));
+         } else if ("pila".equals(what)) {
+             BatteryAlerts sample = new BatteryAlerts();
+             sample.onReading(Roles.PUERTA, 12);
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
+index bbec986f..7665c596 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
+@@ -3,17 +3,21 @@ package io.github.ignaciopd3.casa;
+ import android.content.Context;
+ import android.content.SharedPreferences;
+ import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
+ import java.util.LinkedHashMap;
++import java.util.List;
+ import java.util.Map;
+ import java.util.regex.Pattern;
++import org.json.JSONArray;
+ import org.json.JSONException;
+ import org.json.JSONObject;
+ 
+ /**
+  * The devices Casa knows, by role, handed over once from the PC (ImportActivity) and kept in Casa's private
+  * preferences only: the plugs ("luz", "calefactor") and the gas sensor with what the home network needs (id, local
+- * key, address, protocol); the climate sensor and the door ("clima", "puerta") by id only, as they speak to the
+- * cloud alone. The TV's cloud session and Home Assistant's configuration live beside them.
++ * key, address, protocol); the climate sensor and the doors ("clima", "puerta" or "puerta.1"...) by id only, as they
++ * speak to the cloud alone, each door with its home and name. The TV's cloud session and Home Assistant's
++ * configuration live beside them.
+  */
+ final class Devices {
+     static final String LUZ = "luz", CALEFACTOR = "calefactor";
+@@ -21,17 +25,28 @@ final class Devices {
+     private static final Pattern ID = Pattern.compile("[A-Za-z0-9]{10,32}");
+     private static final Pattern KEY = Pattern.compile("[\\x21-\\x7e]{16}");
+     private static final Pattern IPV4 = Pattern.compile("((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)");
++    private static final Pattern LABEL = Pattern.compile("[^\\p{Cntrl}]{1,30}");
+     private static final String PREFS = "devices", SESSION = "cloud_session", HA = "home_assistant";
++    static final String DOORS = "puertas";
++    static final int MAX_DOORS = 6;
+ 
+     static final class Device {
+         final String id, ip, version;
+         final byte[] key;
++        /** A door's home and name ("Casa de la playa", "Puerta principal"); null for every other device. */
++        final String house, name;
+ 
+         Device(String id, String key, String ip, String version) {
++            this(id, key, ip, version, null, null);
++        }
++
++        Device(String id, String key, String ip, String version, String house, String name) {
+             this.id = id;
+             this.key = key == null ? new byte[0] : key.getBytes(StandardCharsets.US_ASCII);
+             this.ip = ip;
+             this.version = version;
++            this.house = house;
++            this.name = name;
+         }
+ 
+         boolean is35() {
+@@ -48,46 +63,82 @@ final class Devices {
+ 
+     /**
+      * The PC's JSON ({"luz": {"id", "key", "ip", "version"}, "clima": {"id"}, ...}), checked: odd ids, keys that are not
+-     * 16 printable characters, addresses that are not IPv4 and protocols the role does not speak are refused.
++     * 16 printable characters, addresses that are not IPv4 and protocols the role does not speak are refused. Several
++     * doors come as "puertas": [{"id", "casa", "nombre"}, ...], each kept as role "puerta.1", "puerta.2"...
+      */
+     static Map<String, Device> parse(String json) throws JSONException {
+         JSONObject all = new JSONObject(json);
+         Map<String, Device> out = new LinkedHashMap<>();
+         for (String role : ROLES) {
+             JSONObject d = all.optJSONObject(role);
+-            if (d == null) continue;
+-            String id = d.getString("id");
+-            if (!ID.matcher(id).matches()) throw new JSONException("invalid id for " + role);
+-            if (Roles.CLIMA.equals(role) || Roles.PUERTA.equals(role)) {
+-                out.put(role, new Device(id, null, null, null));
+-                continue;
+-            }
+-            String key = d.getString("key"), ip = d.getString("ip"), version = d.getString("version");
+-            boolean versionOk = Roles.GAS.equals(role) ? "3.4".equals(version) : "3.3".equals(version) || "3.5".equals(version);
+-            if (!KEY.matcher(key).matches() || !IPV4.matcher(ip).matches() || !versionOk) {
+-                throw new JSONException("invalid device for " + role);
++            if (d != null) out.put(role, parseOne(role, d));
++        }
++        JSONArray doors = all.optJSONArray(DOORS);
++        if (doors != null) {
++            if (doors.length() > MAX_DOORS) throw new JSONException("too many doors");
++            for (int i = 0; i < doors.length(); i++) {
++                String role = Roles.door(i + 1);
++                out.put(role, parseOne(role, doors.getJSONObject(i)));
+             }
+-            out.put(role, new Device(id, key, ip, version));
+         }
+         if (out.isEmpty()) throw new JSONException("no known device");
+         return out;
+     }
+ 
++    private static Device parseOne(String role, JSONObject d) throws JSONException {
++        String id = d.getString("id");
++        if (!ID.matcher(id).matches()) throw new JSONException("invalid id for " + role);
++        if (Roles.isDoor(role)) return new Device(id, null, null, null, label(d, "casa"), label(d, "nombre"));
++        if (Roles.CLIMA.equals(role)) return new Device(id, null, null, null);
++        String key = d.getString("key"), ip = d.getString("ip"), version = d.getString("version");
++        boolean versionOk = Roles.GAS.equals(role) ? "3.4".equals(version) : "3.3".equals(version) || "3.5".equals(version);
++        if (!KEY.matcher(key).matches() || !IPV4.matcher(ip).matches() || !versionOk) {
++            throw new JSONException("invalid device for " + role);
++        }
++        return new Device(id, key, ip, version);
++    }
++
++    /** A door's home or name as shown on screen: up to 30 characters with no control characters, or null if absent. */
++    private static String label(JSONObject d, String field) throws JSONException {
++        if (!d.has(field) || d.isNull(field)) return null;
++        String s = d.getString(field).trim();
++        if (!LABEL.matcher(s).matches()) throw new JSONException("invalid " + field);
++        return s;
++    }
++
+     static void save(Context ctx, String json) throws JSONException {
+         Map<String, Device> parsed = parse(json);
+         JSONObject all = new JSONObject(json);
+         SharedPreferences.Editor e = prefs(ctx).edit();
+-        for (String role : parsed.keySet()) e.putString(role, all.getJSONObject(role).toString());
++        // A new list of doors, or the single door, replaces every door kept before.
++        if (all.has(DOORS) || all.has(Roles.PUERTA)) {
++            for (String key : prefs(ctx).getAll().keySet()) if (Roles.isDoor(key)) e.remove(key);
++        }
++        JSONArray doors = all.optJSONArray(DOORS);
++        for (String role : parsed.keySet()) {
++            JSONObject src = Roles.isNumberedDoor(role) ? doors.getJSONObject(Roles.doorNumber(role) - 1)
++                    : all.getJSONObject(role);
++            e.putString(role, src.toString());
++        }
+         for (String role : ROLES) if (all.has(role) && all.isNull(role)) e.remove(role);   // sent as null: forget it
+         e.apply();
+     }
+ 
++    /** The roles the PC has configured: the fixed ones, then the doors in their order. */
++    static List<String> roles(Context ctx) {
++        Map<String, ?> kept = prefs(ctx).getAll();
++        List<String> out = new ArrayList<>();
++        for (String role : ROLES) if (kept.containsKey(role)) out.add(role);
++        for (int i = 1; i <= MAX_DOORS; i++) if (kept.containsKey(Roles.door(i))) out.add(Roles.door(i));
++        return out;
++    }
++
+     /** The stored device for a role, or null when the PC has not configured it. */
+     static Device load(Context ctx, String role) {
+         String s = prefs(ctx).getString(role, null);
+         if (s == null) return null;
+         try {
+-            return parse(new JSONObject().put(role, new JSONObject(s)).toString()).get(role);
++            return parseOne(role, new JSONObject(s));
+         } catch (JSONException e) {
+             return null;
+         }
+@@ -99,7 +150,7 @@ final class Devices {
+         if (s == null) return null;
+         try {
+             JSONObject moved = new JSONObject(s).put("ip", ip);
+-            Device d = parse(new JSONObject().put(role, moved).toString()).get(role);   // checks the address too
++            Device d = parseOne(role, moved);   // checks the address too
+             prefs(ctx).edit().putString(role, moved.toString()).apply();
+             return d;
+         } catch (JSONException e) {
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DoorAlerts.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DoorAlerts.java
+index 828a7699..39eb48b6 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DoorAlerts.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/DoorAlerts.java
+@@ -40,6 +40,31 @@ class DoorAlerts {
+                 default: return w.get(R.string.door_closed_sub, duration(w, minutes));
+             }
+         }
++
++        /** With several doors, the home first ("Casa de la playa: door open"); without one, as for a single door. */
++        String title(Words w, String house) {
++            if (house == null) return title(w);
++            switch (kind) {
++                case OPEN: return w.get(R.string.door_open_at, house);
++                case STILL_OPEN: return w.get(R.string.door_still_open_at, house);
++                default: return w.get(R.string.door_closed_at, house);
++            }
++        }
++
++        /** With several doors, which one ("Back door", "Back door · open for 5 min"). */
++        String sub(Words w, String door) {
++            if (door == null) return sub(w);
++            switch (kind) {
++                case OPEN: return door;
++                case STILL_OPEN: return w.get(R.string.door_still_open_named_sub, door, duration(w, minutes));
++                default: return w.get(R.string.door_closed_named_sub, door, duration(w, minutes));
++            }
++        }
++    }
++
++    /** True while the last reading said open. */
++    boolean isOpen() {
++        return Boolean.TRUE.equals(open);
+     }
+ 
+     private Boolean open;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
+index 10c5cfc1..62b7d246 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ImportActivity.java
+@@ -9,7 +9,8 @@ import java.nio.charset.StandardCharsets;
+ 
+ /**
+  * Takes Casa's configuration from the PC (tools/casa_probe.py): {@code --es b64 <devices JSON>} and
+- * {@code --es session_b64 <cloud session JSON>}, both base64. {@code --es simulate gas|gas-normal|puerta|sigue|cerrada|pila|caducada|conectada|timbre|movimiento}
++ * {@code --es session_b64 <cloud session JSON>}, both base64. {@code --es simulate gas|gas-normal|puerta|sigue|cerrada|pila|caducada|conectada|timbre|movimiento} (with several
++ * doors, {@code puerta:2}, {@code sigue:2} or {@code cerrada:2} for the second)
+  * shows a message (or the first doorbell's card) without the real event, to test the screen. Home Assistant's
+  * configuration comes through ConfigProvider instead, as a file. Guarded by DUMP in the manifest, so only the ADB shell
+  * and the system can open it.
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Overlay.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Overlay.java
+index 64732830..cae54a5c 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Overlay.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Overlay.java
+@@ -29,7 +29,7 @@ import android.widget.Toast;
+  * it a plain toast says the same.
+  */
+ final class Overlay {
+-    static final int AMBER = 0xFFFFB340, GREEN = 0xFF30D158, RED = 0xFFFF453A, GREY = 0xFF98A1B0;
++    static final int AMBER = 0xFFFFB340, GREEN = 0xFF30D158, RED = 0xFFFF453A, GREY = 0xFF98A1B0, BLUE = 0xFF5DADE2;
+     private static final long BEEP_EVERY_MS = 3000;
+ 
+     private final Context ctx;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
+index a3685c35..e45ca46d 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
+@@ -12,7 +12,26 @@ final class Roles {
+     private Roles() {
+     }
+ 
++    /** The role of the n-th door (from 1) when the PC sends several, each with its home and name. */
++    static String door(int n) {
++        return PUERTA + "." + n;
++    }
++
++    /** "puerta" (the single, unnamed door) or one of several ("puerta.1", "puerta.2"...). */
++    static boolean isDoor(String role) {
++        return PUERTA.equals(role) || isNumberedDoor(role);
++    }
++
++    static boolean isNumberedDoor(String role) {
++        return role != null && role.matches("puerta\\.[1-9]\\d?");
++    }
++
++    static int doorNumber(String role) {
++        return Integer.parseInt(role.substring(PUERTA.length() + 1));
++    }
++
+     static Field field(String role, String dp) {
++        if (isDoor(role)) role = PUERTA;
+         switch (role) {
+             case Devices.LUZ:
+             case Devices.CALEFACTOR:
+diff --git a/addons/casa/app/src/main/res/values-es/strings.xml b/addons/casa/app/src/main/res/values-es/strings.xml
+index cb166be9..557f87a0 100644
+--- a/addons/casa/app/src/main/res/values-es/strings.xml
++++ b/addons/casa/app/src/main/res/values-es/strings.xml
+@@ -22,6 +22,11 @@
+     <string name="door_still_open_sub">Desde hace %1$s · te lo recuerdo cada 5 min</string>
+     <string name="door_closed">Puerta cerrada</string>
+     <string name="door_closed_sub">Estuvo abierta %1$s</string>
++    <string name="door_open_at">%1$s: puerta abierta</string>
++    <string name="door_still_open_at">%1$s: la puerta sigue abierta</string>
++    <string name="door_closed_at">%1$s: puerta cerrada</string>
++    <string name="door_still_open_named_sub">%1$s · desde hace %2$s</string>
++    <string name="door_closed_named_sub">%1$s · estuvo abierta %2$s</string>
+     <string name="duration_under_minute">menos de un minuto</string>
+     <string name="duration_minutes">%1$d min</string>
+     <string name="duration_hours">%1$d h</string>
+diff --git a/addons/casa/app/src/main/res/values/strings.xml b/addons/casa/app/src/main/res/values/strings.xml
+index 48c282c7..1bfe1fb9 100644
+--- a/addons/casa/app/src/main/res/values/strings.xml
++++ b/addons/casa/app/src/main/res/values/strings.xml
+@@ -24,6 +24,11 @@
+     <string name="door_still_open_sub">Open for %1$s · I\'ll remind you every 5 min</string>
+     <string name="door_closed">Door closed</string>
+     <string name="door_closed_sub">It was open for %1$s</string>
++    <string name="door_open_at">%1$s: door open</string>
++    <string name="door_still_open_at">%1$s: door still open</string>
++    <string name="door_closed_at">%1$s: door closed</string>
++    <string name="door_still_open_named_sub">%1$s · open for %2$s</string>
++    <string name="door_closed_named_sub">%1$s · it was open for %2$s</string>
+     <string name="duration_under_minute">less than a minute</string>
+     <string name="duration_minutes">%1$d min</string>
+     <string name="duration_hours">%1$d h</string>
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
+index 73342668..22ee3a02 100644
+--- a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
+@@ -105,6 +105,60 @@ public class LogicTest {
+         assertEquals("It was open for 2 h", new DoorAlerts() {{ init(true, 0); }}.onDoor(false, 120 * MIN).sub(EN));
+     }
+ 
++    @Test
++    public void severalDoorsSayTheirHomeAndName() {
++        DoorAlerts d = new DoorAlerts();
++        d.init(false, 0);
++        DoorAlerts.Alert open = d.onDoor(true, 1000);
++        assertTrue(d.isOpen());
++        assertEquals("Casa de la playa: puerta abierta", open.title(ES, "Casa de la playa"));
++        assertEquals("Puerta de detrás", open.sub(ES, "Puerta de detrás"));
++        assertEquals("Beach house: door open", open.title(EN, "Beach house"));
++        DoorAlerts.Alert still = d.onTick(1000 + 5 * MIN);
++        assertEquals("Casa de la playa: la puerta sigue abierta", still.title(ES, "Casa de la playa"));
++        assertEquals("Puerta de detrás · desde hace 5 min", still.sub(ES, "Puerta de detrás"));
++        DoorAlerts.Alert closed = d.onDoor(false, 1000 + 12 * MIN);
++        assertFalse(d.isOpen());
++        assertEquals("Beach house: door closed", closed.title(EN, "Beach house"));
++        assertEquals("Back door · it was open for 12 min", closed.sub(EN, "Back door"));
++        assertEquals("Puerta cerrada", closed.title(ES, null));   // a single door, as before
++        assertEquals("Estuvo abierta 12 min", closed.sub(ES, null));
++    }
++
++    @Test
++    public void severalDoorsComeFromThePcWithTheirHomeAndName() throws Exception {
++        java.util.Map<String, Devices.Device> d = Devices.parse("{\"puertas\":["
++                + "{\"id\":\"aaaaaaaaaa01\",\"casa\":\"Casa de la playa\",\"nombre\":\"Puerta principal\"},"
++                + "{\"id\":\"aaaaaaaaaa02\",\"casa\":\"Piso\",\"nombre\":\"Puerta del piso\"}]}");
++        assertEquals(java.util.Arrays.asList("puerta.1", "puerta.2"), new ArrayList<>(d.keySet()));
++        assertEquals("Casa de la playa", d.get("puerta.1").house);
++        assertEquals("Puerta del piso", d.get("puerta.2").name);
++        assertEquals(Roles.Field.DOOR_OPEN, Roles.field("puerta.2", "doorcontact_state"));
++        assertEquals(Roles.Field.BATTERY, Roles.field("puerta.1", "battery_percentage"));
++        assertTrue(Roles.isDoor("puerta"));
++        assertFalse(Roles.isDoor("puertas"));
++        assertNull(Devices.parse("{\"puerta\":{\"id\":\"aaaaaaaaaa01\"}}").get("puerta").house);
++        for (String bad : new String[] {"{\"puertas\":[{\"id\":\"x\"}]}",
++                "{\"puertas\":[{\"id\":\"aaaaaaaaaa01\",\"casa\":\"\"}]}",
++                "{\"puertas\":[{\"id\":\"aaaaaaaaaa01\",\"nombre\":\"una\\nlínea\"}]}",
++                "{\"puertas\":[{\"id\":\"aaaaaaaaaa01\",\"casa\":\"" + new String(new char[31]).replace('\0', 'a') + "\"}]}"}) {
++            try {
++                Devices.parse(bad);
++                throw new AssertionError("accepted " + bad);
++            } catch (org.json.JSONException expected) {
++                // refused as a whole
++            }
++        }
++    }
++
++    @Test
++    public void aNamedDoorsBatterySaysWhichDoor() {
++        BatteryAlerts b = new BatteryAlerts();
++        b.name("puerta.2", "Piso", "Puerta del piso");
++        b.onReading("puerta.2", 10);
++        assertEquals("Piso · Puerta del piso: 10\u00a0%", b.sub(ES, new Locale("es", "ES")));
++    }
++
+     @Test
+     public void nextTickIsTheNextReminder() {
+         DoorAlerts d = new DoorAlerts();
+-- 
+2.56.1.windows.2
+

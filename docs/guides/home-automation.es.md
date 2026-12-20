@@ -58,6 +58,16 @@ Además:
    ```json
    {"luz": "Luz salón", "calefactor": "Calefactor", "puerta": "Puerta", "gas": "Sensor de gas", "clima": "Termómetro"}
    ```
+   **Varias puertas** (hasta 6, también de casas distintas): en vez de `puerta`, una lista con la casa y el nombre
+   que dirá el aviso. Por ejemplo, «Casa de la playa: puerta abierta» y debajo «Puerta de detrás». El círculo del
+   aviso es ámbar para la primera casa de la lista y azul para la segunda:
+   ```json
+   {"puertas": [
+     {"aparato": "Sensor entrada", "casa": "Casa de la playa", "nombre": "Puerta principal"},
+     {"aparato": "Sensor patio", "casa": "Casa de la playa", "nombre": "Puerta de detrás"},
+     {"aparato": "Sensor piso", "casa": "Piso", "nombre": "Puerta del piso"}
+   ]}
+   ```
 3. **Pásaselo a la tele**, con la depuración activada y `TV_SERIAL` puesto:
    ```bash
    casa push                  # manda los aparatos a Casa y le deja mostrar avisos encima de todo
@@ -74,6 +84,7 @@ Además:
    ```bash
    adb shell am start -n io.github.ignaciopd3.casa/.ImportActivity --es simulate puerta   # o sigue, cerrada, pila, caducada
    ```
+   Con varias puertas, `puerta:2` (o `sigue:2`, `cerrada:2`) enseña el aviso de la segunda.
    `simulate gas` hace sonar la alarma a todo volumen (`gas-normal` la quita). Avisa en casa antes de probarla.
 
 ## Privacidad

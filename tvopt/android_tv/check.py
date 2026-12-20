@@ -5,6 +5,7 @@ Un ✗ es algo que falta (o que no se pudo leer: nunca un ✓ por no saber); «i
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -116,6 +117,8 @@ def launcher_items(adb: Adb, profile_dir: Path) -> list[Item]:
             items.append(Item(True, tr("{name}: instalado", name=name)))
         else:
             items.append(Item(False, tr("{name}: sin instalar (run.py launcher)", name=name)))
+    if installed.get(device.REMOTE_ACCESS, (False, None))[0]:
+        items += remote_access_items(adb, folder)
     if stock:
         items.append(Item(None, tr("Fire OS: el inicio de serie se redirige")))
     else:
@@ -124,6 +127,25 @@ def launcher_items(adb: Adb, profile_dir: Path) -> list[Item]:
             items.append(Item(True, tr("El inicio es el launcher limpio")))
         else:
             items.append(Item(False, tr("El inicio no es el launcher limpio (ahora: {home})", home=home or "?")))
+    return items
+
+
+def remote_access_items(adb: Adb, folder: Path) -> list[Item]:
+    """Remote Access instalado no basta: sin WRITE_SECURE_SETTINGS sus dos OK solo abren Opciones para desarrolladores,
+    y oculto en el inicio nadie lo encuentra delante de la tele."""
+    perm = "android.permission.WRITE_SECURE_SETTINGS: granted=true"
+    try:
+        got = adb.batch({"g": f"dumpsys package {device.REMOTE_ACCESS} 2>/dev/null | grep -c '{perm}'"})
+    except AdbError as e:
+        return _unreadable(e)
+    items: list[Item] = []
+    if got.get("g", "").strip() not in ("", "0"):
+        items.append(Item(True, tr("Remote Access: abre y cierra la depuración por red con dos OK")))
+    else:
+        items.append(Item(False, tr("Remote Access: sin permiso para abrir y cerrar la depuración (run.py launcher)")))
+    config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+    if device.REMOTE_ACCESS in config.get("hidden_apps", []):
+        items.append(Item(None, tr("Remote Access está oculto en el inicio (hidden_apps)")))
     return items
 
 

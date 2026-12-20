@@ -54,6 +54,32 @@ class Push(unittest.TestCase):
         self.assertIsNone(p["gas"])
         self.assertEqual(p["luz"]["id"], "luz1")
 
+    def test_several_doors_go_with_their_home_and_name(self):
+        devs = dict(
+            self.DEVS,
+            d={"id": "door1", "name": "Sensor A "},
+            e={"id": "door2", "name": "Sensor B"},
+        )
+        doors = [
+            {"aparato": "sensor a", "casa": "Casa de la playa", "nombre": "Puerta principal"},
+            {"aparato": "Sensor B", "casa": "Piso"},
+        ]
+        p = cp.push_payload(devs, {"puertas": doors})
+        self.assertEqual(
+            p["puertas"],
+            [
+                {"id": "door1", "casa": "Casa de la playa", "nombre": "Puerta principal"},
+                {"id": "door2", "casa": "Piso"},
+            ],
+        )
+
+    def test_refuses_an_unknown_door_or_a_name_too_long(self):
+        with self.assertRaises(ValueError):
+            cp.push_payload(self.DEVS, {"puertas": [{"aparato": "No existe"}]})
+        devs = dict(self.DEVS, d={"id": "door1", "name": "Sensor A"})
+        with self.assertRaises(ValueError):
+            cp.push_payload(devs, {"puertas": [{"aparato": "Sensor A", "casa": "x" * 31}]})
+
     def test_refuses_a_device_without_its_lan_address(self):
         devs = json.loads(json.dumps(self.DEVS))
         del devs["b"]["lan_ip"]

@@ -33,6 +33,8 @@ USAGE = """Uso:
 
 roles.json (en CASA_DIR, fuera del repo): papel en Casa → nombre en Smart Life, p. ej.
   {"luz": "Luz Salón", "calefactor": "Calefactor", "gas": "Gas sensor", "clima": "…", "puerta": "…"}
+  Varias puertas, cada una con la casa y el nombre que dirá el aviso (en vez de "puerta"):
+  {"puertas": [{"aparato": "<nombre en Smart Life>", "casa": "<casa>", "nombre": "<puerta>"}, …]}
 """
 
 HOME = Path(os.environ.get("CASA_DIR", Path.home() / "Documents" / "casa-tuya"))
@@ -72,14 +74,44 @@ CASA_IMPORT = CASA_PKG + "/.ImportActivity"
 CLOUD_ONLY = ("clima", "puerta")   # sensores a pilas: solo hablan con la nube, Casa solo necesita su id
 
 
+MAX_DOORS = 6   # Casa acepta hasta 6 puertas con nombre
+
+
+def find_device(devs, name):
+    return next((r for r in devs.values() if (r.get("name") or "").strip().casefold() == name.strip().casefold()), None)
+
+
+def doors_payload(devs, doors):
+    """Varias puertas, cada una con su casa y su nombre en el aviso: [{"id", "casa", "nombre"}, ...]."""
+    if len(doors) > MAX_DOORS:
+        raise ValueError(tr("Casa admite hasta {n} puertas", n=MAX_DOORS))
+    out = []
+    for d in doors:
+        rec = find_device(devs, d["aparato"])
+        if not rec:
+            raise ValueError(tr("Falta «{name}» en aparatos.json: ejecuta devices antes", name=d["aparato"]))
+        entry = {"id": rec["id"]}
+        for field in ("casa", "nombre"):
+            text = (d.get(field) or "").strip()
+            if len(text) > 30:
+                raise ValueError(tr("«{text}» es demasiado largo para el aviso (30 letras como mucho)", text=text))
+            if text:
+                entry[field] = text
+        out.append(entry)
+    return out
+
+
 def push_payload(devs, roles=PUSH_ROLES):
     """La configuración que recibe Casa: por papel, el id y, si va por la red de casa, clave local, IP y versión."""
     out = {}
     for role, name in roles.items():
+        if role == "puertas":
+            out[role] = doors_payload(devs, name)
+            continue
         if name is None:   # roles.json "gas": null -> Casa forgets it (device broken or gone)
             out[role] = None
             continue
-        rec = next((r for r in devs.values() if (r.get("name") or "").strip().casefold() == name.strip().casefold()), None)
+        rec = find_device(devs, name)
         if rec and role in CLOUD_ONLY:
             out[role] = {"id": rec["id"]}
             continue

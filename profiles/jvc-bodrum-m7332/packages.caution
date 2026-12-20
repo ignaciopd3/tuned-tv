@@ -1,0 +1,34 @@
+# Nivel precaución: solo con --include-caution y tras el OK explícito de quien usa la tele.
+# Las líneas «# KEEP» se quedan activas en este perfil; las demás se deshabilitan con --include-caution.
+# Formato: paquete [disable|uninstall]   # motivo
+
+# Imprescindibles aunque el nombre parezca de sobra (comprobado en esta plataforma por cleanyourtv):
+# KEEP fusion.android.tv.demo                      # recibe el botón Input del mando (TV_INPUT_BUTTON)
+# KEEP com.mediatek.android.leanbacklauncher.partnercustomizer   # sin él, com.mediatek.tv.service entra en bucle al reiniciar
+# KEEP com.mediatek.wwtv.mediaplayer               # reproductor USB: deshabilitado, com.vestel.tv.service lo sondea cada 4,5 s
+# KEEP com.google.android.tungsten.setupwraith     # asistente de primer arranque: puede ser el dueño del wifi guardado; aquí no reclama Inicio
+# KEEP com.vestel.tv.rcupdater                     # firmware del mando
+# KEEP com.google.android.apps.mediashell          # Chromecast integrado
+
+# Voz: el Asistente es también el reconocimiento de voz del sistema (botón del micro, dictado, búsqueda por voz).
+com.google.android.katniss              # Asistente de Google (~38 MB residente en reposo)
+com.google.android.tts                  # voz de Google (texto a voz, ~59 MB en reposo): sin TalkBack ni Asistente no la usa nada
+
+# Salvapantallas Backdrop de Google (~127 MB mientras está activo). settings.conf lo cambia por el reloj del launcher.
+com.google.android.backdrop
+
+# Manual electrónico de Vestel (eIB). Se abre desde Ajustes; la Daewoo finch lo tiene deshabilitado.
+com.vestel.tv.eib
+
+# Inicio de Android TV. Las recomendaciones solo sirven al inicio de serie; el inicio se deshabilita a mano tras el
+# launcher (sin él, Inicio pasa a com.gathin.tvhome).
+com.google.android.tvrecommendations    # filas de recomendaciones del inicio de serie (~22 MB)
+# com.google.android.tvlauncher         # inicio de Android TV (~186 MB): deshabilitar tras el launcher
+
+# Mandos Bluetooth. (com.google.android.tv.remote.service, el mando desde el móvil, se queda: lib/protected.list,
+# también lleva botones del mando físico.)
+com.mediatek.autopair                  # empareja mandos Bluetooth de MediaTek: el mando de serie es de infrarrojos; sin él no se empareja uno BLE
+
+# Apps preinstaladas que alguien puede usar
+com.google.android.youtube.tvmusic      # YouTube Music
+com.netflix.ninja                       # Netflix (en la imagen del sistema)

@@ -395,6 +395,11 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "Falta «{name}» con clave, IP y versión: ejecuta devices y scan antes": (
         '"{name}" with key, IP and version is missing: run devices and scan first'
     ),
+    "Casa admite hasta {n} puertas": "Casa takes up to {n} doors",
+    "Falta «{name}» en aparatos.json: ejecuta devices antes": '"{name}" is not in aparatos.json: run devices first',
+    "«{text}» es demasiado largo para el aviso (30 letras como mucho)": (
+        '"{text}" is too long for the message (30 characters at most)'
+    ),
     "Sesión guardada.": "Session saved.",
     "Sesión de la tele enviada a Casa.": "The TV's session was sent to Casa.",
     "encendido": "on",
@@ -413,6 +418,8 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
 
 roles.json (en CASA_DIR, fuera del repo): papel en Casa → nombre en Smart Life, p. ej.
   {"luz": "Luz Salón", "calefactor": "Calefactor", "gas": "Gas sensor", "clima": "…", "puerta": "…"}
+  Varias puertas, cada una con la casa y el nombre que dirá el aviso (en vez de "puerta"):
+  {"puertas": [{"aparato": "<nombre en Smart Life>", "casa": "<casa>", "nombre": "<puerta>"}, …]}
 """: """Usage:
   casa_probe.py login <code>     Smart Life user code (Me > Settings > Account and Security); leaves qr.png
                                  and waits up to 3 min for the app to scan it
@@ -427,6 +434,8 @@ roles.json (en CASA_DIR, fuera del repo): papel en Casa → nombre en Smart Life
 
 roles.json (in CASA_DIR, outside the repo): role in Casa → name in Smart Life, e.g.
   {"luz": "Living room light", "calefactor": "Heater", "gas": "Gas sensor", "clima": "…", "puerta": "…"}
+  Several doors, each with the home and name its message says (instead of "puerta"):
+  {"puertas": [{"aparato": "<name in Smart Life>", "casa": "<home>", "nombre": "<door>"}, …]}
 """,
     # ---- tools/tcl_channels.py
     "No encuentro el cursor en el editor de canales": "Cannot find the cursor in the channel editor",
@@ -604,6 +613,13 @@ You can ask for several. The files are kept in .tv-opt/pc-games in your home fol
     "No se pudo leer el permiso {op} de {pkg}": "Could not read permission {op} of {pkg}",
     "No se pudo leer la tele: {detail}": "Could not read the TV: {detail}",
     "Launcher limpio": "Clean launcher",
+    "Remote Access: abre y cierra la depuración por red con dos OK": (
+        "Remote Access: switches network debugging on and off with OK twice"
+    ),
+    "Remote Access: sin permiso para abrir y cerrar la depuración (run.py launcher)": (
+        "Remote Access: no permission to switch debugging on and off (run.py launcher)"
+    ),
+    "Remote Access está oculto en el inicio (hidden_apps)": "Remote Access is hidden on the home screen (hidden_apps)",
     "Complemento {pkg}": "Add-on {pkg}",
     "{name}: instalado": "{name}: installed",
     "{name}: sin instalar (run.py launcher)": "{name}: not installed (run.py launcher)",
