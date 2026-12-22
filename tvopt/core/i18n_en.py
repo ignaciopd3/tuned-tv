@@ -6,6 +6,94 @@ tests/test_i18n.py comprueba que estén todos los del código, que no sobre ning
 from __future__ import annotations
 
 EN: dict[str, str] = {
+    # ---- setup, scan y detect
+    "El índice de Google no trae platform-tools para este sistema": (
+        "Google's index has no platform-tools for this system"
+    ),
+    "La descarga está dañada: {e}": "The download is corrupt: {e}",
+    "adb: ya está ({path})": "adb: already here ({path})",
+    "Descargo adb {version} de Google (licencia: {url})": "Downloading adb {version} from Google (licence: {url})",
+    "La suma de {url} no coincide: no se instala": "The checksum of {url} does not match: not installing",
+    "adb: instalado en {path}": "adb: installed in {path}",
+    "prepara este ordenador: instala solo lo que falta para esa tele": (
+        "prepares this computer: installs only what that TV needs and is missing"
+    ),
+    "el sistema de la tele": "the TV's system",
+    "busca teles en la red de casa, sin tocar nada": "looks for TVs on the home network, without touching anything",
+    "salida corta en JSON": "short JSON output",
+    "Este ordenador no está en una red de casa: conéctalo a la misma red que la tele": (
+        "This computer is not on a home network: connect it to the same network as the TV"
+    ),
+    "lista para conectar": "ready to connect",
+    "falta activar la depuración": "debugging still has to be turned on",
+    "No he encontrado ninguna tele: enciéndela y comprueba que está en esta red": (
+        "No TV found: turn it on and check it is on this network"
+    ),
+    "conecta con la tele y dice qué modelo es y qué perfil le toca": (
+        "connects to the TV and says which model it is and which profile fits"
+    ),
+    # ---- respuestas de la casa (choose)
+    "answers.json: valor inválido en {field}": "answers.json: invalid value in {field}",
+    "guarda lo elegido para la tele actual (lo que no se nombra, no cambia)": (
+        "saves what was chosen for the current TV (what is not named does not change)"
+    ),
+    "cuánto se limpia": "how much is cleaned",
+    "cambiar el inicio de serie por el limpio": "replace the stock home with the clean one",
+    "yes (el del perfil), no (ninguno) o un servidor DNS privado": (
+        "yes (the profile's), no (none) or a private DNS server"
+    ),
+    "lo que se queda: paquetes o {costs}": "what stays: packages or {costs}",
+    "apps del catálogo que se instalan": "catalog apps to install",
+    "apps del inicio, en orden": "apps on the home screen, in order",
+    "apps que van solo a la biblioteca": "apps that only go to the library",
+    "No hay tele actual con perfil: ejecuta run.py detect": "There is no current TV with a profile: run run.py detect",
+    "Nivel desconocido: {level}": "Unknown level: {level}",
+    "En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)": (
+        "This TV was set to keep its stock home (run.py choose --clean-home yes)"
+    ),
+    # ---- inicio de serie y adb
+    "El inicio limpio no está instalado: antes, run.py launcher": (
+        "The clean home is not installed: run run.py launcher first"
+    ),
+    "El inicio ya es el limpio": "Home is already the clean one",
+    "No se pudo saber cuál es el inicio de serie: no se toca": (
+        "Could not tell which the stock home is: leaving it alone"
+    ),
+    "Home pasó a {home} y no al inicio limpio: se ha vuelto al de serie": (
+        "Home went to {home} instead of the clean home: back to the stock one"
+    ),
+    "Inicio de serie ({pkg}) deshabilitado: Home abre el limpio": (
+        "Stock home ({pkg}) disabled: Home opens the clean one"
+    ),
+    "No consta qué inicio de serie se deshabilitó: el README del perfil dice cómo volver": (
+        "There is no record of which stock home was disabled: the profile's README says how to go back"
+    ),
+    "Home sigue en {home}: elige el inicio de serie en los ajustes de la tele": (
+        "Home is still {home}: pick the stock home in the TV's settings"
+    ),
+    "Home vuelve a ser el inicio de serie ({pkg})": "Home is the stock one again ({pkg})",
+    "off: Home pasa al inicio limpio; on: vuelve al de serie": (
+        "off: Home goes to the clean home; on: back to the stock one"
+    ),
+    "adb sobre la tele actual (adb shell …)": "adb on the current TV (adb shell …)",
+    # ---- carpeta de cada aparato
+    "{path} tiene copias de otra tele del mismo modelo: no se usan con esta": (
+        "{path} holds backups of another TV of the same model: not used with this one"
+    ),
+    "{path} mezcla teles del mismo modelo: se copian solo las ejecuciones de esta": (
+        "{path} mixes TVs of the same model: only this one's runs are copied"
+    ),
+    "Quedó una copia a medias en {path}: revísala y bórrala antes de seguir": (
+        "A partial copy was left in {path}: check it and delete it before going on"
+    ),
+    "Copias de esta tele llevadas a {path} (las antiguas siguen en su sitio)": (
+        "This TV's backups copied to {path} (the old ones stay where they were)"
+    ),
+    "Hay varias teles de este modelo: elige una con --device ({ids})": (
+        "There are several TVs of this model: pick one with --device ({ids})"
+    ),
+    "No conozco la tele {device} de este perfil": "I do not know TV {device} of this profile",
+    "cuál, si hay varias teles del mismo modelo": "which one, if there are several TVs of the same model",
     # ---- APK
     "APK no válido o dañado": "Invalid or corrupt APK",
     "APK sin firma v2: en Android 7 a 12 y Fire OS podría instalarse con otra firma": (
@@ -50,7 +138,7 @@ EN: dict[str, str] = {
     "Serial inválido: {serial}": "Invalid serial: {serial}",
     "La tele no respondió: {detail}": "The TV did not answer: {detail}",
     "La tele {serial} no respondió en {seconds:.0f} s": "The TV {serial} did not answer within {seconds:.0f} s",
-    "No encuentro adb ({path})": "adb not found ({path})",
+    "No encuentro adb ({path}): ejecuta run.py setup": "adb not found ({path}): run run.py setup",
     "Acepta en la tele el aviso «¿Permitir la depuración USB?» (marca «Permitir siempre»)": (
         'Accept the "Allow USB debugging?" prompt on the TV (tick "Always allow")'
     ),
@@ -111,6 +199,8 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "  --serial <ip:puerto>  TV destino (por defecto, variable TV_SERIAL)\n"
     "  --dry-run             calcula y guarda el plan sin tocar la TV\n"
     "  --include-caution     incluye packages.caution en debloat/all\n"
+    "  --level <nivel>       safe, moderate o aggressive (por defecto, lo elegido con run.py choose)\n"
+    "  --json                una línea con el resumen; el detalle queda en la carpeta del run\n"
     "  --from <run>          rollback de un run concreto (nombre de su carpeta en backups/)\n"
     "  --all                 rollback de todos los runs pendientes, del más reciente al más antiguo\n"
     "Salida: 0 ok · 1 error · 2 uso/perfil inválido · 3 TV distinta al perfil · 4 verificación fallida": (
@@ -118,6 +208,8 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
         "  --serial <ip:port>    target TV (default: the TV_SERIAL variable)\n"
         "  --dry-run             works out and saves the plan without touching the TV\n"
         "  --include-caution     includes packages.caution in debloat/all\n"
+        "  --level <level>       safe, moderate or aggressive (default: what run.py choose saved)\n"
+        "  --json                one line with the summary; the detail stays in the run's folder\n"
         "  --from <run>          rolls back one run (its folder name in backups/)\n"
         "  --all                 rolls back every pending run, newest first\n"
         "Exit: 0 ok · 1 error · 2 usage/invalid profile · 3 TV differs from the profile · 4 check failed"
@@ -228,11 +320,24 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     ),
     "El tema de la tele ya es este: no se envía nada": "The TV already has this theme: nothing sent",
     "La tele no aceptó {names}": "The TV did not accept {names}",
-    "Falta el entorno de cleanyourtv ({path}): el tema sale al reiniciar el inicio": (
-        "cleanyourtv's environment is missing ({path}): the theme shows when the home screen restarts"
+    "La tele rechazó una orden al reiniciar el inicio: {detail}": (
+        "The TV refused a command while restarting the home screen: {detail}"
     ),
-    "El inicio no se reinició tras el tema: lo cogerá la próxima vez que arranque": (
-        "The home screen did not restart after the theme: it picks it up the next time it starts"
+    "No se pudo leer la lista de servicios de accesibilidad": "Could not read the list of accessibility services",
+    "No se pudo saber el usuario de la tele": "Could not tell the TV's current user",
+    "El inicio se reinició, pero los botones del mando no quedaron activos: mira Accesibilidad": (
+        "The home screen restarted, but the remote's buttons did not stay active: check Accessibility"
+    ),
+    "{path} no es válido": "{path} is not valid",
+    "No se pudo leer de la tele {path}": "Could not read {path} from the TV",
+    "Los APK no llevan todos la misma firma": "The APKs are not all signed with the same key",
+    "Descargo {name}": "Downloading {name}",
+    "{name} no es el fijado en launcher/prebuilt.json: no se instala": (
+        "{name} is not the one pinned in launcher/prebuilt.json: not installing it"
+    ),
+    "Launcher ya compilado ({id}), comprobado": "Ready-made launcher ({id}), verified",
+    "El launcher de esta tele lleva otra firma: se compila aquí con la de este ordenador": (
+        "The launcher on this TV is signed with another key: building it here with this computer's"
     ),
     "{path} no es JSON válido": "{path} is not valid JSON",
     "No se pudo subir {name}": "Could not upload {name}",
@@ -322,8 +427,8 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "mide el rendimiento de la tele sin tocar nada": "measures the TV's performance without touching anything",
     "perfil de la tele (carpeta de profiles/)": "the TV's profile (folder in profiles/)",
     "ip:puerto de la tele (por defecto, la variable TV_SERIAL)": "the TV's ip:port (default: the TV_SERIAL variable)",
-    "compila (con caché) e instala el launcher, los complementos y el tema": (
-        "builds (with a cache) and installs the launcher, the add-ons and the theme"
+    "instala el launcher (ya compilado, o compilándolo aquí), los complementos y el tema": (
+        "installs the launcher (ready-made, or built here), the add-ons and the theme"
     ),
     "compila sin tocar la tele": "builds without touching the TV",
     "recompila y reinstala aunque no haya cambios": "rebuilds and reinstalls even without changes",

@@ -1,6 +1,7 @@
 """Detector de datos privados para un repo que se comparte: correos, IPs de casa, claves y copias de seguridad.
 
-Lo usan el CI de las PR (lista genérica) y la publicación desde el repo privado del mantenedor (genérica más la suya).
+Lo usa el CI de las PR con la lista genérica. En el ordenador del mantenedor se suman las reglas de
+private/privacidad.txt (nombres de sus casas, etc.), que no se publican.
 
     uv run python -m tvopt.core.privacy [--rules archivo]
 """
@@ -16,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from tvopt.core.i18n import N_, localize_argparse, tr
+from tvopt.core.profile import private_dir
 
 Rule = tuple[str, re.Pattern[bytes]]
 
@@ -27,7 +29,7 @@ _SECRETS: tuple[Rule, ...] = (
     (N_("clave de AWS"), re.compile(rb"\bAKIA[0-9A-Z]{16}\b")),
     (N_("clave privada"), re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")),
 )
-_NEVER = re.compile(r"(?:^|/)(?:backups/|\.env$|[^/]*\.(?:keystore|jks|p12)$)")
+_NEVER = re.compile(r"^private/|(?:^|/)(?:backups/|\.env$|[^/]*\.(?:keystore|jks|p12)$)")
 _DEVICE_OUTPUT = "tests/fixtures/"  # salidas reales de la tele: nombres de servicios con «@» que no son correos
 _IP_PLACES = ("profiles/", "docs/", ".github/")  # donde la gente escribe sobre su tele
 
@@ -108,8 +110,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="privacy", description=tr("Busca datos privados en los archivos del repo"))
     parser.add_argument("--rules", type=Path, help=tr("reglas propias, una expresión regular por línea"))
     args = parser.parse_args(argv)
-    rules_path: Path | None = args.rules
-    extra = load_rules(rules_path) if rules_path else []
+    rules_path: Path = args.rules or private_dir() / "privacidad.txt"
+    extra = load_rules(rules_path) if args.rules or rules_path.is_file() else []
     found = scan(_tracked(), extra)
     for finding in found:
         print(finding)

@@ -1,0 +1,127 @@
+pkg android.autoinstalls.config.vestel.malin disable enabled
+pkg com.android.backupconfirm disable enabled
+pkg com.android.cts.ctsshim disable enabled
+pkg com.android.cts.priv.ctsshim disable enabled
+pkg com.android.dynsystem disable enabled
+pkg com.android.htmlviewer disable enabled
+pkg com.android.printspooler disable enabled
+pkg com.android.providers.calendar disable enabled
+pkg com.android.se disable enabled
+pkg com.android.sharedstoragebackup disable enabled
+pkg com.android.wallpaperbackup disable enabled
+pkg com.google.android.backdrop disable enabled
+pkg com.google.android.feedback disable enabled
+pkg com.google.android.katniss disable enabled
+pkg com.google.android.marvin.talkback disable enabled
+pkg com.google.android.onetimeinitializer disable enabled
+pkg com.google.android.partnersetup disable enabled
+pkg com.google.android.play.games disable enabled
+pkg com.google.android.syncadapters.calendar disable enabled
+pkg com.google.android.tts disable enabled
+pkg com.google.android.tvrecommendations disable enabled
+pkg com.google.android.videos disable enabled
+pkg com.google.android.youtube.tvmusic disable enabled
+pkg com.mediatek.autopair disable enabled
+pkg com.mstar.android.tv.disclaimercustomization disable enabled
+pkg com.netflix.ninja disable enabled
+pkg com.vestel.tv.eib disable enabled
+pkg com.vestel.tv.speedup disable enabled
+pkg com.vestel.vestelreporter disable enabled
+set global window_animation_scale 0.25 __UNSET__
+set global transition_animation_scale 0.25 __UNSET__
+set secure screensaver_components com.gathin.tvhome/.ClockDream __UNSET__
+set secure screensaver_default_component com.gathin.tvhome/.ClockDream __UNSET__
+set global private_dns_mode hostname __UNSET__
+set global private_dns_specifier p2.freedns.controld.com __UNSET__
+set secure enabled_accessibility_services com.gathin.tvhome/.HomeKeyService __UNSET__
+set secure accessibility_enabled 1 __UNSET__
+op com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND ignore default
+op com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND ignore default
+prop persist.log.tag.MtkTvAvMode_jni W __UNSET__
+prop persist.log.tag.TV_MtkTvAVModeBase W __UNSET__
+
+# apply
+tvopt_run pm disable-user --user 0 android.autoinstalls.config.vestel.malin
+tvopt_run pm disable-user --user 0 com.android.backupconfirm
+tvopt_run pm disable-user --user 0 com.android.cts.ctsshim
+tvopt_run pm disable-user --user 0 com.android.cts.priv.ctsshim
+tvopt_run pm disable-user --user 0 com.android.dynsystem
+tvopt_run pm disable-user --user 0 com.android.htmlviewer
+tvopt_run pm disable-user --user 0 com.android.printspooler
+tvopt_run pm disable-user --user 0 com.android.providers.calendar
+tvopt_run pm disable-user --user 0 com.android.se
+tvopt_run pm disable-user --user 0 com.android.sharedstoragebackup
+tvopt_run pm disable-user --user 0 com.android.wallpaperbackup
+tvopt_run pm disable-user --user 0 com.google.android.backdrop
+tvopt_run pm disable-user --user 0 com.google.android.feedback
+tvopt_run pm disable-user --user 0 com.google.android.katniss
+tvopt_run pm disable-user --user 0 com.google.android.marvin.talkback
+tvopt_run pm disable-user --user 0 com.google.android.onetimeinitializer
+tvopt_run pm disable-user --user 0 com.google.android.partnersetup
+tvopt_run pm disable-user --user 0 com.google.android.play.games
+tvopt_run pm disable-user --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm disable-user --user 0 com.google.android.tts
+tvopt_run pm disable-user --user 0 com.google.android.tvrecommendations
+tvopt_run pm disable-user --user 0 com.google.android.videos
+tvopt_run pm disable-user --user 0 com.google.android.youtube.tvmusic
+tvopt_run pm disable-user --user 0 com.mediatek.autopair
+tvopt_run pm disable-user --user 0 com.mstar.android.tv.disclaimercustomization
+tvopt_run pm disable-user --user 0 com.netflix.ninja
+tvopt_run pm disable-user --user 0 com.vestel.tv.eib
+tvopt_run pm disable-user --user 0 com.vestel.tv.speedup
+tvopt_run pm disable-user --user 0 com.vestel.vestelreporter
+tvopt_run settings put global window_animation_scale '0.25'
+tvopt_run settings put global transition_animation_scale '0.25'
+tvopt_run settings put secure screensaver_components 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put secure screensaver_default_component 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put global private_dns_mode 'hostname'
+tvopt_run settings put global private_dns_specifier 'p2.freedns.controld.com'
+tvopt_run settings put secure enabled_accessibility_services 'com.gathin.tvhome/.HomeKeyService'
+tvopt_run settings put secure accessibility_enabled '1'
+tvopt_run cmd appops set com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run setprop persist.log.tag.MtkTvAvMode_jni W
+tvopt_run setprop persist.log.tag.TV_MtkTvAVModeBase W
+
+# undo
+tvopt_run setprop persist.log.tag.TV_MtkTvAVModeBase ''
+tvopt_run setprop persist.log.tag.MtkTvAvMode_jni ''
+tvopt_run cmd appops set com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND default
+tvopt_run settings delete secure accessibility_enabled
+tvopt_run settings delete secure enabled_accessibility_services
+tvopt_run settings delete global private_dns_specifier
+tvopt_run settings delete global private_dns_mode
+tvopt_run settings delete secure screensaver_default_component
+tvopt_run settings delete secure screensaver_components
+tvopt_run settings delete global transition_animation_scale
+tvopt_run settings delete global window_animation_scale
+tvopt_run pm enable --user 0 com.vestel.vestelreporter
+tvopt_run pm enable --user 0 com.vestel.tv.speedup
+tvopt_run pm enable --user 0 com.vestel.tv.eib
+tvopt_run pm enable --user 0 com.netflix.ninja
+tvopt_run pm enable --user 0 com.mstar.android.tv.disclaimercustomization
+tvopt_run pm enable --user 0 com.mediatek.autopair
+tvopt_run pm enable --user 0 com.google.android.youtube.tvmusic
+tvopt_run pm enable --user 0 com.google.android.videos
+tvopt_run pm enable --user 0 com.google.android.tvrecommendations
+tvopt_run pm enable --user 0 com.google.android.tts
+tvopt_run pm enable --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm enable --user 0 com.google.android.play.games
+tvopt_run pm enable --user 0 com.google.android.partnersetup
+tvopt_run pm enable --user 0 com.google.android.onetimeinitializer
+tvopt_run pm enable --user 0 com.google.android.marvin.talkback
+tvopt_run pm enable --user 0 com.google.android.katniss
+tvopt_run pm enable --user 0 com.google.android.feedback
+tvopt_run pm enable --user 0 com.google.android.backdrop
+tvopt_run pm enable --user 0 com.android.wallpaperbackup
+tvopt_run pm enable --user 0 com.android.sharedstoragebackup
+tvopt_run pm enable --user 0 com.android.se
+tvopt_run pm enable --user 0 com.android.providers.calendar
+tvopt_run pm enable --user 0 com.android.printspooler
+tvopt_run pm enable --user 0 com.android.htmlviewer
+tvopt_run pm enable --user 0 com.android.dynsystem
+tvopt_run pm enable --user 0 com.android.cts.priv.ctsshim
+tvopt_run pm enable --user 0 com.android.cts.ctsshim
+tvopt_run pm enable --user 0 com.android.backupconfirm
+tvopt_run pm enable --user 0 android.autoinstalls.config.vestel.malin

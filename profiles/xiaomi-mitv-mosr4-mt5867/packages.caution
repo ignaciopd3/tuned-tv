@@ -7,32 +7,32 @@
 # KEEP com.mitv.ABUpdateStatus          # estado de la OTA A/B
 # El actualizador de apps de Xiaomi actualiza sus apps de sistema, y actualizar una app de sistema la reactiva:
 # tras un reinicio volvió PatchWall (com.mitv.tvhome.atv). Sin él, las apps de Xiaomi se quedan en su versión.
-com.xiaomi.mitv.updateservice           # actualizador de apps de Xiaomi (~36 MB residente)
+com.xiaomi.mitv.updateservice updates   # actualizador de apps de Xiaomi (~36 MB residente)
 
 # Voz: el Asistente es también el reconocimiento de voz del sistema (botón del micro, dictado, búsqueda por voz).
-com.google.android.katniss              # Asistente de Google (~31 MB residente en reposo)
-com.google.android.tts                  # voz de Google (texto a voz): sin TalkBack ni Asistente no la usa nada
+com.google.android.katniss voice        # Asistente de Google (~31 MB residente en reposo)
+com.google.android.tts voice            # voz de Google (texto a voz): sin TalkBack ni Asistente no la usa nada
 
 # Salvapantallas Ambient de Google (fotos y contenido de Google, ~110 MB mientras está activo en otras Google TV).
 # Con el launcher del repo, settings.conf lo cambia por su reloj (ClockDream).
-com.google.android.apps.tv.dreamx
+com.google.android.apps.tv.dreamx home
 
 # Inicio de Xiaomi. PatchWall es lo que abre el botón Xiaomi TV («Xiaomi TV+»).
-com.mitv.tvhome.atv uninstall           # PatchWall (~33 MB); deshabilitado, el actualizador de Xiaomi lo reactiva al actualizarlo. Vuelve con cmd package install-existing
+com.mitv.tvhome.atv uninstall home      # PatchWall (~33 MB); deshabilitado, el actualizador de Xiaomi lo reactiva al actualizarlo. Vuelve con cmd package install-existing
 com.xm.webcontent                       # contenido web de Xiaomi
 # KEEP com.mitv.overseaservice           # gestiona el reposo (STR): sin él, el piloto blanco se queda encendido con la tele apagada y tras encenderla
 
 # Launcher del repo (2026-12-13), en este orden: setupwraith con launcherx aún de Home; launcherx en otra pasada,
 # con com.gathin.tvhome ya instalado (sin launcherx, Home pasa al launcher).
-com.google.android.tungsten.setupwraith # asistente de primer arranque; su RecoveryActivity reclama Home sin launcherx
+com.google.android.tungsten.setupwraith home # asistente de primer arranque; su RecoveryActivity reclama Home sin launcherx
 # com.google.android.apps.tv.launcherx  # inicio de Google TV (~130 MB con coreservices): deshabilitar tras el launcher
 
 # Envío de contenido desde el móvil
 # KEEP com.google.android.apps.mediashell   # Chromecast integrado
-com.xiaomi.mitv.smartshare              # duplicar pantalla de Xiaomi (Miracast)
-com.xiaomi.wfdsinkhelperservice         # ayudante de Miracast
+com.xiaomi.mitv.smartshare cast         # duplicar pantalla de Xiaomi (Miracast)
+com.xiaomi.wfdsinkhelperservice cast    # ayudante de Miracast
 
 # Apps preinstaladas que alguien puede usar
-com.google.android.youtube.tvmusic      # YouTube Music
-com.xiaomi.mimusic2                     # reproductor de música USB
-com.mitv.gallery                        # galería de fotos USB
+com.google.android.youtube.tvmusic apps # YouTube Music
+com.xiaomi.mimusic2 apps                # reproductor de música USB
+com.mitv.gallery apps                   # galería de fotos USB

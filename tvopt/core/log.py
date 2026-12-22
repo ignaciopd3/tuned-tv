@@ -21,12 +21,15 @@ class Fail(Exception):
 class Log:
     """Una línea por mensaje; mientras file está puesto, también va (sin color) al run.log de la ejecución."""
 
-    def __init__(self) -> None:
+    def __init__(self, quiet: bool = False) -> None:
         self.file: Path | None = None
+        self.quiet = quiet  # en pantalla, solo avisos y errores (con --json); el run.log lo lleva todo
 
     def _write(self, level: str, message: str) -> None:
         line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} [{level}] {message}"
-        if sys.stderr.isatty() and not os.environ.get("NO_COLOR"):
+        if self.quiet and level in ("INFO", "OK"):
+            pass
+        elif sys.stderr.isatty() and not os.environ.get("NO_COLOR"):
             print(f"\033[{_COLORS[level]}m{line}\033[0m", file=sys.stderr, flush=True)
         else:
             print(line, file=sys.stderr, flush=True)

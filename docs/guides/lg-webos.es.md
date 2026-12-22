@@ -78,7 +78,7 @@ Conviene saber:
 
 ## Lo que vendrá en Tuned TV
 
-- Un adaptador `tvopt/webos` sobre una versión fija de free-my-tv: pasos de conexión, inventario (información del
+- Un adaptador `tvopt/platforms/webos` sobre una versión fija de free-my-tv: pasos de conexión, inventario (información del
   sistema y apps), instalación del inicio y renovación del modo desarrollador, con el mismo flujo de perfil y
   simulación que en los demás sistemas.
 - Un perfil por cada modelo de LG que alguien pruebe: [CONTRIBUTING.es.md](../../CONTRIBUTING.es.md).

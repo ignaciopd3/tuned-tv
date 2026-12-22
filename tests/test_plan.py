@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tvopt.android_tv import plan
+from tvopt.core.contracts import Snap
+from tvopt.platforms.android import plan
 
 STATES = {"com.ads": "enabled", "com.bi": "enabled", "com.off": "disabled", "com.dis": "disabled"}
 SETTINGS = {"global w": "1.0", "secure s": "a b'c"}
@@ -12,20 +13,15 @@ SETTINGS = {"global w": "1.0", "secure s": "a b'c"}
 
 def _build(warnings: list[str] | None = None) -> plan.Plan:
     sink: list[str] = [] if warnings is None else warnings
-    return plan.build(
-        {
-            "com.bi": "uninstall",
-            "com.ads": "disable",
-            "com.off": "disable",
-            "com.dis": "uninstall",
-            "com.no": "disable",
-        },
-        {"global w": "0.5", "global t": "0.5", "secure s": "x"},
-        ["global w", "global t", "secure s"],
-        STATES,
-        SETTINGS,
-        sink.append,
-    )
+    pkgs = {
+        "com.bi": "uninstall",
+        "com.ads": "disable",
+        "com.off": "disable",
+        "com.dis": "uninstall",
+        "com.no": "disable",
+    }
+    sets = {"global w": "0.5", "global t": "0.5", "secure s": "x"}
+    return plan.build({"pkg": pkgs, "set": sets}, Snap(STATES, SETTINGS), sink.append)
 
 
 def test_plan_lines_in_package_then_file_order() -> None:
@@ -63,7 +59,7 @@ def test_written_files_match_the_bash_engine(tmp_path: Path) -> None:
 
 
 def test_empty_plan_writes_empty_files(tmp_path: Path) -> None:
-    p = plan.build({}, {}, [], {}, {}, lambda _m: None)
+    p = plan.build({}, Snap(), lambda _m: None)
     plan.write(p, tmp_path)
     assert (tmp_path / "plan.txt").read_text(encoding="utf-8") == ""
     assert (tmp_path / "rollback.remote.sh").read_text(encoding="utf-8") == plan.REMOTE_HELPER + "\n"
@@ -82,17 +78,8 @@ def test_describe_and_fields() -> None:
 
 def test_appops_plan_and_undo() -> None:
     warnings: list[str] = []
-    p = plan.build(
-        {},
-        {},
-        [],
-        {},
-        {},
-        warnings.append,
-        want_ops={"com.a X": "ignore", "com.b X": "ignore", "com.c X": "ignore"},
-        op_order=["com.a X", "com.b X", "com.c X"],
-        ops={"com.a X": "default", "com.b X": "ignore"},
-    )
+    want = {"com.a X": "ignore", "com.b X": "ignore", "com.c X": "ignore"}
+    p = plan.build({"op": want}, Snap(ops={"com.a X": "default", "com.b X": "ignore"}), warnings.append)
     assert p.lines == ("op com.a X ignore default",)
     assert p.forward == ("tvopt_run cmd appops set com.a X ignore",)
     assert p.undo == ("tvopt_run cmd appops set com.a X default",)
@@ -101,7 +88,7 @@ def test_appops_plan_and_undo() -> None:
 
 
 def test_appop_modes_from_real_output() -> None:
-    from tvopt.android_tv.snapshot import parse_appop
+    from tvopt.platforms.android.snapshot import parse_appop
 
     assert parse_appop("No operations.\nDefault mode: allow", "X") == "default"
     assert parse_appop("RUN_ANY_IN_BACKGROUND: ignore; time=+1s ago", "RUN_ANY_IN_BACKGROUND") == "ignore"
@@ -109,17 +96,9 @@ def test_appop_modes_from_real_output() -> None:
 
 
 def test_props_plan_and_undo() -> None:
-    p = plan.build(
-        {},
-        {},
-        [],
-        {},
-        {},
-        lambda _m: None,
-        want_props={"persist.log.tag.A": "W", "persist.log.tag.B": "W", "persist.log.tag.C": "W"},
-        prop_order=["persist.log.tag.A", "persist.log.tag.B", "persist.log.tag.C"],
-        props={"persist.log.tag.B": "W", "persist.log.tag.C": "I"},
-    )
+    want = {"persist.log.tag.A": "W", "persist.log.tag.B": "W", "persist.log.tag.C": "W"}
+    snap = Snap(props={"persist.log.tag.B": "W", "persist.log.tag.C": "I"})
+    p = plan.build({"prop": want}, snap, lambda _m: None)
     assert p.lines == ("prop persist.log.tag.A W __UNSET__", "prop persist.log.tag.C W I")
     assert p.forward == ("tvopt_run setprop persist.log.tag.A W", "tvopt_run setprop persist.log.tag.C W")
     assert p.undo == ("tvopt_run setprop persist.log.tag.C I", "tvopt_run setprop persist.log.tag.A ''")
@@ -129,7 +108,7 @@ def test_props_plan_and_undo() -> None:
 
 
 def test_props_from_a_snapshot(tmp_path: Path) -> None:
-    from tvopt.android_tv.snapshot import load_props
+    from tvopt.platforms.android.snapshot import load_props
 
     (tmp_path / "props.txt").write_text("[a.b]: [1]\n[log.tag.X]: []\n[c]: [con espacios]\n", encoding="utf-8")
     assert load_props(tmp_path) == {"a.b": "1", "c": "con espacios"}

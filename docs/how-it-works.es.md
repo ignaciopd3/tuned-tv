@@ -5,9 +5,9 @@
 ```
 profiles/<tele>/  ──►  motor (run.py motor)  ──►  la tele, por ADB
                          foto → auditoría → plan → aplicar en un lote → comprobar
-                         └─► profiles/<tele>/backups/<run>/  (fotos, plan, rollback.sh; nunca van a git)
+                         └─► ~/.tv-opt/devices/<perfil>-<id>/backups/<run>/  (fotos, plan, rollback.sh; nunca van a git)
 launcher/         ──►  run.py launcher: cleanyourtv + parches → compilar (con caché) → instalar → tema
-run.py medir      ──►  profiles/<tele>/backups/medidas/<hora>.json y .md, comparado con la anterior
+run.py medir      ──►  ~/.tv-opt/devices/<perfil>-<id>/backups/medidas/<hora>.json y .md, comparado con la anterior
 ```
 
 ## Perfiles
@@ -18,7 +18,7 @@ archivo es que no hay nada de ese tipo.
 | Archivo | Qué lleva | Formato |
 |---|---|---|
 | `profile.env` | Nombre y la propiedad que identifica el modelo; el motor rechaza cualquier tele que no coincida | `PROFILE_NAME=…`, `MATCH_PROP=ro.…`, `MATCH_VALUE=…` |
-| `packages.remove` | Paquetes que se deshabilitan | `paquete [disable\|uninstall]   # motivo` |
+| `packages.remove` | Paquetes que se deshabilitan | `paquete [disable\|uninstall] [coste]   # motivo` |
 | `packages.caution` | Paquetes opcionales, solo con `--include-caution`; `# KEEP paquete` documenta lo que se queda a propósito | igual |
 | `settings.conf` | Ajustes de Android | `system\|secure\|global  clave  valor   # motivo` |
 | `appops.conf` | Permisos de apps, como el trabajo en segundo plano | `paquete OPERACIÓN modo   # motivo` (`allow`, `ignore`, `deny`, `default`, `foreground`) |
@@ -29,6 +29,24 @@ archivo es que no hay nada de ese tipo.
 
 `lib/protected.list` es la lista de paquetes que ningún perfil puede tocar: inicios, teclados, wifi, HDMI, DRM, la app
 de la tele y Prime Video en Fire OS. El motor protege además el teclado activo de cada tele.
+
+### Costes y niveles
+
+Un paquete que alguien puede echar de menos lleva su coste: `apps` (una app de fábrica), `home` (solo sirve al inicio
+de serie), `voice` (voz), `cast` (duplicar pantalla), `updates` (actualizadores), `remote` (emparejar mandos Bluetooth)
+o `access` (lector de pantalla). `--level`, o lo que guardó `run.py choose` para esa tele, decide qué se quita:
+
+| Nivel | Deshabilita |
+|---|---|
+| `safe` | `packages.remove`, menos lo que tiene un coste |
+| `moderate` | también lo que no tiene coste en `packages.caution` y las `apps` de fábrica que no están en el inicio |
+| `aggressive` | todo, como `--include-caution` |
+
+Lo marcado `home` se quita en cualquier nivel si se eligió el inicio limpio, y se queda si se rechazó. Sin nivel,
+`packages.remove` va entero y `packages.caution` solo con `--include-caution`, como siempre.
+
+`run.py choose` guarda lo que quiere cada casa (nivel, lo que se queda, apps, inicio, DNS) en
+`~/.tv-opt/devices/<perfil>-<id>/answers.json`. El perfil no se edita nunca para una casa.
 
 ## El motor
 
@@ -44,7 +62,7 @@ de la tele y Prime Video en Fire OS. El motor protege además el teclado activo 
    solo lote a la tele.
 5. **Comprobar:** una segunda foto (`after/`) verifica cada cambio. Salida 4 si algo no se aplicó.
 
-Cada ejecución deja una carpeta en `profiles/<tele>/backups/<fecha-hora>/`: `before/`, `after/`, `plan.txt`,
+Cada ejecución deja una carpeta en `~/.tv-opt/devices/<perfil>-<id>/backups/<fecha-hora>/`: `before/`, `after/`, `plan.txt`,
 `apply.out`, `rollback.sh` y `run.log`. Las copias llevan datos del aparato (el identificador de Android, por ejemplo),
 así que git las ignora.
 
@@ -73,18 +91,21 @@ con un vídeo puesto las cifras no se pueden comparar.
 
 `uv run run.py launcher --perfil <tele> [--solo-compilar] [--forzar]`
 
-1. **Código:** cleanyourtv en el commit de `launcher/patches/BASE`, más `launcher/patches/*.patch` en orden, más los
+1. **Versión ya compilada:** `launcher/prebuilt.json` fija la Release de unas fuentes: su huella, el certificado que
+   la firma y el sha256 de cada APK. Se usa si esas fuentes son las de aquí y nada nuestro en la tele lleva otra
+   firma. Si no, los pasos 2 y 3.
+2. **Código:** cleanyourtv en el commit de `launcher/patches/BASE`, más `launcher/patches/*.patch` en orden, más los
    complementos de `launcher/patches/ADDONS`. Se preparan en el clon de cleanyourtv, en una rama
    `tv-opt-<perfil>`.
-2. **Compilar** con Gradle, con las pruebas unitarias del launcher. Los APK se guardan en `~/.tv-opt/cache` con una
+3. **Compilar** con Gradle, con las pruebas unitarias del launcher. Los APK se guardan en `~/.tv-opt/cache` con una
    huella de los parches, los complementos y la clave de firma, así que un launcher sin cambios no se vuelve a
    compilar.
-3. **Instalar solo lo que cambia** (comparando la huella con lo que tiene la tele), primero los complementos y al final
+4. **Instalar solo lo que cambia** (comparando la huella con lo que tiene la tele), primero los complementos y al final
    el launcher. Espera a que el inicio de la tele esté delante, porque instalar reinicia el inicio y no debe cortar lo
    que se está viendo.
-4. **Tema:** `config.json`, los fondos y sus créditos se envían por el proveedor de contenido del launcher, solo si
+5. **Tema:** `config.json`, los fondos y sus créditos se envían por el proveedor de contenido del launcher, solo si
    cambiaron. Después se reinicia el inicio y se vuelven a conectar sus ayudantes del mando.
-5. **Extras de Fire OS:** Fire OS reserva el inicio a su launcher, así que el perfil pone `stock_home_redirect` y el
+6. **Extras de Fire OS:** Fire OS reserva el inicio a su launcher, así que el perfil pone `stock_home_redirect` y el
    servicio de accesibilidad del launcher devuelve a su sitio el inicio de Amazon. Con `restore_key_services`,
    `run.py launcher` da además los permisos que reponen la accesibilidad tras un cierre forzado (GuardRevival).
 

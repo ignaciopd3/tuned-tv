@@ -58,7 +58,7 @@ The engine refuses to touch any TV while `MATCH_VALUE` is `CAMBIAR`.
 - **See what your TV has:** `adb shell pm list packages -s` (system) and `adb shell pm list packages -3` (installed).
 - **One package per line, with its reason:** `com.vendor.ads   # vendor ad service, recommendations on Home`.
 - **Anything with a cost** goes to `packages.caution`, not `packages.remove`: updaters, casting, voice, picture and
-  sound features, preinstalled apps someone might use. Lines kept on purpose stay as `# KEEP package   # why`.
+  sound features, preinstalled apps someone might use. Name the cost after the package ([the list](docs/how-it-works.md#costs-and-levels)). Lines kept on purpose stay as `# KEEP package   # why`.
 - **Never** list launchers, keyboards, Wi-Fi, HDMI, DRM, the TV/tuner app or anything in `lib/protected.list`; the
   engine refuses them anyway.
 - `settings.conf`, `appops.conf`, `props.conf` and `remap.conf` are optional. The [Fire TV](profiles/fire-tv-4k-max-aftka/)
@@ -125,9 +125,11 @@ uv run pytest
 uv run python -m tvopt.core.privacy
 ```
 
-- **Python 3.12**, typed. `pyright` runs in strict mode on `tvopt/`.
+- **Python 3.15**, typed. `pyright` runs in strict mode on `tvopt/`.
 - **Test without a TV:** the engine scenarios run against a simulated TV (`tests/fake_adb.sh`, `tests/fake_device.sh`).
   Add a scenario when you change engine behaviour.
+- **Where each thing goes:** the table in [add-feature](.claude/skills/add-feature/SKILL.md). `tests/test_architecture.py`
+  checks the layers, the links and the commands the docs name.
 - **Keep changes small and focused**, one idea per pull request.
 - **Commit messages:** an imperative subject (`Add profile for Sony KD-55X85J`, `Engine: skip packages missing on the
   TV`), and a body that explains why.

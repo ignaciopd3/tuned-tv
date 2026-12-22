@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # para tvopt.core.i18n al lanzarlo como script
 from tvopt.core.i18n import tr  # noqa: E402
+from tvopt.core.tools import find_adb  # noqa: E402
 
 USAGE = """Uso:  python tools/tcl_channels.py <mapa.txt> [--dry-run] [--check-every N]
   --check-every N: lee la pantalla solo cada N intercambios (10 por defecto); los demás van a ciegas
@@ -26,7 +27,7 @@ USAGE = """Uso:  python tools/tcl_channels.py <mapa.txt> [--dry-run] [--check-ev
   (diales ≥ 1000) no se tocan.
 Entorno: ADB (ruta a adb), TV_SERIAL (ip:puerto).
 """
-ADB = os.environ.get("ADB", "adb")
+ADB = find_adb() or "adb"
 SERIAL = os.environ.get("TV_SERIAL") or sys.exit(tr("Indica la tele con la variable TV_SERIAL (ip:puerto)"))
 ROWS = 7                                  # casillas por columna en la cuadrícula
 MANAGER = "com.tcl.tv/.channelmanager.ChannelManagerActivity"

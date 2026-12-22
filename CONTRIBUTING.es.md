@@ -62,6 +62,7 @@ El motor se niega a tocar ninguna tele mientras `MATCH_VALUE` sea `CAMBIAR`.
 - **Lo que tenga un coste** va a `packages.caution`, no a `packages.remove`: actualizadores, envío desde el móvil, voz,
   funciones de imagen y sonido, apps de serie que alguien podría usar. Lo que se queda a propósito va como
   `# KEEP paquete   # por qué`.
+- Detrás del paquete va su coste ([la lista](docs/how-it-works.es.md#costes-y-niveles)): `voice`, `cast`, `updates`…
 - **Nunca** pongas inicios, teclados, wifi, HDMI, DRM, la app de la tele o del sintonizador ni nada de
   `lib/protected.list`; el motor los rechaza de todas formas.
 - `settings.conf`, `appops.conf`, `props.conf` y `remap.conf` son opcionales. Los perfiles del
@@ -128,9 +129,11 @@ uv run pytest
 uv run python -m tvopt.core.privacy
 ```
 
-- **Python 3.12**, con tipos. `pyright` va en modo estricto en `tvopt/`.
+- **Python 3.15**, con tipos. `pyright` va en modo estricto en `tvopt/`.
 - **Prueba sin tele:** los escenarios del motor van contra una tele simulada (`tests/fake_adb.sh`,
   `tests/fake_device.sh`). Añade un escenario si cambias el comportamiento del motor.
+- **Dónde va cada cosa:** la tabla de [add-feature](.claude/skills/add-feature/SKILL.md). `tests/test_architecture.py`
+  comprueba las capas, los enlaces y las órdenes que se nombran.
 - **Cambios pequeños y centrados**, una idea por pull request.
 - **Mensajes de commit:** un asunto en imperativo (`Add profile for Sony KD-55X85J`, `Engine: skip packages missing on
   the TV`), y en el cuerpo, el porqué.

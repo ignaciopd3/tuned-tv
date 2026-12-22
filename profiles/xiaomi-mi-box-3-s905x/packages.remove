@@ -10,7 +10,7 @@ com.google.android.tv.bugreportsender   # envío de informes de error a Google
 com.google.android.partnersetup         # atribución de apps de partners
 
 # PatchWall, promociones e instalaciones automáticas
-com.mitv.tvhome.atv                     # PatchWall de Xiaomi
+com.mitv.tvhome.atv home                # PatchWall de Xiaomi
 com.mitv.tvhome.michannel               # canal de contenidos de Xiaomi en el inicio
 com.mitv.tvhome.mitvplus                # Mi TV+: canales con anuncios
 com.xm.webcontent                       # contenido web promocional de Xiaomi
@@ -19,8 +19,8 @@ android.autoinstalls.config.xiaomi.mibox3   # la misma función, nombre corregid
 
 # Preinstalados sin uso
 com.google.android.videos               # Play Películas, servicio cerrado
-com.google.android.play.games           # Play Juegos
-com.google.android.marvin.talkback      # lector de pantalla
+com.google.android.play.games apps      # Play Juegos
+com.google.android.marvin.talkback access # lector de pantalla
 com.android.camera2                     # cámara: el aparato no tiene
 
 # Servicios de fondo que un reproductor no necesita

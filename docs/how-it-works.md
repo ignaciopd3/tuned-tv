@@ -5,9 +5,9 @@
 ```
 profiles/<tv>/  ──►  engine (run.py engine)  ──►  the TV, over ADB
                        snapshot → audit → plan → apply in one batch → verify
-                       └─► profiles/<tv>/backups/<run>/  (snapshots, plan, rollback.sh; never committed)
+                       └─► ~/.tv-opt/devices/<profile>-<id>/backups/<run>/  (snapshots, plan, rollback.sh; never committed)
 launcher/       ──►  run.py launcher: cleanyourtv + patches → build (cached) → install → theme
-run.py measure    ──►  profiles/<tv>/backups/medidas/<time>.json and .md, compared with the previous one
+run.py measure    ──►  ~/.tv-opt/devices/<profile>-<id>/backups/medidas/<time>.json and .md, compared with the previous one
 ```
 
 ## Profiles
@@ -18,7 +18,7 @@ means "nothing of that kind".
 | File | What it holds | Format |
 |---|---|---|
 | `profile.env` | Name and the property that identifies the model; the engine refuses any TV that does not match | `PROFILE_NAME=…`, `MATCH_PROP=ro.…`, `MATCH_VALUE=…` |
-| `packages.remove` | Packages to disable | `package [disable\|uninstall]   # reason` |
+| `packages.remove` | Packages to disable | `package [disable\|uninstall] [cost]   # reason` |
 | `packages.caution` | Optional packages, only with `--include-caution`; `# KEEP package` documents what stays on purpose | same |
 | `settings.conf` | Android settings | `system\|secure\|global  key  value   # reason` |
 | `appops.conf` | App permissions, such as background work | `package OPERATION mode   # reason` (`allow`, `ignore`, `deny`, `default`, `foreground`) |
@@ -29,6 +29,24 @@ means "nothing of that kind".
 
 `lib/protected.list` lists packages that no profile can touch: launchers, keyboards, Wi-Fi, HDMI, DRM, the TV app and
 Prime Video on Fire OS. The engine also protects whichever keyboard is active on each TV.
+
+### Costs and levels
+
+A package that someone may miss carries its cost: `apps` (a factory app), `home` (only serves the stock home), `voice`,
+`cast`, `updates`, `remote` (pairing Bluetooth remotes) or `access` (screen reader). `--level`, or what `run.py choose`
+saved for that TV, decides what goes:
+
+| Level | Disables |
+|---|---|
+| `safe` | `packages.remove`, except what has a cost |
+| `moderate` | also what has no cost in `packages.caution`, and the factory `apps` that are not on the dock |
+| `aggressive` | everything, like `--include-caution` |
+
+What is marked `home` goes at any level if the clean home was chosen, and stays if it was refused. Without a level,
+`packages.remove` goes whole and `packages.caution` only with `--include-caution`, as always.
+
+`run.py choose` keeps what each household wants (level, what stays, apps, dock, DNS) in
+`~/.tv-opt/devices/<profile>-<id>/answers.json`. The profile is never edited for one house.
 
 ## The engine
 
@@ -44,7 +62,7 @@ Prime Video on Fire OS. The engine also protects whichever keyboard is active on
    one batch on the TV.
 5. **Verify:** a second snapshot (`after/`) checks every change. Exit code 4 if something did not take.
 
-Each run leaves a folder in `profiles/<tv>/backups/<date-time>/`: `before/`, `after/`, `plan.txt`, `apply.out`,
+Each run leaves a folder in `~/.tv-opt/devices/<profile>-<id>/backups/<date-time>/`: `before/`, `after/`, `plan.txt`, `apply.out`,
 `rollback.sh` and `run.log`. Backups hold device data (the Android ID, for one), so git ignores them.
 
 | Action | Does |
@@ -72,17 +90,20 @@ home screen: a playing video makes numbers incomparable.
 
 `uv run run.py launcher --profile <tv> [--build-only] [--force]`
 
-1. **Source:** cleanyourtv at the commit in `launcher/patches/BASE`, plus `launcher/patches/*.patch` in order, plus
+1. **Ready-made build:** `launcher/prebuilt.json` pins the release of a set of sources: their fingerprint, the signing
+   certificate and the sha256 of each APK. It is used when those sources are the ones here and nothing of ours on the
+   TV has another signature. Otherwise, steps 2 and 3.
+2. **Source:** cleanyourtv at the commit in `launcher/patches/BASE`, plus `launcher/patches/*.patch` in order, plus
    the add-ons listed in `launcher/patches/ADDONS`. They are checked out in the cleanyourtv clone on a
    `tv-opt-<profile>` branch.
-2. **Build** with Gradle, with the launcher's unit tests. APKs are cached under `~/.tv-opt/cache`, keyed by a
+3. **Build** with Gradle, with the launcher's unit tests. APKs are cached under `~/.tv-opt/cache`, keyed by a
    fingerprint of the patches, the add-ons and the signing key, so an unchanged launcher is never rebuilt.
-3. **Install only what changed** (compared by hash with what the TV has), add-ons first and the launcher last. It
+4. **Install only what changed** (compared by hash with what the TV has), add-ons first and the launcher last. It
    waits until the TV's home screen is in front, because installing restarts the home screen and must not interrupt
    what is being watched.
-4. **Theme:** `config.json`, the wallpapers and their captions are pushed through the launcher's content provider,
+5. **Theme:** `config.json`, the wallpapers and their captions are pushed through the launcher's content provider,
    only if they changed. The home screen then restarts and its key helpers are bound again.
-5. **Fire OS extras:** Fire OS keeps Home to its own launcher, so the profile sets `stock_home_redirect`, and the
+6. **Fire OS extras:** Fire OS keeps Home to its own launcher, so the profile sets `stock_home_redirect`, and the
    launcher's accessibility service sends Amazon's home back to it. With `restore_key_services`, `run.py launcher`
    also grants the permissions that bring accessibility back after a force stop (GuardRevival).
 

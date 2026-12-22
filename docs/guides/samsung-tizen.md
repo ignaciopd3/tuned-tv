@@ -58,7 +58,7 @@ On 2023 and newer TVs, the signing certificate comes from signing in to your Sam
 
 ## Planned in Tuned TV
 
-- A `tvopt/tizen` adapter over a pinned free-my-tv: connection steps, inventory (the device info the TV publishes on
+- A `tvopt/platforms/tizen` adapter over a pinned free-my-tv: connection steps, inventory (the device info the TV publishes on
   port 8001, and apps), launcher install, with the same profile and dry-run flow as the other systems.
 - A model profile for each Samsung model someone tests: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 

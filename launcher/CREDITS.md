@@ -2,6 +2,24 @@ Patches 0018 and 0019 (stock_home_redirect on Fire OS) follow techniques from du
 MIT licence): the home launch through an exact alarm under an accessibility overlay, `min_futurity=0`, and reading the
 activity in front from UsageStats. No dumbtv code is copied.
 
+`tvopt/features/launcher/restart.py` is adapted from `tools/theme_restart.py` of cleanyourtv
+(https://github.com/Gathin23/cleanyourtv), MIT licence:
+
+> Copyright (c) 2026 Gathin
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+> documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+> rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+> permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+> Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+> WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+> OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 Wallpaper photos from Wikimedia Commons, each under its own licence (CC BY or CC BY-SA), not the repository's MIT licence.
 Changes made to every picture: cropped to 16:9, resized (1920x1080, or a little smaller to stay under 300 KB) and darkened toward the bottom and left edges so the dock
 and text stay readable. Adaptations of the CC BY-SA pictures stay under CC BY-SA.

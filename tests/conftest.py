@@ -22,9 +22,11 @@ PERF_FIXTURES = ROOT / "tests" / "fixtures" / "android_perf"
 
 
 @pytest.fixture(autouse=True)
-def _spanish(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Las pruebas leen los mensajes en español, el idioma del código; test_i18n.py prueba el inglés."""
+def _own_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """En español, el idioma del código (test_i18n.py prueba el inglés), y sin leer ni tocar el ~/.tv-opt de verdad."""
     monkeypatch.setenv("TVOPT_LANG", "es")
+    monkeypatch.setenv("TVOPT_PRIVATE_DIR", (tmp_path / "private").as_posix())
+    monkeypatch.setenv("TVOPT_HOME", (tmp_path / "home").as_posix())
 
 
 PROFILE_ENV = """# perfil de test
@@ -45,6 +47,12 @@ class FakeTv:
     orig: Path
     profiles: Path
     profile: Path
+
+    @property
+    def backups(self) -> Path:
+        """Las copias de esta tele (~/.tv-opt/devices/<perfil>-<huella>/backups); si aún no hay, una que no existe."""
+        found = sorted((self.work / "home" / "devices").glob("test-*"))
+        return (found[0] if found else self.work / "home" / "devices" / "ninguna") / "backups"
 
     def pkg_state(self, pkg: str) -> str:
         for line in (self.tv / "pkgs").read_text(encoding="utf-8").splitlines():
@@ -73,7 +81,7 @@ class FakeTv:
         return "default"
 
     def runs(self) -> list[Path]:
-        return sorted((self.profile / "backups").glob("2*"))
+        return sorted(self.backups.glob("2*"))
 
     def last_run(self) -> Path:
         return self.runs()[-1]
@@ -98,6 +106,7 @@ def fake_tv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeTv]
     _write(
         tv / "props",
         "[persist.tcl.client_type]: [TEST-CLIENT]",
+        "[ro.serialno]: [SERIE-1]",
         "[ro.product.brand]: [FakeBrand]",
         "[ro.product.model]: [Fake TV]",
     )
@@ -146,6 +155,7 @@ def fake_tv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeTv]
     for key, value in {
         "FAKE_TV": tv.as_posix(),
         "TV_SERIAL": "fake:5555",
+        "TVOPT_HOME": (tmp_path / "home").as_posix(),
         "ADB_WAIT_SECS": "4",
         "NO_COLOR": "1",
         "LC_ALL": "C",

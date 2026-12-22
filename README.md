@@ -9,7 +9,7 @@ Measure the difference, and undo everything whenever you want. No root, nothing 
 
 [![tests](https://github.com/ignaciopd3/tuned-tv/actions/workflows/tests.yml/badge.svg)](https://github.com/ignaciopd3/tuned-tv/actions/workflows/tests.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
-![python 3.12+](https://img.shields.io/badge/python-3.12%2B-informational)
+![python 3.15+](https://img.shields.io/badge/python-3.15%2B-informational)
 ![Android TV · Google TV · Fire TV](https://img.shields.io/badge/Android%20TV%20%C2%B7%20Google%20TV%20%C2%B7%20Fire%20TV-supported-success)
 ![webOS · Tizen](https://img.shields.io/badge/webOS%20%C2%B7%20Tizen-guides-lightgrey)
 
@@ -120,45 +120,56 @@ back when it runs well.
 
 ## Quick start
 
-**You need:** [uv](https://docs.astral.sh/uv/) (it brings its own Python), Android's
-[`adb`](https://developer.android.com/tools/releases/platform-tools) on your PATH (or set `ADB` to its full path), and
-the TV on the same network as your computer.
+**You need:** a computer with Windows, macOS or Linux on the same network as the TV. Nothing else: the first step
+installs what is missing ([uv](https://docs.astral.sh/uv/), which brings its own Python, and Android's `adb`), without
+administrator rights.
 
 ```bash
 git clone https://github.com/ignaciopd3/tuned-tv.git
 cd tuned-tv
-uv sync
+sh setup.sh          # Windows: powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-Or open Claude Code in the repo and say "set up this TV": it prepares the computer, asks every question once, applies
-the full package and does not call the TV done until `run.py check` finds nothing missing. By hand:
+**With Claude Code**, open the repo and say "set up this TV": it finds the TV, asks everything in one or two forms you
+click, shows the plan, applies it and does not call the TV done until `run.py check` finds nothing missing after a cold
+reboot.
 
-1. **Turn on debugging on the TV:** follow the [guide for your system](#supported-systems). Accept the "Allow
-   debugging?" prompt the first time your computer connects.
-2. **Point the tool at the TV:**
+**By hand:**
+
+1. **Turn on debugging on the TV:** follow the [guide for your system](#supported-systems).
+2. **Find it and connect.** Accept the "Allow debugging?" prompt on the TV. From here every command knows the TV and
+   its profile:
    ```bash
-   export TV_SERIAL=<tv-ip>:5555          # Windows PowerShell: $env:TV_SERIAL = "<tv-ip>:5555"
+   uv run run.py scan
+   uv run run.py detect --serial <tv-ip>
    ```
-3. **Measure first**, with the TV idle at its home screen:
+3. **Choose how much to clean:** `safe` (ads and tracking), `moderate` (also factory apps that are not on your home
+   screen) or `aggressive` (also the voice assistant, screen mirroring and the maker's updaters):
    ```bash
-   uv run run.py measure --profile <profile>
+   uv run run.py choose --level moderate --clean-home yes --dns yes
    ```
-4. **See the plan.** Nothing changes yet:
+4. **Measure first**, with the TV idle at its home screen: `uv run run.py measure`
+5. **See the plan.** Nothing changes yet:
    ```bash
-   uv run run.py engine --profile <profile> --action all --dry-run
+   uv run run.py engine --action all --dry-run
    ```
-5. **Apply it** when you agree with the plan, then measure again:
+6. **Install the clean home, apply the plan** and let Home go to it:
    ```bash
-   uv run run.py engine --profile <profile> --action all
-   uv run run.py measure --profile <profile>
+   uv run run.py launcher
+   uv run run.py engine --action all
+   uv run run.py stock-home off
+   uv run run.py check
    ```
-6. **Undo** at any time:
+7. **Undo** at any time:
    ```bash
-   uv run run.py engine --profile <profile> --action rollback --all
+   uv run run.py stock-home on
+   uv run run.py engine --action rollback --all
    ```
+
+Without the clean home: `--clean-home no`, and skip `launcher` and `stock-home`.
 
 Actions: `audit` (read only), `debloat`, `optimize` (settings, app permissions, log levels), `remap` (remote
-buttons), `all`, `rollback`. Add `--include-caution` for the optional packages in `packages.caution`.
+buttons), `all`, `rollback`. [Costs and levels](docs/how-it-works.md#costs-and-levels) explains what each level takes.
 
 Third-party apps: `uv run run.py apps --profile <profile>` installs or updates the ones in the profile's `apps.conf`,
 from [`apps/catalog.json`](apps/catalog.json): always the latest version, only if the package and its author's
@@ -170,17 +181,15 @@ without it.
 
 ## The launcher
 
-`uv run run.py launcher --profile <profile>` builds the clean home screen and installs it, with its add-ons and the
-profile's theme (`profiles/<profile>/launcher/config.json`). It is cached, so it only rebuilds when the patches change,
-and it waits until the TV's home screen is in front before installing.
+`uv run run.py launcher --profile <profile>` installs the clean home screen, with its add-ons and the
+profile's theme (`profiles/<profile>/launcher/config.json`). It downloads the ready-made build pinned in
+`launcher/prebuilt.json`, if there is one for these sources, and checks its hash and signature. It waits until the TV's
+home screen is in front before installing.
 
-To build it you also need:
-
-- **JDK 17** (set `JAVA_HOME`) and the **Android SDK** with platform 34 (set `ANDROID_HOME`);
-- **a clone of cleanyourtv** next to this repo (`../cleanyourtv`, or set `CYT_DIR`), with its tools environment:
-  `python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt` inside that clone;
-- **a stable signing key** (`~/.android/debug.keystore` by default). Android only updates an app signed with the same
-  key, so keep a copy.
+It builds the launcher on this computer, with your own signing key, when there is no ready-made build, when you
+changed a patch, or when the launcher on the TV was signed with another key (Android only updates an app signed with
+the same one). That needs Git, JDK 17 and the Android SDK: [Building the clean home
+yourself](docs/guides/launcher-build.md).
 
 The patches live in [`launcher/patches/`](launcher/patches/), on top of the cleanyourtv version in
 [`launcher/patches/BASE`](launcher/patches/BASE). [How it works](docs/how-it-works.md#the-launcher) explains each piece.

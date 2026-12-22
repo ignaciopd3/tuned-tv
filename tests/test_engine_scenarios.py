@@ -22,7 +22,7 @@ def test_parser_rejects_bad_input(engine: Engine, fake_tv: FakeTv) -> None:
     remove.write_text(original, encoding="utf-8", newline="\n")
     _append(fake_tv.profile / "settings.conf", "global clave con espacios\n")
     assert engine("--action", "optimize", "--dry-run").returncode == 2, "línea de settings inválida"
-    assert not (fake_tv.profile / "backups").exists(), "un perfil inválido no debe llegar a conectar"
+    assert not fake_tv.backups.exists(), "un perfil inválido no debe llegar a conectar"
     fake_tv.assert_original()
 
 
@@ -34,7 +34,7 @@ def test_wrong_device_aborts(engine: Engine, fake_tv: FakeTv) -> None:
         newline="\n",
     )
     assert engine("--action", "all").returncode == 3, "TV distinta"
-    assert not (fake_tv.profile / "backups").exists(), "no debe crear backups para otra TV"
+    assert not fake_tv.backups.exists(), "no debe crear backups para otra TV"
     fake_tv.assert_original()
 
 
@@ -56,7 +56,7 @@ def test_dry_run_changes_nothing(engine: Engine, fake_tv: FakeTv) -> None:
     first = re.search(r"set global (window|transition)_animation_scale", plan)
     assert first is not None and first.group(1) == "window", "orden de settings.conf"
     assert "FakeBrand / Fake TV" in (run / "audit.md").read_text(encoding="utf-8")
-    assert run.name in (fake_tv.profile / "backups" / "ORIGINAL").read_text(encoding="utf-8")
+    assert run.name in (fake_tv.backups / "ORIGINAL").read_text(encoding="utf-8")
     assert not (run / "rollback.sh").exists(), "dry-run no debe generar rollback.sh"
     assert "pkg com.user.app" not in plan, "packages.caution sin --include-caution"
     assert "com.tcl.already" not in plan, "paquete ya deshabilitado en el plan"
@@ -90,7 +90,7 @@ def test_rollback_all_restores_original(engine: Engine, fake_tv: FakeTv) -> None
     assert fake_tv.setting("secure", "some_list") == "x"
     assert engine("--action", "rollback", "--all").returncode == 0
     fake_tv.assert_original()
-    assert len(list((fake_tv.profile / "backups").glob("*/ROLLED_BACK"))) == 2, "runs revertidos"
+    assert len(list(fake_tv.backups.glob("*/ROLLED_BACK"))) == 2, "runs revertidos"
 
 
 def test_connection_drop_is_recoverable(engine: Engine, fake_tv: FakeTv) -> None:
@@ -109,7 +109,7 @@ def test_active_keyboard_is_protected(fake_tv: FakeTv) -> None:
     result = run_engine("python", "--action", "debloat", "--include-caution", "--dry-run")
     assert result.returncode == 2
     assert "teclado activo" in result.stderr
-    assert not (fake_tv.profile / "backups").exists()
+    assert not fake_tv.backups.exists()
 
 
 Check = Callable[..., "subprocess.CompletedProcess[str]"]
@@ -139,7 +139,7 @@ def test_check_sees_drift(engine: Engine, fake_tv: FakeTv, check: Check) -> None
 def test_check_is_read_only(fake_tv: FakeTv, check: Check) -> None:
     check()
     fake_tv.assert_original()
-    assert not (fake_tv.profile / "backups").exists()
+    assert not fake_tv.backups.exists()
 
 
 def test_check_wrong_device_exits_3(fake_tv: FakeTv, check: Check) -> None:

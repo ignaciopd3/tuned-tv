@@ -1,0 +1,38 @@
+# Compila el launcher y publica los APK en una Release. Se lanza a mano (Actions → launcher → Run workflow), desde main.
+# La firma está en el entorno «launcher», secreto LAUNCHER_KEYSTORE_B64. Guía: docs/guides/launcher-build.md.
+name: launcher
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: launcher
+    env:
+      CYT_DIR: ${{ github.workspace }}/../cleanyourtv
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: microsoft
+          java-version: "17"
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - name: signing key
+        env:
+          KEYSTORE: ${{ secrets.LAUNCHER_KEYSTORE_B64 }}
+        run: |
+          test -n "$KEYSTORE" || { echo "::error::falta el secreto LAUNCHER_KEYSTORE_B64"; exit 1; }
+          mkdir -p ~/.android
+          (umask 077; printf '%s' "$KEYSTORE" | base64 -d > ~/.android/debug.keystore)
+      - name: build
+        run: |
+          mkdir -p dist
+          uv run python tools/release_launcher.py dist "$GITHUB_REPOSITORY"
+      - name: publish
+        run: |
+          tag=$(basename "$(python3 -c 'import json; print(json.load(open("dist/prebuilt.json"))["url"])')")
+          gh release create "$tag" dist/*.apk dist/prebuilt.json --target "$GITHUB_SHA" --title "$tag" --latest=false \
+            --notes "Clean home and add-ons, built from this commit. Pin them: put prebuilt.json in launcher/."

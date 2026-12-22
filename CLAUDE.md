@@ -4,22 +4,28 @@ Remove ads, bloat and tracking from smart TVs and streaming sticks over the netw
 whenever you want. Android TV and Google TV and Fire OS are supported and tested; LG webOS and Samsung Tizen have
 guides and are on the way. Start with [README.md](README.md) and [docs/how-it-works.md](docs/how-it-works.md).
 
-**A new TV ("empezamos", "set up this TV", "haz todo para esta tele"): follow `.claude/skills/tele-nueva/SKILL.md` in
-full.**
+**A new TV ("empezamos", "set up this TV", "haz todo para esta tele"): follow `.claude/skills/optimize-tv/SKILL.md` in
+full.** A model without a profile: `add-tv-model`. A change to this code: `add-feature`.
 
 ## Map
 
 ```
-run.py                 single entry point: engine (motor), measure (medir), launcher, apps, check (comprobar),
-                       results (resultados)
+run.py                 single entry point: setup, scan, detect, choose, engine (motor), launcher, stock-home, apps,
+                       check (comprobar), measure (medir), results (resultados), adb
 apps/catalog.json      third-party apps `run.py apps` can install, each with its package and signing key pinned
-tvopt/core/            shared: profiles and manifests, logging, privacy scan
-tvopt/adb/             ADB client (one connection per TV, batched commands)
-tvopt/android_tv/      Android TV, Google TV and Fire OS: engine (snapshot, plan, apply, rollback, verify),
-                       performance measurement, launcher build and theme
+tvopt/cli.py           the list of commands; each one is a module in tvopt/commands/
+tvopt/core/            shared, knows nothing about any TV: contracts, profiles, manifests, answers, i18n, privacy scan
+tvopt/platforms/       TV systems and what each allows (__init__.py); android/ has the ADB client, the engine (snapshot,
+                       plan, apply, rollback, verify), detect, check and measurement
+tvopt/features/        what can be done to a TV: changes/ (one module per kind of change), launcher/, apps, stock_home
+tvopt/setup/           what this computer needs, and finding TVs on the network
 profiles/<tv>/         one folder per TV model: profile.env, packages.remove, packages.caution, settings.conf,
                        appops.conf, props.conf, remap.conf, launcher/config.json, README.md
+private/               optional and git-ignored: a maintainer's own repository, cloned here. private/profiles/<tv>/<file>
+                       replaces that file of the public profile; private/privacidad.txt adds rules to the privacy scan
 profiles/_template/    start here for a new model
+~/.tv-opt/             outside the repo: tools, caches and devices/<profile>-<id>/ with each TV's backups, measurements
+                       and answers
 lib/protected.list     packages no profile may touch (the engine refuses them)
 launcher/              patches on top of cleanyourtv (version in launcher/patches/BASE), shared add-ons and wallpapers
 tests/                 pytest: unit tests and full scenarios against a simulated TV (tests/fake_*.sh)

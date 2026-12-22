@@ -8,20 +8,20 @@
 # KEEP com.google.android.backdrop                 # el firmware lo reactiva en cada arranque (cleanyourtv); no trabaja si el salvapantallas es otro
 
 # Voz: el botón del micro, la búsqueda por voz y el dictado dejan de funcionar
-com.google.android.katniss              # Asistente y búsqueda de Google
-com.google.android.speech.pumpkin       # reconocimiento de órdenes de voz
-com.google.android.tts                  # texto a voz: sin TalkBack ni Asistente no lo usa nada
+com.google.android.katniss voice        # Asistente y búsqueda de Google
+com.google.android.speech.pumpkin voice # reconocimiento de órdenes de voz
+com.google.android.tts voice            # texto a voz: sin TalkBack ni Asistente no lo usa nada
 
 # Inicio de serie: las filas de recomendaciones; el inicio se deshabilita a mano tras el launcher
-com.google.android.tvrecommendations    # recomendaciones del inicio de serie
+com.google.android.tvrecommendations home # recomendaciones del inicio de serie
 # com.google.android.tvlauncher         # inicio de Android TV (~238 MB): deshabilitar tras el launcher
 
 # Envío de pantalla propio de Xiaomi (Chromecast se queda)
-com.mitv.milinkservice                  # MiLink: envío desde móviles Xiaomi
-com.mitv.videoplayer                    # reproductor de Xiaomi: solo lo abre MiLink
+com.mitv.milinkservice cast             # MiLink: envío desde móviles Xiaomi
+com.mitv.videoplayer cast               # reproductor de Xiaomi: solo lo abre MiLink
 
 # Apps preinstaladas que alguien puede usar
 # KEEP com.amazon.amazonvideo.livingroom           # Prime Video: se usa
-com.netflix.ninja                       # Netflix (89 MB en reposo sin abrirla)
-com.google.android.youtube.tvmusic      # YouTube Music
-com.google.android.tv                   # Live Channels: el aparato no tiene sintonizador
+com.netflix.ninja apps                  # Netflix (89 MB en reposo sin abrirla)
+com.google.android.youtube.tvmusic apps # YouTube Music
+com.google.android.tv apps              # Live Channels: el aparato no tiene sintonizador

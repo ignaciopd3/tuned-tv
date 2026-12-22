@@ -11,8 +11,8 @@ import pytest
 from conftest import Engine, FakeTv
 
 from tvopt import cli
-from tvopt.android_tv import perf, results
-from tvopt.android_tv.perf import PerfReport, ProcMem
+from tvopt.platforms.android import perf, results
+from tvopt.platforms.android.perf import PerfReport, ProcMem
 
 MB = 1024
 
@@ -196,8 +196,8 @@ def test_reads_the_json_that_run_py_medir_saves(backups: Path) -> None:
 
 
 def test_first_real_change_measures_before_and_results_md(engine: Engine, fake_tv: FakeTv) -> None:
-    medidas = fake_tv.profile / "backups" / "medidas"
     assert engine("--action", "all", "--dry-run").returncode == 0
+    medidas = fake_tv.backups / "medidas"  # la carpeta de la tele existe desde la primera ejecución
     assert not list(medidas.glob("*.json"))  # una simulación no mide
     first = engine("--action", "all")
     assert first.returncode == 0, first.stderr

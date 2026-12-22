@@ -11,8 +11,10 @@ import pytest
 
 from tests.apkfake import V2, V3, V31, axml, cd_gap, cert, pkcs7, v2_value, zip_with_block
 from tests.test_launcher_device import LAUNCHERX, FakeTv
-from tvopt.android_tv import apps
-from tvopt.android_tv.apps import (
+from tvopt.core.log import Log
+from tvopt.core.profile import ProfileError
+from tvopt.features import apps
+from tvopt.features.apps import (
     App,
     AppError,
     GithubSource,
@@ -24,8 +26,6 @@ from tvopt.android_tv.apps import (
     load_catalog,
     load_wanted,
 )
-from tvopt.core.log import Log
-from tvopt.core.profile import ProfileError
 
 ENTRY = {
     "package": "com.x.y",
@@ -393,7 +393,7 @@ class _Resp:
     def __init__(self, read: Any) -> None:
         self.read = read
 
-    def __enter__(self) -> "_Resp":
+    def __enter__(self) -> _Resp:
         return self
 
     def __exit__(self, *a: object) -> None:

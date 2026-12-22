@@ -61,7 +61,7 @@ navegador.
 
 ## Lo que vendrá en Tuned TV
 
-- Un adaptador `tvopt/tizen` sobre una versión fija de free-my-tv: pasos de conexión, inventario (la ficha que la
+- Un adaptador `tvopt/platforms/tizen` sobre una versión fija de free-my-tv: pasos de conexión, inventario (la ficha que la
   tele publica en el puerto 8001, y las apps) e instalación del inicio, con el mismo flujo de perfil y simulación que en
   los demás sistemas.
 - Un perfil por cada modelo de Samsung que alguien pruebe: [CONTRIBUTING.es.md](../../CONTRIBUTING.es.md).

@@ -20,9 +20,9 @@ fusion.android.tv.demo                  # modo demo de tienda
 
 # Preinstalados sin uso
 com.xiaomi.mitv.manualhelp              # manual electrónico
-com.google.android.play.games           # Play Juegos
+com.google.android.play.games apps      # Play Juegos
 com.google.android.videos               # tienda Google TV / Play Películas (lo comprado se ve en YouTube)
-com.google.android.marvin.talkback      # lector de pantalla
+com.google.android.marvin.talkback access # lector de pantalla
 com.google.android.syncadapters.calendar    # sincronización de Google Calendar
 com.google.android.onetimeinitializer   # inicializador de un solo uso (ya ejecutado)
 com.android.printspooler                # cola de impresión

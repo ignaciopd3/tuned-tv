@@ -28,33 +28,33 @@ com.tcl.useragreement                   # pantalla de acuerdo del primer arranqu
 android.autoinstalls.config.google.gtvpai   # instala apps de partners sin preguntar
 
 # Preinstalados sin uso (sus funciones las cubren apps que ya tienes)
-com.tcl.browser                         # navegador de TCL
+com.tcl.browser apps                    # navegador de TCL
 com.tcl.android.webview                 # WebView de TCL; el sistema usa com.google.android.webview (verificado)
-com.tcl.ui_mediaCenter                  # reproductor USB (tienes VLC y explorador de archivos)
-com.tcl.gallery                         # galería USB (el salvapantallas actual es el de Google, no este)
+com.tcl.ui_mediaCenter apps             # reproductor USB (tienes VLC y explorador de archivos)
+com.tcl.gallery apps                    # galería USB (el salvapantallas actual es el de Google, no este)
 com.tcl.ocean.instructions              # manual electrónico
 com.tcl.notereminder                    # notas y recordatorios
 com.tcl.smartalexa                      # Alexa
-com.google.android.play.games           # Play Juegos
+com.google.android.play.games apps      # Play Juegos
 com.google.android.videos               # tienda Google TV / Play Películas (lo comprado se ve en YouTube)
-com.google.android.marvin.talkback      # lector de pantalla
+com.google.android.marvin.talkback access # lector de pantalla
 com.google.android.syncadapters.calendar    # sincronización de Google Calendar
 com.google.android.onetimeinitializer   # inicializador de un solo uso (ya ejecutado)
 com.android.printspooler                # cola de impresión
 
 # Salvapantallas Ambient de Google (fotos y contenido de Google, ~110 MB en memoria). Sustituido por el reloj del launcher.
-com.google.android.apps.tv.dreamx
+com.google.android.apps.tv.dreamx home
 
 # Asistente de Google (2026-11-22, opcional).
 # Era también el reconocimiento de voz de todo el sistema: sin él no hay búsqueda por voz en las apps ni dictado.
 # Medido antes de quitarlo: ~120 MB de memoria y entre un 5 y un 20 % de un núcleo de forma continua.
-com.google.android.katniss              # Asistente de Google y búsqueda por voz (botón del micro)
-com.google.android.tv.assistant         # LED del asistente
+com.google.android.katniss voice        # Asistente de Google y búsqueda por voz (botón del micro)
+com.google.android.tv.assistant voice   # LED del asistente
 
 # AirPlay (2026-11-22, opcional). Medido antes: ~110 MB entre sus procesos y ~6 % de CPU continuo.
 # Sin él no se puede enviar desde iPhone, iPad o Mac; Chromecast (mediashell) sigue.
-com.tcl.airplay2                        # AirPlay de TCL
-com.mediatek.AirplayAPK                 # AirPlay (servicio de MediaTek)
+com.tcl.airplay2 cast                   # AirPlay de TCL
+com.mediatek.AirplayAPK cast            # AirPlay (servicio de MediaTek)
 
 # Gboard (2026-11-23): esta TV usa el teclado de TCL; Gboard solo ocupaba memoria (~40 MB).
 com.google.android.inputmethod.latin    # teclado de Google (no es el activo)

@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from tvopt.android_tv.apps import load_catalog, load_wanted
-from tvopt.android_tv.launcher import theme
 from tvopt.core.manifests import load_appops, load_packages, load_props, load_protected, load_settings
 from tvopt.core.profile import PROFILE_ID_RE, load_env
+from tvopt.features.apps import load_catalog, load_wanted
+from tvopt.features.launcher import theme
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES = sorted(p for p in (ROOT / "profiles").iterdir() if p.is_dir() and not p.name.startswith(("_", ".")))
