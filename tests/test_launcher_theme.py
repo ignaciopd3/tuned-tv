@@ -8,9 +8,9 @@ from typing import cast
 
 import pytest
 
-from tvopt.adb.client import Adb
-from tvopt.android_tv.launcher import theme
 from tvopt.core.log import Fail, Log
+from tvopt.features.launcher import theme
+from tvopt.platforms.android.adb import Adb
 
 
 def _theme(tmp_path: Path, config: object = None) -> Path:

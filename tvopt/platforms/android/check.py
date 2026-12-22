@@ -14,13 +14,15 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from tvopt.adb.client import Adb, AdbError
-from tvopt.android_tv import apps, engine, plan, snapshot
-from tvopt.android_tv.launcher import device, source, theme
 from tvopt.core import output
+from tvopt.core.contracts import Snap
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.profile import ProfileError, load_env
+from tvopt.features import apps
+from tvopt.features.launcher import device, source, theme
+from tvopt.platforms.android import engine, plan, snapshot
+from tvopt.platforms.android.adb import Adb, AdbError
 
 SHARED_LAUNCHER = engine.ROOT / "launcher"
 _VERSION_RE = re.compile(r"versionCode=(\d+)")
@@ -42,35 +44,16 @@ def profile_items(lines: tuple[str, ...]) -> list[Item]:
     return [Item(False, re.sub(r"\s+", " ", row)) for row in rows]
 
 
-def plan_items(
-    wants: engine.Wants,
-    states: dict[str, str],
-    settings: dict[str, str],
-    ops: dict[str, str],
-    props: dict[str, str],
-) -> list[Item]:
+def plan_items(wants: engine.Wants, snap: Snap) -> list[Item]:
     """profile_items, sin dar por bueno lo que plan.build se salta por «no está»: si la lectura falló, es un ✗."""
     skipped: list[str] = []
-    p = plan.build(
-        wants.pkgs,
-        wants.sets,
-        wants.set_order,
-        states,
-        settings,
-        skipped.append,
-        wants.ops,
-        wants.op_order,
-        ops,
-        wants.props,
-        wants.prop_order,
-        props,
-    )
+    p = plan.build(wants.by_kind(), snap, skipped.append)
     items: list[Item] = []
-    if "enabled" not in states.values():  # sin «pm list packages», todo leería «uninstalled» y daría un ✓ falso
+    if "enabled" not in snap.states.values():  # sin «pm list packages», todo leería «uninstalled» y daría un ✓ falso
         items.append(Item(False, tr("No se pudo leer la lista de paquetes de la tele")))
     for name in wants.op_order:
         pkg, op = name.split(" ", 1)
-        if ops.get(name, "absent") == "absent" and states.get(pkg) in ("enabled", "disabled"):
+        if snap.ops.get(name, "absent") == "absent" and snap.states.get(pkg) in ("enabled", "disabled"):
             skipped.remove(tr("{pkg} no está en esta TV; se omite {op}", pkg=pkg, op=op))
             items.append(Item(False, tr("No se pudo leer el permiso {op} de {pkg}", pkg=pkg, op=op)))
     # El resto (un paquete que de verdad no está) no suspende, pero se ve en la salida.
@@ -250,8 +233,7 @@ def run(
         try:
             before = tmp / "before"
             snapshot.take(adb, before, log, tuple(wants.op_order))
-            states, settings = snapshot.load(before)
-            items = plan_items(wants, states, settings, snapshot.load_appops(before), snapshot.load_props(before))
+            items = plan_items(wants, snapshot.load_all(before))
         finally:
             shutil.rmtree(tmp, onexc=_writable)
         items += [

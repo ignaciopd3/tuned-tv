@@ -6,9 +6,9 @@ import re
 import stat
 from pathlib import Path
 
-from tvopt.adb.client import Adb, AdbError
 from tvopt.core.i18n import tr
 from tvopt.core.log import Log
+from tvopt.platforms.android.adb import Adb, AdbError
 
 WIFI = (
     'echo "## cmd wifi status"; cmd wifi status 2>&1; echo "## cmd wifi get-country-code"; '

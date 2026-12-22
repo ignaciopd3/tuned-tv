@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from tvopt.android_tv import perf
+from tvopt.platforms.android import perf
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "android_perf"
 

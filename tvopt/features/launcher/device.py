@@ -7,10 +7,10 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from tvopt.adb.client import Adb, AdbError
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.integrations.casa.ha import PKG as CASA
+from tvopt.platforms.android.adb import Adb, AdbError
 
 LAUNCHER = "com.gathin.tvhome"
 REMOTE_ACCESS = "io.github.maxhayim.remoteaccess"

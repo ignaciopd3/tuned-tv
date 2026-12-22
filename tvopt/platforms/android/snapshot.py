@@ -7,9 +7,10 @@ import stat
 import time
 from pathlib import Path
 
-from tvopt.adb.client import Adb, AdbError
+from tvopt.core.contracts import Snap
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
+from tvopt.platforms.android.adb import Adb, AdbError
 
 SECTIONS: dict[str, str] = {
     "props.txt": "getprop",
@@ -129,3 +130,8 @@ def load_props(snap_dir: Path) -> dict[str, str]:
         if match and match.group(2):
             props[match.group(1)] = match.group(2)
     return props
+
+
+def load_all(snap_dir: Path) -> Snap:
+    states, settings = load(snap_dir)
+    return Snap(states, settings, load_appops(snap_dir), load_props(snap_dir))

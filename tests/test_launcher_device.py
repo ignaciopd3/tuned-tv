@@ -7,9 +7,9 @@ from typing import cast
 
 import pytest
 
-from tvopt.adb.client import Adb
-from tvopt.android_tv.launcher import device
 from tvopt.core.log import Fail, Log
+from tvopt.features.launcher import device
+from tvopt.platforms.android.adb import Adb
 
 
 def test_only_changed_packages_are_installed(tmp_path: Path) -> None:

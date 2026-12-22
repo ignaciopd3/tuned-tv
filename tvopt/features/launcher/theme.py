@@ -23,9 +23,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
-from tvopt.adb.client import Adb
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
+from tvopt.platforms.android.adb import Adb
 
 PKG = "com.gathin.tvhome"
 DIR = f"/sdcard/Android/data/{PKG}/files"

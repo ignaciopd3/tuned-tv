@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 from tvopt.core.i18n import N_, language, tr
 
 if TYPE_CHECKING:
-    from tvopt.adb.client import Adb
+    from tvopt.platforms.android.adb import Adb
 
 PERF_SECTIONS: dict[str, str] = {
     "stat1": "head -1 /proc/stat",

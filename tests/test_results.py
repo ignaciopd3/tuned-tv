@@ -11,8 +11,8 @@ import pytest
 from conftest import Engine, FakeTv
 
 from tvopt import cli
-from tvopt.android_tv import perf, results
-from tvopt.android_tv.perf import PerfReport, ProcMem
+from tvopt.platforms.android import perf, results
+from tvopt.platforms.android.perf import PerfReport, ProcMem
 
 MB = 1024
 

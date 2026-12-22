@@ -38,7 +38,7 @@ LOG_LEVELS = frozenset(
     ]
 )
 METHODS = ("disable", "uninstall")
-# Lo que se pierde al quitar un paquete; decide en qué nivel de limpieza entra (tvopt/android_tv/engine.py, select).
+# Lo que se pierde al quitar un paquete; decide en qué nivel de limpieza entra (engine.select).
 COSTS = ("apps", "home", "voice", "cast", "updates", "remote", "access")
 _SETTINGS_SKIP_RE = re.compile(r"^\s*(#|$)")
 _SETTINGS_COMMENT_RE = re.compile(r"\s#.*$")

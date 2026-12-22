@@ -1,0 +1,86 @@
+"""run.py launcher: los APK (de la caché si no cambian los parches), instalar lo que cambia y el tema."""
+
+from __future__ import annotations
+
+import argparse
+import os
+
+from tvopt.commands import Subparsers, names, profile_option
+from tvopt.core import current
+from tvopt.core.i18n import tr
+from tvopt.core.log import Fail, Log
+from tvopt.core.profile import PROFILE_ID_RE, ROOT, profiles_dir
+
+SHARED_LAUNCHER = ROOT / "launcher"  # parches, complementos y fondos comunes a todas las teles
+
+
+def add(sub: Subparsers) -> None:
+    parser = sub.add_parser(
+        "launcher", help=tr("compila (con caché) e instala el launcher, los complementos y el tema")
+    )
+    profile_option(parser)
+    parser.add_argument(
+        *names("--solo-compilar", "--build-only"),
+        dest="solo_compilar",
+        action="store_true",
+        help=tr("compila sin tocar la tele"),
+    )
+    parser.add_argument(
+        *names("--forzar", "--force"),
+        dest="forzar",
+        action="store_true",
+        help=tr("recompila y reinstala aunque no haya cambios"),
+    )
+    parser.set_defaults(run=run)
+
+
+def run(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from tvopt.features.launcher import device, source, theme
+    from tvopt.platforms.android import engine
+    from tvopt.platforms.android.adb import Adb, AdbError
+
+    profile_id: str = args.perfil
+    log = Log()
+    try:
+        if not PROFILE_ID_RE.match(profile_id):
+            raise Fail(2, tr("Nombre de perfil inválido: {profile}", profile=profile_id))
+        launcher_dir = profiles_dir() / profile_id / "launcher"
+        stock = theme.stock_home(launcher_dir)  # valida config.json antes de compilar
+        src = source.Source.load(SHARED_LAUNCHER)
+        cyt = Path(os.environ.get("CYT_DIR") or ROOT.parent / "cleanyourtv")
+        apks = source.apks(src, cyt, profile_id, log, source.default_cache(), force=args.forzar)
+        if args.solo_compilar:
+            log.ok(tr("Compilado (sin instalar)"))
+            return 0
+        serial = current.serial()
+        if not serial:
+            raise Fail(2, tr("Define TV_SERIAL (ip:puerto)"))
+        adb = Adb(serial, warn=log.warn, info=log.info)
+        adb.connect()
+        device_folder = engine.device_of(adb, launcher_dir.parent, log)
+        answers = device_folder.answers
+        if answers.clean_home is False:
+            raise Fail(2, tr("En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)"))
+        wanted = {pkg: apks[name] for name, pkg in src.addons}
+        wanted[device.LAUNCHER] = apks["launcher"]
+        homes = (device.LAUNCHER, stock) if stock else (device.LAUNCHER,)
+        device.install(adb, wanted, {pkg for _name, pkg in src.addons}, log, force=args.forzar, homes=homes)
+        config_file = theme.household(launcher_dir, answers.launcher, device_folder.path / "launcher" / "config.json")
+        theme.apply(adb, launcher_dir, cyt, log, force=args.forzar, shared=SHARED_LAUNCHER, config_file=config_file)
+        config = theme.config(launcher_dir)
+        if config.get("restore_key_services") is True:
+            device.keep_alive(adb, log)
+        if config.get("casa_row") or config.get("casa_service"):
+            device.allow_dns_guard(adb, log)
+        if device.REMOTE_ACCESS in wanted:
+            device.allow_remote_access(adb, log)
+        log.ok(tr("Launcher, complementos y tema del perfil {profile} al día", profile=profile_id))
+        return 0
+    except Fail as e:
+        log.error(str(e))
+        return e.code
+    except AdbError as e:
+        log.error(str(e))
+        return 1

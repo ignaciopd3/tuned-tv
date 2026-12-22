@@ -117,8 +117,8 @@ def get(kind: str, dest: Path) -> Path:
 
 def install_android(apk: Path) -> None:
     """Moonlight a la tele por ADB: solo si no tiene ya ese mismo APK, y solo con el inicio delante."""
-    from tvopt.adb.client import Adb
-    from tvopt.android_tv.launcher import device
+    from tvopt.platforms.android.adb import Adb
+    from tvopt.features.launcher import device
     from tvopt.core.log import Log
 
     serial = os.environ.get("TV_SERIAL") or sys.exit(tr("Indica la tele con la variable TV_SERIAL (ip:puerto)"))
@@ -146,7 +146,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    from tvopt.adb.client import AdbError
+    from tvopt.platforms.android.adb import AdbError
     from tvopt.core.log import Fail
 
     try:

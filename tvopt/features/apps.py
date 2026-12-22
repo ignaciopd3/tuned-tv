@@ -18,15 +18,15 @@ from pathlib import Path
 from typing import Any, Protocol, cast
 from urllib.parse import urlparse
 
-from tvopt.adb.client import Adb, AdbError
-from tvopt.android_tv import engine
-from tvopt.android_tv.apk import ApkError, cert_digests, package_name
-from tvopt.android_tv.launcher import device
 from tvopt.core.answers import Answers
 from tvopt.core.device import known
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.profile import ProfileError, load_env
+from tvopt.features.apk import ApkError, cert_digests, package_name
+from tvopt.features.launcher import device
+from tvopt.platforms.android import engine
+from tvopt.platforms.android.adb import Adb, AdbError
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 CATALOG = ROOT / "apps" / "catalog.json"

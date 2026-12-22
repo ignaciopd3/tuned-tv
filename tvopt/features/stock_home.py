@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from tvopt.adb.client import Adb
-from tvopt.android_tv.launcher.device import LAUNCHER, current_home, parse_home
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
+from tvopt.features.launcher.device import LAUNCHER, current_home, parse_home
+from tvopt.platforms.android.adb import Adb
 
 _RESOLVE = "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"
 _COMPONENT_RE = re.compile(r"^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$")

@@ -9,12 +9,12 @@ import pytest
 from conftest import Engine, FakeTv
 
 from tvopt import cli
-from tvopt.android_tv import engine as motor
-from tvopt.android_tv.launcher import theme
 from tvopt.core import answers, current
 from tvopt.core.answers import Answers
 from tvopt.core.device import Device, fingerprint
 from tvopt.core.profile import ProfileError
+from tvopt.features.launcher import theme
+from tvopt.platforms.android import engine as motor
 
 HOME = motor.HOME_PKG
 
