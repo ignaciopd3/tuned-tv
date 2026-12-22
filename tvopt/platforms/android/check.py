@@ -18,7 +18,7 @@ from tvopt.core import output
 from tvopt.core.contracts import Snap
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
-from tvopt.core.profile import ProfileError, load_env
+from tvopt.core.profile import ProfileError, load_env, profile_file
 from tvopt.features import apps
 from tvopt.features.launcher import device, source, theme
 from tvopt.platforms.android import engine, plan, snapshot
@@ -85,7 +85,7 @@ def _unreadable(e: AdbError) -> list[Item]:
 def launcher_items(adb: Adb, profile_dir: Path, overrides: Mapping[str, object] | None = None) -> list[Item]:
     """El launcher limpio, que sea el inicio y sus complementos; solo si el perfil lo tiene (launcher/config.json)."""
     folder = profile_dir / "launcher"
-    if not (folder / "config.json").is_file():
+    if not profile_file(folder.parent, "launcher/config.json").is_file():
         return []
     stock = theme.stock_home(folder)
     addons = source.Source.load(SHARED_LAUNCHER).addons

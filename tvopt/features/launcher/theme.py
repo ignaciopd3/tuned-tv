@@ -22,6 +22,7 @@ from typing import cast
 
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
+from tvopt.core.profile import profile_file
 from tvopt.features.launcher.restart import restart
 from tvopt.platforms.android.adb import Adb
 
@@ -42,9 +43,14 @@ def stage(name: str) -> str:
     return f"{TMP}-{name.replace('/', '-')}"
 
 
+def _file(theme_dir: Path, name: str) -> Path:
+    """theme_dir es profiles/<tele>/launcher: la capa privada también puede cambiar el tema."""
+    return profile_file(theme_dir.parent, f"{theme_dir.name}/{name}")
+
+
 def config(theme_dir: Path) -> dict[str, object]:
     """config.json del perfil, validado: un objeto JSON de claves del tema."""
-    path = theme_dir / "config.json"
+    path = _file(theme_dir, "config.json")
     if not path.is_file():
         raise Fail(2, tr("No hay config.json en {path}", path=theme_dir))
     try:
@@ -65,7 +71,7 @@ def stock_home(theme_dir: Path) -> str:
 def household(theme_dir: Path, overrides: Mapping[str, object], out: Path) -> Path:
     """config.json con lo que cambia en esta casa, escrito en out; sin cambios, el del perfil."""
     if not overrides:
-        return theme_dir / "config.json"
+        return _file(theme_dir, "config.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps({**config(theme_dir), **overrides}, ensure_ascii=False, indent=2) + "\n"
     out.write_text(text, encoding="utf-8", newline="\n")
@@ -78,10 +84,11 @@ def files(theme_dir: Path, shared: Path | None = None, config_file: Path | None 
     Los fondos son los del perfil si tiene wallpapers/; si no, los compartidos (shared/wallpapers).
     """
     config(theme_dir)
-    found: dict[str, Path] = {"config.json": config_file or theme_dir / "config.json"}
-    if (theme_dir / "wallpaper.jpg").is_file():
-        found["wallpaper.jpg"] = theme_dir / "wallpaper.jpg"
-    walls = theme_dir / "wallpapers"
+    found: dict[str, Path] = {"config.json": config_file or _file(theme_dir, "config.json")}
+    wallpaper = _file(theme_dir, "wallpaper.jpg")
+    if wallpaper.is_file():
+        found["wallpaper.jpg"] = wallpaper
+    walls = _file(theme_dir, "wallpapers")
     if not walls.is_dir() and shared is not None:
         walls = shared / "wallpapers"
     if walls.is_dir():

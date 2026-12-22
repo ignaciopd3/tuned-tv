@@ -22,7 +22,7 @@ from tvopt.core.answers import Answers
 from tvopt.core.device import known
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
-from tvopt.core.profile import ProfileError, load_env
+from tvopt.core.profile import ProfileError, load_env, profile_file
 from tvopt.features.apk import ApkError, cert_digests, package_name
 from tvopt.features.launcher import device
 from tvopt.platforms.android import engine
@@ -130,7 +130,7 @@ def load_catalog(path: Path = CATALOG) -> dict[str, App]:
 
 def load_wanted(profile_dir: Path, catalog: Mapping[str, App]) -> list[App]:
     """Las apps de apps.conf del perfil (un id por línea; # comenta). Sin archivo, ninguna."""
-    path = profile_dir / "apps.conf"
+    path = profile_file(profile_dir, "apps.conf")
     if not path.is_file():
         return []
     try:
