@@ -15,7 +15,7 @@
   ],
   "stock_home_redirect": "com.amazon.tv.launcher",
   "launch_actions": [
-    "com.amazon.venezia=activity:.ade.ADEHomeActivity"
+    "com.amazon.venezia=stock_home:com.amazon.tv.launcher/l_apps"
   ],
   "update_warning": [
     "com.amazon.device.software.ota",

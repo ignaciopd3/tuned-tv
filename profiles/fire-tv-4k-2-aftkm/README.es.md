@@ -50,8 +50,8 @@ otra app haciendo de actualizador: Fire OS no deja abrir las pantallas reales po
 
 ## Límites conocidos
 
-- **El icono de la Appstore no hace nada.** En 8.1.8.6 la tienda es una pestaña del inicio de Amazon, que el limpio
-  tapa. La ficha de una app concreta sí se abre (`amzn://apps/android?p=<paquete>`).
+- **La Appstore enseña el menú y los anuncios de Amazon.** En 8.1.8.6 la tienda es una pestaña del inicio de Amazon. Su
+  icono abre esa pestaña, y con Inicio, o con Atrás hasta que no quede nada que cerrar, se vuelve al inicio limpio.
 - **La CPU en reposo no ha bajado** (5,4 % antes, 6,2 % después); lo que más gasta es el servicio de sonido de Amazon,
   antes y después.
 

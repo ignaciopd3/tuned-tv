@@ -50,8 +50,8 @@ with another app standing in for the updater: Fire OS does not let ADB open the 
 
 ## Known limits
 
-- **The Appstore tile does nothing.** On 8.1.8.6 the store is a tab of Amazon's home, which the clean one covers. The
-  page of a single app does open (`amzn://apps/android?p=<package>`).
+- **The Appstore shows Amazon's menu and ads.** On 8.1.8.6 the store is a tab of Amazon's home. Its tile opens that tab,
+  and Home, or Back until nothing is left to close, returns to the clean home.
 - **Idle CPU did not go down** (5.4 % before, 6.2 % after); Amazon's audio service uses the most, before and after.
 
 ## Use
