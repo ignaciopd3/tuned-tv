@@ -6,6 +6,32 @@ tests/test_i18n.py comprueba que estén todos los del código, que no sobre ning
 from __future__ import annotations
 
 EN: dict[str, str] = {
+    # ---- setup, scan y detect
+    "El índice de Google no trae platform-tools para este sistema": (
+        "Google's index has no platform-tools for this system"
+    ),
+    "La descarga está dañada: {e}": "The download is corrupt: {e}",
+    "adb: ya está ({path})": "adb: already here ({path})",
+    "Descargo adb {version} de Google (licencia: {url})": "Downloading adb {version} from Google (licence: {url})",
+    "La suma de {url} no coincide: no se instala": "The checksum of {url} does not match: not installing",
+    "adb: instalado en {path}": "adb: installed in {path}",
+    "prepara este ordenador: instala solo lo que falta para esa tele": (
+        "prepares this computer: installs only what that TV needs and is missing"
+    ),
+    "el sistema de la tele": "the TV's system",
+    "busca teles en la red de casa, sin tocar nada": "looks for TVs on the home network, without touching anything",
+    "salida corta en JSON": "short JSON output",
+    "Este ordenador no está en una red de casa: conéctalo a la misma red que la tele": (
+        "This computer is not on a home network: connect it to the same network as the TV"
+    ),
+    "lista para conectar": "ready to connect",
+    "falta activar la depuración": "debugging still has to be turned on",
+    "No he encontrado ninguna tele: enciéndela y comprueba que está en esta red": (
+        "No TV found: turn it on and check it is on this network"
+    ),
+    "conecta con la tele y dice qué modelo es y qué perfil le toca": (
+        "connects to the TV and says which model it is and which profile fits"
+    ),
     # ---- carpeta de cada aparato
     "{path} tiene copias de otra tele del mismo modelo: no se usan con esta": (
         "{path} holds backups of another TV of the same model: not used with this one"
@@ -68,7 +94,7 @@ EN: dict[str, str] = {
     "Serial inválido: {serial}": "Invalid serial: {serial}",
     "La tele no respondió: {detail}": "The TV did not answer: {detail}",
     "La tele {serial} no respondió en {seconds:.0f} s": "The TV {serial} did not answer within {seconds:.0f} s",
-    "No encuentro adb ({path})": "adb not found ({path})",
+    "No encuentro adb ({path}): ejecuta run.py setup": "adb not found ({path}): run run.py setup",
     "Acepta en la tele el aviso «¿Permitir la depuración USB?» (marca «Permitir siempre»)": (
         'Accept the "Allow USB debugging?" prompt on the TV (tick "Always allow")'
     ),

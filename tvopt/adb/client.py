@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from tvopt.core.i18n import tr
+from tvopt.core.tools import find_adb
 
 SERIAL_RE = re.compile(r"^[A-Za-z0-9._:-]+$")
 _SECTION_NAME_RE = re.compile(r"^[a-z0-9_.]+$")
@@ -44,11 +45,11 @@ class AdbTimeout(AdbError):
 
 
 def adb_command() -> list[str]:
-    """TVOPT_ADB si está (orden completa con / como separador, p. ej. la tele simulada); si no, ADB o «adb»."""
+    """TVOPT_ADB si está (orden completa, con /: la tele simulada); si no, ADB, el del PATH o el de run.py setup."""
     forced = os.environ.get("TVOPT_ADB")
     if forced:
         return shlex.split(forced)
-    return [os.environ.get("ADB", "adb")]
+    return [find_adb() or "adb"]
 
 
 def build_script(sections: Mapping[str, str]) -> str:
@@ -114,7 +115,7 @@ class Adb:
                 tr("La tele {serial} no respondió en {seconds:.0f} s", serial=self.serial, seconds=timeout)
             ) from e
         except FileNotFoundError as e:
-            raise AdbError(tr("No encuentro adb ({path})", path=self.command[0])) from e
+            raise AdbError(tr("No encuentro adb ({path}): ejecuta run.py setup", path=self.command[0])) from e
 
     def connect(self) -> None:
         """Conecta (si es ip:puerto) y espera a que la tele esté autorizada: como mucho wait_secs en total."""
