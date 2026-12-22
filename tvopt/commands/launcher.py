@@ -1,4 +1,4 @@
-"""run.py launcher: los APK (de la caché si no cambian los parches), instalar lo que cambia y el tema."""
+"""run.py launcher: los APK (ya compilados o hechos aquí), instalar lo que cambia y el tema."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ SHARED_LAUNCHER = ROOT / "launcher"  # parches, complementos y fondos comunes a 
 
 def add(sub: Subparsers) -> None:
     parser = sub.add_parser(
-        "launcher", help=tr("compila (con caché) e instala el launcher, los complementos y el tema")
+        "launcher", help=tr("instala el launcher (ya compilado, o compilándolo aquí), los complementos y el tema")
     )
     profile_option(parser)
     parser.add_argument(
@@ -37,7 +37,8 @@ def add(sub: Subparsers) -> None:
 def run(args: argparse.Namespace) -> int:
     from pathlib import Path
 
-    from tvopt.features.launcher import device, source, theme
+    from tvopt.features.apps import UrllibHttp
+    from tvopt.features.launcher import device, prebuilt, source, theme
     from tvopt.platforms.android import engine
     from tvopt.platforms.android.adb import Adb, AdbError
 
@@ -50,8 +51,9 @@ def run(args: argparse.Namespace) -> int:
         stock = theme.stock_home(launcher_dir)  # valida config.json antes de compilar
         src = source.Source.load(SHARED_LAUNCHER)
         cyt = Path(os.environ.get("CYT_DIR") or ROOT.parent / "cleanyourtv")
-        apks = source.apks(src, cyt, profile_id, log, source.default_cache(), force=args.forzar)
+        cache = source.default_cache()
         if args.solo_compilar:
+            source.apks(src, cyt, profile_id, log, cache, force=args.forzar)
             log.ok(tr("Compilado (sin instalar)"))
             return 0
         serial = current.serial()
@@ -63,12 +65,19 @@ def run(args: argparse.Namespace) -> int:
         answers = device_folder.answers
         if answers.clean_home is False:
             raise Fail(2, tr("En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)"))
+        ready = prebuilt.load(SHARED_LAUNCHER, src)
+        if ready and prebuilt.fits(adb, ready, [device.LAUNCHER, *(pkg for _name, pkg in src.addons)]):
+            apks = prebuilt.fetch(ready, cache.root, UrllibHttp(), log)
+        else:
+            if ready:
+                log.info(tr("El launcher de esta tele lleva otra firma: se compila aquí con la de este ordenador"))
+            apks = source.apks(src, cyt, profile_id, log, cache, force=args.forzar)
         wanted = {pkg: apks[name] for name, pkg in src.addons}
         wanted[device.LAUNCHER] = apks["launcher"]
         homes = (device.LAUNCHER, stock) if stock else (device.LAUNCHER,)
         device.install(adb, wanted, {pkg for _name, pkg in src.addons}, log, force=args.forzar, homes=homes)
         config_file = theme.household(launcher_dir, answers.launcher, device_folder.path / "launcher" / "config.json")
-        theme.apply(adb, launcher_dir, cyt, log, force=args.forzar, shared=SHARED_LAUNCHER, config_file=config_file)
+        theme.apply(adb, launcher_dir, log, force=args.forzar, shared=SHARED_LAUNCHER, config_file=config_file)
         config = theme.config(launcher_dir)
         if config.get("restore_key_services") is True:
             device.keep_alive(adb, log)

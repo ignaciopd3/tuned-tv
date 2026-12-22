@@ -53,3 +53,19 @@ if (-not (Test-Path "$HOME\.android\debug.keystore")) { New-Item -ItemType Direc
 
 Android only updates an app signed with the same key. A clean home you compile yourself can only be updated from this
 computer, or from another one with a copy of `~/.android/debug.keystore`: keep a copy somewhere safe.
+
+## Publishing a ready-made build (maintainers)
+
+The `launcher` workflow builds the APKs on GitHub and puts them in a release. Once, set it up:
+
+1. In the repository's settings, create the environment `launcher` and allow only the branch `main`.
+2. Add the secret `LAUNCHER_KEYSTORE_B64` to it: the keystore in base64. In PowerShell this leaves it on the clipboard:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore")) | Set-Clipboard
+```
+
+Every TV that installs this build trusts that key for its updates. Keep a copy: if it is lost, those TVs can only be
+updated by uninstalling the launcher, which wipes its settings.
+
+After changing a patch: Actions → launcher → Run workflow, and commit the release's `prebuilt.json` to `launcher/`.

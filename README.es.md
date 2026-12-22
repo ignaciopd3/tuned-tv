@@ -167,18 +167,13 @@ inicio limpio siguen funcionando sin ella.
 
 ## El launcher
 
-`uv run run.py launcher --perfil <perfil>` compila el inicio limpio y lo instala, con sus complementos y el tema del
-perfil (`profiles/<perfil>/launcher/config.json`). Usa caché, así que solo recompila si cambian los parches, y espera
-a que el inicio de la tele esté delante para instalar.
+`uv run run.py launcher --perfil <perfil>` instala el inicio limpio, con sus complementos y el tema del perfil
+(`profiles/<perfil>/launcher/config.json`). Descarga la versión ya compilada que fija `launcher/prebuilt.json`, si la
+hay para estas fuentes, y comprueba su huella y su firma. Espera a que el inicio de la tele esté delante para instalar.
 
-Para compilarlo necesitas además:
-
-- **JDK 17** (`JAVA_HOME`) y el **Android SDK** con la plataforma 34 (`ANDROID_HOME`);
-- **un clon de cleanyourtv** junto a este repo (`../cleanyourtv`, o su ruta en `CYT_DIR`), con su entorno de
-  herramientas: `python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt` dentro de ese
-  clon;
-- **una clave de firma estable** (por defecto `~/.android/debug.keystore`). Android solo actualiza una app firmada con
-  la misma clave, así que guarda una copia.
+Lo compila en este ordenador, con tu propia clave de firma, cuando no hay versión ya compilada, cuando has cambiado un
+parche o cuando el launcher de la tele lleva otra firma (Android solo actualiza una app firmada con la misma). Para eso
+hacen falta Git, JDK 17 y el SDK de Android: [Compilar el inicio limpio tú mismo](docs/guides/launcher-build.es.md).
 
 Los parches están en [`launcher/patches/`](launcher/patches/), sobre la versión de cleanyourtv que dice
 [`launcher/patches/BASE`](launcher/patches/BASE). [Cómo funciona](docs/how-it-works.es.md#el-launcher) explica cada

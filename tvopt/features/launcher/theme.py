@@ -13,11 +13,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import posixpath
 import re
-import subprocess
-import sys
 import uuid
 from collections.abc import Mapping
 from pathlib import Path
@@ -25,6 +22,7 @@ from typing import cast
 
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
+from tvopt.features.launcher.restart import restart
 from tvopt.platforms.android.adb import Adb
 
 PKG = "com.gathin.tvhome"
@@ -141,7 +139,6 @@ def delete(name: str) -> str:
 def apply(
     adb: Adb,
     theme_dir: Path,
-    cyt: Path,
     log: Log,
     force: bool = False,
     shared: Path | None = None,
@@ -167,18 +164,6 @@ def apply(
     if failed:
         raise Fail(1, tr("La tele no aceptó {names}", names=", ".join(f.split(" ", 1)[1] for f in failed)))
     log.ok(tr("Tema enviado: {sent} de {total} archivos (los demás ya estaban)", sent=len(pending), total=len(names)))
-    restart_home(adb, cyt, log)
-    return True
-
-
-def restart_home(adb: Adb, cyt: Path, log: Log) -> None:
-    """Reinicia el inicio con theme_restart.py de cleanyourtv, que vuelve a enganchar los ayudantes del mando."""
-    tools = cyt / "tools"
-    python = tools / "venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-    if not python.is_file():
-        raise Fail(1, tr("Falta el entorno de cleanyourtv ({path}): el tema sale al reiniciar el inicio", path=python))
-    env = {**os.environ, "TV_HOST": adb.serial.split(":")[0], "TV_ADB_BINARY": adb.command[0]}
-    result = subprocess.run([str(python), "-I", "theme_restart.py"], cwd=tools, env=env, check=False)
-    if result.returncode != 0:
-        raise Fail(1, tr("El inicio no se reinició tras el tema: lo cogerá la próxima vez que arranque"))
+    restart(adb)
     log.ok(tr("Inicio reiniciado con el tema"))
+    return True

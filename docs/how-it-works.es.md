@@ -91,18 +91,21 @@ con un vídeo puesto las cifras no se pueden comparar.
 
 `uv run run.py launcher --perfil <tele> [--solo-compilar] [--forzar]`
 
-1. **Código:** cleanyourtv en el commit de `launcher/patches/BASE`, más `launcher/patches/*.patch` en orden, más los
+1. **Versión ya compilada:** `launcher/prebuilt.json` fija la Release de unas fuentes: su huella, el certificado que
+   la firma y el sha256 de cada APK. Se usa si esas fuentes son las de aquí y nada nuestro en la tele lleva otra
+   firma. Si no, los pasos 2 y 3.
+2. **Código:** cleanyourtv en el commit de `launcher/patches/BASE`, más `launcher/patches/*.patch` en orden, más los
    complementos de `launcher/patches/ADDONS`. Se preparan en el clon de cleanyourtv, en una rama
    `tv-opt-<perfil>`.
-2. **Compilar** con Gradle, con las pruebas unitarias del launcher. Los APK se guardan en `~/.tv-opt/cache` con una
+3. **Compilar** con Gradle, con las pruebas unitarias del launcher. Los APK se guardan en `~/.tv-opt/cache` con una
    huella de los parches, los complementos y la clave de firma, así que un launcher sin cambios no se vuelve a
    compilar.
-3. **Instalar solo lo que cambia** (comparando la huella con lo que tiene la tele), primero los complementos y al final
+4. **Instalar solo lo que cambia** (comparando la huella con lo que tiene la tele), primero los complementos y al final
    el launcher. Espera a que el inicio de la tele esté delante, porque instalar reinicia el inicio y no debe cortar lo
    que se está viendo.
-4. **Tema:** `config.json`, los fondos y sus créditos se envían por el proveedor de contenido del launcher, solo si
+5. **Tema:** `config.json`, los fondos y sus créditos se envían por el proveedor de contenido del launcher, solo si
    cambiaron. Después se reinicia el inicio y se vuelven a conectar sus ayudantes del mando.
-5. **Extras de Fire OS:** Fire OS reserva el inicio a su launcher, así que el perfil pone `stock_home_redirect` y el
+6. **Extras de Fire OS:** Fire OS reserva el inicio a su launcher, así que el perfil pone `stock_home_redirect` y el
    servicio de accesibilidad del launcher devuelve a su sitio el inicio de Amazon. Con `restore_key_services`,
    `run.py launcher` da además los permisos que reponen la accesibilidad tras un cierre forzado (GuardRevival).
 

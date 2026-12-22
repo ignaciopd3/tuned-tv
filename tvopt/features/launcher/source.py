@@ -63,6 +63,10 @@ class Source:
             h.update(patch.name.encode() + len(data).to_bytes(8, "big") + data)
         return h.hexdigest()[:24]
 
+    def content_id(self) -> str:
+        """La huella de las fuentes, sin la firma: la misma en todos los ordenadores (launcher/prebuilt.json)."""
+        return self.fingerprint(b"")
+
     def modules(self) -> tuple[str, ...]:
         return ("launcher", *(name for name, _pkg in self.addons))
 
