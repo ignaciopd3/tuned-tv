@@ -158,7 +158,7 @@ bring that computer's key. Uninstalling the clean home wipes its settings, and o
      (the most specific property: `ro.product.model` if it names the model, else `ro.product.name`, a brand property
      or the fingerprint), `MATCH_VALUE` and `ABI`.
    - Read-only snapshot with the package list: `uv run run.py engine --profile <profile> --action audit`, then
-     `profiles/<profile>/backups/<run>/audit.md` and `before/packages.installed`.
+     `~/.tv-opt/devices/<profile>-<id>/backups/<run>/audit.md` and `before/packages.installed`.
    - Build `packages.remove` and `packages.caution` by crossing every package on the TV with:
      - cleanyourtv's tested lists, `..\cleanyourtv\examples\<model>\debloat.txt` (find the closest with
        `Select-String -Path ..\cleanyourtv\examples\*\tv.json -Pattern '<brand>|<model>|<chip>'`; device notes in
@@ -395,7 +395,7 @@ A new profile, or real fixes to one, go to Tuned TV in a branch `tele/<profile>`
    what is left. Then, apart and numbered, what is theirs to do:
    1. Log out of Claude on this computer (`/logout` in Claude Code; in the app, the account menu → Log out).
    2. Keep this folder and a copy of `~/.android/debug.keystore`. The folder has the undo backups
-      (`profiles/<profile>/backups/`), and the key is the only one that can update the clean home on this TV.
+      (`~/.tv-opt/devices/`), and the key is the only one that can update the clean home on this TV.
    3. Whatever the questionnaire left for them (the weather city in the home screen, the smart home sign-in, the
       channel order on the TV…).
    4. Later, to update: in this folder, `git pull` and "set up this TV" again. To undo everything, first the stock

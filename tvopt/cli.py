@@ -32,6 +32,9 @@ def motor(args: list[str]) -> int:
 
 def medir(profile_id: str, serial: str | None) -> int:
     """Mide el rendimiento de la tele sin tocar nada, guarda el informe y lo compara con la medida anterior."""
+    from tvopt.android_tv import engine
+    from tvopt.core.log import Fail, Log
+
     if not PROFILE_ID_RE.match(profile_id):
         print(tr("Nombre de perfil inválido: {profile}", profile=profile_id), file=sys.stderr)
         return 2
@@ -60,11 +63,14 @@ def medir(profile_id: str, serial: str | None) -> int:
                 file=sys.stderr,
             )
             return 3
+        out_dir = engine.device_of(adb, profile_dir, Log()).backups / "medidas"
         report = perf.measure(adb)
+    except Fail as e:
+        print(e, file=sys.stderr)
+        return e.code
     except (AdbError, ValueError) as e:
         print(e, file=sys.stderr)
         return 1
-    out_dir = profile_dir / "backups" / "medidas"
     previous = sorted(out_dir.glob("*.json"))
     saved, markdown = perf.save(report, out_dir, env.get("PROFILE_NAME", profile_id))
     print(markdown)
@@ -77,9 +83,10 @@ def medir(profile_id: str, serial: str | None) -> int:
     return 0
 
 
-def resultados(profile_id: str) -> int:
+def resultados(profile_id: str, device_id: str | None) -> int:
     """Antes y después de los cambios, con las medidas guardadas; escribe profiles/<tele>/results.md (en inglés)."""
     from tvopt.android_tv import results
+    from tvopt.core import device
 
     if not PROFILE_ID_RE.match(profile_id):
         print(tr("Nombre de perfil inválido: {profile}", profile=profile_id), file=sys.stderr)
@@ -87,7 +94,15 @@ def resultados(profile_id: str) -> int:
     profile_dir = profiles_dir() / profile_id
     try:
         env = load_env(profile_dir)
-        found = results.compute(profile_dir / "backups")
+        devices = [d for d in device.known(profile_id) if device_id in (None, d.id)]
+        if len(devices) > 1:
+            ids = ", ".join(d.id for d in devices)
+            print(tr("Hay varias teles de este modelo: elige una con --device ({ids})", ids=ids), file=sys.stderr)
+            return 2
+        if device_id and not devices:
+            print(tr("No conozco la tele {device} de este perfil", device=device_id), file=sys.stderr)
+            return 2
+        found = results.compute(devices[0].backups if devices else profile_dir / "backups")
     except ProfileError as e:
         print(e, file=sys.stderr)
         return e.exit_code
@@ -270,6 +285,7 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help=tr("perfil de la tele (carpeta de profiles/)"),
     )
+    res.add_argument("--device", metavar="ID", help=tr("cuál, si hay varias teles del mismo modelo"))
     lch = sub.add_parser("launcher", help=tr("compila (con caché) e instala el launcher, los complementos y el tema"))
     lch.add_argument(
         *_names("--perfil", "--profile"),
@@ -351,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
     if parsed.orden in ("medir", "measure"):
         return medir(parsed.perfil, parsed.serial)
     if parsed.orden in ("resultados", "results"):
-        return resultados(parsed.perfil)
+        return resultados(parsed.perfil, parsed.device)
     if parsed.orden == "launcher":
         return launcher(parsed.perfil, parsed.solo_compilar, parsed.forzar)
     if parsed.orden == "apps":

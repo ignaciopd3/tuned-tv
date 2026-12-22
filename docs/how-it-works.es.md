@@ -5,9 +5,9 @@
 ```
 profiles/<tele>/  ──►  motor (run.py motor)  ──►  la tele, por ADB
                          foto → auditoría → plan → aplicar en un lote → comprobar
-                         └─► profiles/<tele>/backups/<run>/  (fotos, plan, rollback.sh; nunca van a git)
+                         └─► ~/.tv-opt/devices/<perfil>-<id>/backups/<run>/  (fotos, plan, rollback.sh; nunca van a git)
 launcher/         ──►  run.py launcher: cleanyourtv + parches → compilar (con caché) → instalar → tema
-run.py medir      ──►  profiles/<tele>/backups/medidas/<hora>.json y .md, comparado con la anterior
+run.py medir      ──►  ~/.tv-opt/devices/<perfil>-<id>/backups/medidas/<hora>.json y .md, comparado con la anterior
 ```
 
 ## Perfiles
@@ -44,7 +44,7 @@ de la tele y Prime Video en Fire OS. El motor protege además el teclado activo 
    solo lote a la tele.
 5. **Comprobar:** una segunda foto (`after/`) verifica cada cambio. Salida 4 si algo no se aplicó.
 
-Cada ejecución deja una carpeta en `profiles/<tele>/backups/<fecha-hora>/`: `before/`, `after/`, `plan.txt`,
+Cada ejecución deja una carpeta en `~/.tv-opt/devices/<perfil>-<id>/backups/<fecha-hora>/`: `before/`, `after/`, `plan.txt`,
 `apply.out`, `rollback.sh` y `run.log`. Las copias llevan datos del aparato (el identificador de Android, por ejemplo),
 así que git las ignora.
 

@@ -15,7 +15,7 @@ def test_measures_saves_and_compares(fake_tv: FakeTv, capsys: pytest.CaptureFixt
     first = capsys.readouterr().out
     assert "Memoria disponible" in first
     assert "4 núcleos" in first
-    out_dir = fake_tv.profile / "backups" / "medidas"
+    out_dir = fake_tv.backups / "medidas"
     assert len(list(out_dir.glob("*.json"))) == 1
     assert len(list(out_dir.glob("*.md"))) == 1
     fake_tv.assert_original()
@@ -31,7 +31,7 @@ def test_other_tv_is_refused(fake_tv: FakeTv) -> None:
         newline="\n",
     )
     assert cli.main(["medir", "--perfil", "test"]) == 3
-    assert not (fake_tv.profile / "backups").exists()
+    assert not fake_tv.backups.exists()
 
 
 def test_bad_profile_names(fake_tv: FakeTv) -> None:
