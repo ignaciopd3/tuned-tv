@@ -32,7 +32,7 @@ Misma plataforma Vestel que `prosonic-bodrum-finch` (la misma placa BODRUM/finch
   al encender. Al pulsarlas abren igual.
 - **Menos registro:** el servicio de TV de MediaTek escribía ~93 líneas por segundo de depuración del modo de vídeo; a
   solo avisos.
-- **Inicio limpio** con fondo liso (sin foto, ver abajo), el tiempo, Remote Access y el complemento de domótica.
+- **Inicio limpio** con una foto de fondo al día, el tiempo, Remote Access y el complemento de domótica.
 
 Se quedan a propósito: `fusion.android.tv.demo` (el botón Input), `com.mediatek.android.leanbacklauncher.partnercustomizer`
 (sin él, `com.mediatek.tv.service` entra en bucle al arrancar), `com.mediatek.wwtv.mediaplayer` (deshabilitado,
@@ -44,7 +44,8 @@ guardado; en este firmware no reclama Inicio), Chromecast y el actualizador del 
 - **1,4 GB es justo.** En el primer arranque en frío tras la limpieza, la presión de memoria llegó al 50 % y el inicio
   limpio se colgó (ANR) al cargar su foto de fondo y la del reloj mientras Prime Video, YouTube y el Play Store
   arrancaban solos. Con el fondo liso y esas apps sin trabajo en segundo plano, el siguiente arranque en frío tuvo una
-  sola muerte por falta de memoria en lugar de diez, y ningún cuelgue.
+  sola muerte por falta de memoria en lugar de diez, y ningún cuelgue. La foto volvió después, una al día
+  (`wallpaper_rotation_minutes` 1440); las cifras de results.md son de antes.
 - **`animator_duration_scale` no se toca:** `com.mediatek.tv.service` (`BootupReceiver`) vuelve a escribir `0.6` en cada
   arranque desde su propia configuración, y sin root no se cambia.
 - **No hay actualizador de apps del fabricante** en este firmware: las actualizaciones del sistema están en Ajustes.

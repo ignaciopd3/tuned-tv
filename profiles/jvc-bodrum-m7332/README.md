@@ -31,7 +31,7 @@ Same Vestel platform as cleanyourtv's `prosonic-bodrum-finch` (same BODRUM/finch
 - **App permissions:** Prime Video, YouTube and the other streaming apps get no background work, so they no longer start on
   their own at boot. They open as before when pressed.
 - **Quieter logs:** MediaTek's TV service wrote ~93 debug lines a second about the video mode; set to warnings only.
-- **Clean home** with plain background (no photo wallpaper, see below), weather, Remote Access and the home automation
+- **Clean home** with one photo a day as background, weather, Remote Access and the home automation
   add-on.
 
 Kept on purpose: `fusion.android.tv.demo` (the Input button), `com.mediatek.android.leanbacklauncher.partnercustomizer`
@@ -44,7 +44,8 @@ this firmware), Chromecast, the remote firmware updater.
 - **1.4 GB is tight.** On the first cold boot after the clean-up, memory pressure reached 50 % and the clean home
   froze (ANR) while loading its photo wallpaper and clock photo at the same time as Prime Video, YouTube and the Play
   Store started on their own. With the plain background and no background work for those apps, the next cold boot had
-  one low-memory kill instead of ten and no freeze.
+  one low-memory kill instead of ten and no freeze. The photo came back later, one a day
+  (`wallpaper_rotation_minutes` 1440); the figures in results.md are from before that.
 - **`animator_duration_scale` is not set:** `com.mediatek.tv.service` (`BootupReceiver`) writes `0.6` back at every
   boot from its own configuration, and that cannot be changed without root.
 - **No manufacturer app updater** on this firmware: system updates live in Settings.
