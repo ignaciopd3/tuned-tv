@@ -11,7 +11,8 @@ from dataclasses import asdict, dataclass
 from typing import Any, cast
 
 ADB, CAST, SAMSUNG, LG = 5555, 8008, 8001, 3000
-PORTS = (ADB, CAST, SAMSUNG, LG)
+LG_DEV = 9922  # el SSH que abre la app Developer Mode
+PORTS = (ADB, CAST, SAMSUNG, LG, LG_DEV)
 PATHS = {CAST: "/setup/eureka_info?params=name,device_info", SAMSUNG: "/api/v2/", LG: "/"}
 _CONNECT_SECS = 0.8
 _READ_SECS = 2.0
@@ -25,7 +26,7 @@ class Found:
     platform: str  # android (también Fire OS: se sabe al conectar), tizen, webos
     brand: str
     model: str
-    ready: bool  # la depuración ya está abierta
+    ready: bool  # la depuración (o el modo desarrollador) ya está abierta
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -66,7 +67,7 @@ def identify(ip: str, answers: dict[int, str]) -> Found | None:
     if samsung:
         return Found(ip, "tizen", "Samsung", _text(samsung.get("modelName")), samsung.get("developerMode") == "1")
     if answers.get(LG, "").strip() == "Hello world":
-        return Found(ip, "webos", "LG", "", False)
+        return Found(ip, "webos", "LG", "", LG_DEV in answers)
     info = _json(answers.get(CAST, ""))
     device = _object(info.get("device_info"))
     screen = _object(device.get("capabilities")).get("display_supported", True)

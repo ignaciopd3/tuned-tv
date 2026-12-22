@@ -88,6 +88,7 @@ def _cast(display: bool) -> str:
         ({8008: _cast(True)}, "android", False),
         ({8001: '{"device": {"modelName": "QE55", "developerMode": "1"}}'}, "tizen", True),
         ({3000: "Hello world\n"}, "webos", False),
+        ({3000: "Hello world\n", 9922: ""}, "webos", True),
     ],
 )
 def test_recognises_each_system(answers: dict[int, str], platform: str, ready: bool) -> None:

@@ -33,16 +33,15 @@ It installs only what is missing, without administrator rights. If `uv` is not f
 
 ## 2. Find the TV
 
-`uv run run.py scan --json` gives `ip`, `platform`, `brand`, `model` and `ready` (debugging already open).
+`uv run run.py scan --json` gives `ip`, `platform`, `brand`, `model`, `ready` (debugging already open), `guide` and
+`engine` (whether this tool can change that system).
 
 - **One TV, ready:** go on to step 3.
 - **Several:** a form with them, one option each.
 - **None:** a form with the brand: Android TV or Google TV (TCL, Xiaomi, Sony, Philips…), Fire TV, LG, Samsung.
-- **Not ready:** read only that system's guide (`docs/guides/android-tv.md`, `fire-tv.md`, `lg-webos.md` or
-  `samsung-tizen.md`; `.es.md` in Spanish), give its steps to turn on debugging in five lines or fewer, and scan again
+- **Not ready:** read only its `guide` (Fire TV: `docs/guides/fire-tv.md`; `.es.md` in Spanish), give its steps to turn on debugging in five lines or fewer, and scan again
   when the person says it is done.
-- **LG or Samsung:** the system does not allow removing apps without root. Say so, follow the guide with the person
-  and stop there: steps 3 to 7 are for Android TV and Fire OS.
+- **`engine` false (LG, Samsung):** go on with [lg-samsung.md](lg-samsung.md) instead of steps 3 to 7.
 
 ## 3. Detect it
 
