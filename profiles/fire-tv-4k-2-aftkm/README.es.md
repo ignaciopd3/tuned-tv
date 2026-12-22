@@ -15,7 +15,7 @@
 
 - **Deshabilita 66 paquetes**, 38 en `packages.remove` (anuncios, ACR, telemetría, demos) y 28 en `packages.caution`
   (Alexa, las apps de Amazon, su salvapantallas y el actualizador forzado). No desinstala nada.
-- **Sin trabajo en segundo plano** para siete paquetes que Amazon protege (`appops.conf`), entre ellos el actualizador.
+- **Sin trabajo en segundo plano** para ocho paquetes que Amazon protege (`appops.conf`), entre ellos el actualizador.
 - **Ajustes:** seguimiento publicitario limitado, sin envío de datos de uso, sin avisos emergentes, DNS privado que
   bloquea anuncios y animaciones de ventana más rápidas. La pantalla pasa a reposo a los 20 minutos.
 - **Inicio limpio** encima del de Amazon, que no se puede quitar: al abrir el de Amazon o pulsar Inicio desde una app,
@@ -25,7 +25,8 @@
 
 **Al reiniciar**, el inicio limpio sale solo. Android 11 no deja abrir una pantalla a una app que no tiene nada visible,
 y este stick arranca despacio, así que el launcher espera a que se pinte su cortina y sigue mirando hasta estar delante.
-El inicio de Amazon sigue funcionando por debajo: sin root se puede tapar, no quitar.
+El inicio de Amazon sigue funcionando por debajo: sin root se puede tapar, no quitar. A veces Android rechaza el cambio
+del inicio de Amazon al limpio, así que el launcher lo vuelve a pedir mientras el de Amazon siga delante.
 
 ## Actualizaciones del sistema
 
@@ -39,11 +40,20 @@ otra app haciendo de actualizador: Fire OS no deja abrir las pantallas reales po
 
 ## Lo que no se toca a propósito
 
+- `com.amazon.vizzini`, el servicio de voz de Alexa, sigue en marcha (unos 35 MB): está en `lib/protected.list`, porque
+  al deshabilitarlo puede quedar en pantalla una ventana que no se cierra.
 - `com.amazon.ftvspatial`: sin él, el menú lateral del inicio de Amazon dejó de funcionar en 8.1.8.6.
 - `com.amazon.imp`: sospechoso de un inicio de Amazon en negro en un AFTKRT.
 - `animator_duration_scale`: a 0.5, el menú lateral se cierra sin abrir nada.
 - El salvapantallas del sistema está apagado: Fire OS cierra a la fuerza la app que lo da. El inicio limpio pone su
   propio reloj a los 3 minutos.
+
+## Límites conocidos
+
+- **La Appstore enseña el menú y los anuncios de Amazon.** En 8.1.8.6 la tienda es una pestaña del inicio de Amazon. Su
+  icono abre esa pestaña, y con Inicio, o con Atrás hasta que no quede nada que cerrar, se vuelve al inicio limpio.
+- **La CPU en reposo no ha bajado** (5,4 % antes, 6,2 % después); lo que más gasta es el servicio de sonido de Amazon,
+  antes y después.
 
 ## Uso
 

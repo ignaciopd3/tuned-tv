@@ -15,7 +15,7 @@
 
 - **Disables 66 packages**, 38 in `packages.remove` (ads, ACR, telemetry, demos) and 28 in `packages.caution` (Alexa,
   Amazon's own apps, its screensaver, the forced updater). Nothing is uninstalled.
-- **Background work off** for seven packages Amazon protects (`appops.conf`), the OTA updater among them.
+- **Background work off** for eight packages Amazon protects (`appops.conf`), the OTA updater among them.
 - **Settings:** ad tracking limited, no usage upload, no heads-up notifications, ad-blocking private DNS, faster window
   animations. The screen sleeps after 20 minutes.
 - **Clean home** over Amazon's, which cannot be disabled: opening Amazon's home or pressing Home from an app
@@ -25,7 +25,8 @@
 
 **After a restart** the clean home comes up by itself. Android 11 refuses to open a screen for an app with nothing
 visible, and this stick boots slowly, so the launcher waits for its cover to be drawn and keeps looking until it is in
-front. Amazon's home still runs underneath: without root it can be covered, not removed.
+front. Amazon's home still runs underneath: without root it can be covered, not removed. Android sometimes refuses the change
+from Amazon's home to the clean one, so the launcher sends it again while Amazon's stays in front.
 
 ## System updates
 
@@ -39,11 +40,19 @@ with another app standing in for the updater: Fire OS does not let ADB open the 
 
 ## Left alone on purpose
 
+- `com.amazon.vizzini`, Alexa's voice service, stays running (about 35 MB): it is in `lib/protected.list`, because
+  disabling it can leave a window on screen that cannot be closed.
 - `com.amazon.ftvspatial`: without it, the side menu of Amazon's home stopped working on 8.1.8.6.
 - `com.amazon.imp`: suspected of a black Amazon home on an AFTKRT.
 - `animator_duration_scale`: at 0.5 the side menu closes without opening anything.
 - The system screensaver is off: Fire OS force-stops the app that provides it. The clean home shows its own clock after
   3 minutes.
+
+## Known limits
+
+- **The Appstore shows Amazon's menu and ads.** On 8.1.8.6 the store is a tab of Amazon's home. Its tile opens that tab,
+  and Home, or Back until nothing is left to close, returns to the clean home.
+- **Idle CPU did not go down** (5.4 % before, 6.2 % after); Amazon's audio service uses the most, before and after.
 
 ## Use
 

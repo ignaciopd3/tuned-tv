@@ -1,0 +1,351 @@
+From ac8e94aa44b67de050a1b000d7b5061186c60337 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:31:15 +0100
+Subject: [PATCH] launch_actions stock_home: a tile opens a tab of the stock
+ home (the Fire OS 8 Appstore) and Home comes back
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ launcher/app/src/main/AndroidManifest.xml     |  9 +++
+ .../java/com/gathin/tvhome/AppAdapter.java    |  2 +-
+ .../com/gathin/tvhome/HomeKeyService.java     | 58 +++++++++++++-
+ .../java/com/gathin/tvhome/LaunchActions.java | 20 ++++-
+ .../java/com/gathin/tvhome/MainActivity.java  |  2 +-
+ .../gathin/tvhome/StockHomeVisitActivity.java | 76 +++++++++++++++++++
+ .../app/src/main/res/values-es/strings.xml    |  1 +
+ launcher/app/src/main/res/values/config.xml   |  4 +-
+ launcher/app/src/main/res/values/strings.xml  |  1 +
+ .../com/gathin/tvhome/LaunchActionsTest.java  | 12 +++
+ 10 files changed, 178 insertions(+), 7 deletions(-)
+ create mode 100644 launcher/app/src/main/java/com/gathin/tvhome/StockHomeVisitActivity.java
+
+diff --git a/launcher/app/src/main/AndroidManifest.xml b/launcher/app/src/main/AndroidManifest.xml
+index c03c0e5b..1ae6fc7a 100644
+--- a/launcher/app/src/main/AndroidManifest.xml
++++ b/launcher/app/src/main/AndroidManifest.xml
+@@ -213,6 +213,15 @@
+             android:taskAffinity=""
+             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+ 
++        <!-- Under the stock home while a "stock_home:" tile shows it; Android closes it when Home is pressed. -->
++        <activity
++            android:name=".StockHomeVisitActivity"
++            android:exported="false"
++            android:excludeFromRecents="true"
++            android:finishOnCloseSystemDialogs="true"
++            android:taskAffinity="com.gathin.tvhome.visit"
++            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
++
+         <!-- Screensaver: pick it in Settings, or `settings put secure screensaver_components
+              com.gathin.tvhome/.ClockDream` over adb. -->
+         <service
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java b/launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java
+index 7ab30bfd..a17e8dd8 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java
+@@ -553,7 +553,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+             if (ctx.getPackageManager().resolveActivity(byAction, 0) != null) i = byAction;
+         }
+         try {
+-            ctx.startActivity(i);
++            ctx.startActivity(StockHomeVisitActivity.wrap(ctx, i, e.pkg));
+             if (cinematic) LastOpened.record(ctx, e.pkg);
+             if (advancedEffects && !reducedMotion && ctx instanceof Activity) {
+                 ((Activity) ctx).overridePendingTransition(R.anim.app_open_enter, R.anim.app_open_exit);
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+index 016f2e2e..fa366e43 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+@@ -380,8 +380,12 @@ public class HomeKeyService extends AccessibilityService {
+         CharSequence pkg = event.getPackageName(), cls = event.getClassName();
+         if (!stockHome.isEmpty() && pkg != null && cls != null && !passingWindow(pkg, cls)) {
+             onStockHome = stockHome.contains(cls.toString());
+-            if (onStockHome) redirectStockHome();
+-            else if (!getPackageName().contentEquals(pkg)) cancelStockRedirect();
++            if (visiting != null && visitEnds(pkg.toString())) endVisit();
++            if (onStockHome) {
++                if (visiting == null) redirectStockHome();
++            } else if (!getPackageName().contentEquals(pkg)) {
++                cancelStockRedirect();
++            }
+         }
+         String to = pkg == null ? null : redirectApps.get(pkg.toString());
+         if (to != null) redirectApp(to);
+@@ -453,6 +457,50 @@ public class HomeKeyService extends AccessibilityService {
+         handler.postDelayed(launchFallback, LAUNCH_FALLBACK_MS);
+     }
+ 
++    /** The app whose tile opened the stock home on purpose ("stock_home:" in launch_actions, the Fire OS 8 Appstore),
++     *  or null. The redirect holds off until Home is pressed (StockHomeVisitActivity), the screen comes back on, or
++     *  another app is opened. */
++    private String visiting;
++
++    /** False when there is no redirect to hold off. */
++    static boolean startVisit(String pkg) {
++        HomeKeyService service = running;
++        if (service == null || service.stockHome.isEmpty()) return false;
++        service.cancelStockRedirect();
++        service.visiting = pkg;
++        return true;
++    }
++
++    private void endVisit() {
++        visiting = null;
++        StockHomeVisitActivity.close();
++    }
++
++    /** Another app with a tile of its own ends the visit; the store's pages and dialogs of the system don't. */
++    private boolean visitEnds(String pkg) {
++        return !pkg.equals(visiting) && !pkg.equals(stockHomePackage) && !pkg.equals(getPackageName())
++                && getPackageManager().getLeanbackLaunchIntentForPackage(pkg) != null;
++    }
++
++    /** Home was pressed during a visit. The stock home reloads first, so the launch waits as long as after any Home
++     *  press, and it looks once more later: a stock home left in front would stay, because Home there opens nothing.
++     *  The front activity is asked too, as the window events of a quick change can come in the wrong order. */
++    static void leaveVisit() {
++        HomeKeyService service = running;
++        if (service == null || service.visiting == null) return;
++        service.visiting = null;
++        service.handler.postDelayed(service::redirectAfterVisit, HOME_KEY_DELAY_MS);
++        service.handler.postDelayed(service::redirectAfterVisit, AFTER_VISIT_MS);
++    }
++
++    private static final long AFTER_VISIT_MS = 2000;
++
++    private void redirectAfterVisit() {
++        if (visiting != null) return;
++        if (onStockHome) redirectStockHome();
++        else redirectIfStockHomeInFront();
++    }
++
+     /** Android can still refuse that launch (seen on a Home press on an AFTKM: the cover had drawn, but didn't count
+      *  as visible yet) and says nothing, so while the stock home stays in front it is sent again. Also from dumbtv. */
+     static final int MAX_RELAUNCHES = 6;
+@@ -531,6 +579,7 @@ public class HomeKeyService extends AccessibilityService {
+             stockScreenOn = new BroadcastReceiver() {
+                 @Override
+                 public void onReceive(Context context, Intent intent) {
++                    endVisit();
+                     if (onStockHome) redirectStockHome();
+                 }
+             };
+@@ -548,7 +597,7 @@ public class HomeKeyService extends AccessibilityService {
+      *  front activity the same way (github.com/humblemuzzu/dumbtv, MIT). */
+     private void redirectIfStockHomeInFront() {
+         String front = frontActivity();
+-        if (front == null || !stockHome.contains(front)) return;
++        if (front == null || !stockHome.contains(front) || visiting != null) return;
+         onStockHome = true;
+         redirectStockHome();
+     }
+@@ -575,6 +624,7 @@ public class HomeKeyService extends AccessibilityService {
+     }
+ 
+     private void disarmStockHome() {
++        endVisit();
+         clearPendingLaunch();
+         handler.removeCallbacks(uncover);
+         if (cover != null) {
+@@ -611,6 +661,8 @@ public class HomeKeyService extends AccessibilityService {
+     static void homeShown() {
+         HomeKeyService service = running;
+         if (service == null) return;
++        service.endVisit();
++        service.onStockHome = false;
+         service.handler.removeCallbacks(service.relaunch);
+         service.uncover();
+     }
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/LaunchActions.java b/launcher/app/src/main/java/com/gathin/tvhome/LaunchActions.java
+index 4daf620a..a97c1e03 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/LaunchActions.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/LaunchActions.java
+@@ -48,9 +48,27 @@ final class LaunchActions {
+         return cls.startsWith(".") ? pkg + cls : cls;
+     }
+ 
++    /** A launch_actions value "stock_home:<package>/<node>" opens that tab of the stock home (Fire OS 8 has the
++     *  Appstore there, node l_apps) and stock_home_redirect lets it stay until Home is pressed. The extra is dumbtv's
++     *  find (github.com/humblemuzzu/dumbtv, MIT). */
++    static final String STOCK_HOME_PREFIX = "stock_home:";
++    static final String STOCK_HOME_NODE = "navigate_node";
++
++    /** {package, node} of a "stock_home:<package>/<node>" value, or null for anything else. */
++    static String[] stockHome(String value) {
++        if (value == null || !value.startsWith(STOCK_HOME_PREFIX)) return null;
++        String[] parts = value.substring(STOCK_HOME_PREFIX.length()).trim().split("/", -1);
++        return parts.length == 2 && !parts[0].isEmpty() && !parts[1].isEmpty() ? parts : null;
++    }
++
+     /** The intent for a launch_actions value, limited to its package: that activity, ACTION_VIEW on the URI, or the
+-     *  action. */
++     *  action; or the stock home's tab. */
+     static Intent intent(String pkg, String value) {
++        String[] stock = stockHome(value);
++        if (stock != null) {
++            return new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(stock[0])
++                    .putExtra(STOCK_HOME_NODE, stock[1]);
++        }
+         String cls = activityClass(pkg, value);
+         if (cls != null) return new Intent(Intent.ACTION_MAIN).setClassName(pkg, cls);
+         String uri = viewUri(value);
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+index 28d372a9..e7503100 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+@@ -2777,7 +2777,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+             // An input: action switches the TV input, as the tile for the same app does.
+             String inputId = LaunchActions.inputId(launchActions.get(pkg));
+             if (inputId != null) button.setOnClickListener(v -> openInput(inputId));
+-            else button.setOnClickListener(v -> open(new Intent(target)));
++            else button.setOnClickListener(v -> open(StockHomeVisitActivity.wrap(this, new Intent(target), pkg)));
+             // After the network pill and the VPN pill; the Hebrew bar runs the other way, so before both there.
+             bar.addView(button, bar.indexOfChild(getResources().getBoolean(R.bool.rtl_menu_bar) ? btnVpn : btnWifi));
+             topAppButtons.add(button);
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/StockHomeVisitActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/StockHomeVisitActivity.java
+new file mode 100644
+index 00000000..8c20b3ca
+--- /dev/null
++++ b/launcher/app/src/main/java/com/gathin/tvhome/StockHomeVisitActivity.java
+@@ -0,0 +1,76 @@
++package com.gathin.tvhome;
++
++import android.app.Activity;
++import android.content.ActivityNotFoundException;
++import android.content.Context;
++import android.content.Intent;
++import android.os.Bundle;
++import android.widget.Toast;
++
++/**
++ * Stays, invisible, under the stock home while a "stock_home:" tile (launch_actions) shows it: the Appstore of Fire OS 8.
++ * Home pressed there only reloads the stock home. No window event comes, and Fire OS keeps the key from accessibility
++ * services and its Home broadcasts for Amazon's own apps. But Android closes every activity declared with
++ * finishOnCloseSystemDialogs when Home is pressed, this one included, and that brings the launcher back. Back out of the stock home lands here, and goes on to it too.
++ */
++public class StockHomeVisitActivity extends Activity {
++    private static final String PKG = "pkg";
++    private static final String OPEN = "open";
++    private static StockHomeVisitActivity current;
++    private boolean opened;
++
++    /** The intent for a tile: through this screen when it opens the stock home, as it is otherwise. */
++    static Intent wrap(Context context, Intent open, String pkg) {
++        if (!open.hasExtra(LaunchActions.STOCK_HOME_NODE)) return open;
++        return new Intent(context, StockHomeVisitActivity.class).putExtra(PKG, pkg).putExtra(OPEN, open)
++                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
++    }
++
++    static void close() {
++        StockHomeVisitActivity visit = current;
++        current = null;
++        if (visit != null) visit.finish();
++    }
++
++    @Override
++    protected void onCreate(Bundle saved) {
++        super.onCreate(saved);
++        Intent open = getIntent().getParcelableExtra(OPEN);
++        if (saved != null || open == null || !HomeKeyService.startVisit(getIntent().getStringExtra(PKG))) {
++            finish();
++            return;
++        }
++        current = this;
++        try {
++            startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++            Toast.makeText(this, R.string.stock_home_visit, Toast.LENGTH_LONG).show();
++        } catch (ActivityNotFoundException | SecurityException unavailable) {
++            finish();
++        }
++    }
++
++    /** In front again: Back closed the stock home. On to the launcher. */
++    @Override
++    protected void onResume() {
++        super.onResume();
++        if (!opened) return;
++        startActivity(new Intent(this, MainActivity.class).addCategory(Intent.CATEGORY_HOME)
++                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
++        finish();
++    }
++
++    @Override
++    protected void onStop() {
++        super.onStop();
++        opened = true;
++    }
++
++    @Override
++    protected void onDestroy() {
++        if (current == this) {
++            current = null;
++            HomeKeyService.leaveVisit();
++        }
++        super.onDestroy();
++    }
++}
+diff --git a/launcher/app/src/main/res/values-es/strings.xml b/launcher/app/src/main/res/values-es/strings.xml
+index bc46fbdc..82969904 100644
+--- a/launcher/app/src/main/res/values-es/strings.xml
++++ b/launcher/app/src/main/res/values-es/strings.xml
+@@ -156,6 +156,7 @@
+     <string name="casa_light">Luz</string>
+     <string name="casa_connect">Conectar</string>
+     <string name="casa_heater">Calefactor</string>
++    <string name="stock_home_visit">Pulsa Inicio para volver aquí</string>
+     <string name="update_warning_title">Actualizar puede deshacer la limpieza</string>
+     <string name="update_warning_text">La tele quiere actualizar su sistema. Si la actualizas, pueden volver los anuncios y las apps que se quitaron, este inicio puede dejar de funcionar y habría que prepararlo todo de nuevo desde el ordenador.</string>
+     <string name="update_warning_skip">No actualizar</string>
+diff --git a/launcher/app/src/main/res/values/config.xml b/launcher/app/src/main/res/values/config.xml
+index 96b305d9..2237c556 100644
+--- a/launcher/app/src/main/res/values/config.xml
++++ b/launcher/app/src/main/res/values/config.xml
+@@ -85,7 +85,9 @@
+          opens that URI in the package instead (ACTION_VIEW): Bbox TV's live channels are
+          fr.bouyguestelecom.tv.bbui=view:bbox://live. "package=activity:.Screen" opens that activity of the package
+          (".Screen" is short for package.Screen): the Fire TV Appstore's launcher entry is the "Your apps" grid, its
+-         store front com.amazon.venezia=activity:.ade.ADEHomeActivity. -->
++         store front com.amazon.venezia=activity:.ade.ADEHomeActivity. On Fire OS 8 without that screen the store is a
++         tab of Amazon's home: com.amazon.venezia=stock_home:com.amazon.tv.launcher/l_apps opens it, and
++         stock_home_redirect lets it stay until Home is pressed. -->
+     <string-array name="launch_actions">
+     </string-array>
+ 
+diff --git a/launcher/app/src/main/res/values/strings.xml b/launcher/app/src/main/res/values/strings.xml
+index 22f84347..5a0ec4ac 100644
+--- a/launcher/app/src/main/res/values/strings.xml
++++ b/launcher/app/src/main/res/values/strings.xml
+@@ -165,6 +165,7 @@
+     <string name="casa_light">Light</string>
+     <string name="casa_connect">Connect</string>
+     <string name="casa_heater">Heater</string>
++    <string name="stock_home_visit">Press Home to come back here</string>
+     <string name="update_warning_title">Updating can undo the clean-up</string>
+     <string name="update_warning_text">The TV wants to update its system. If you update, the ads and apps that were removed can come back, this home screen can stop working, and everything has to be set up again from the computer.</string>
+     <string name="update_warning_skip">Don\'t update</string>
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/LaunchActionsTest.java b/launcher/app/src/test/java/com/gathin/tvhome/LaunchActionsTest.java
+index f1e3a1ec..4b7cec74 100644
+--- a/launcher/app/src/test/java/com/gathin/tvhome/LaunchActionsTest.java
++++ b/launcher/app/src/test/java/com/gathin/tvhome/LaunchActionsTest.java
+@@ -69,6 +69,18 @@ public class LaunchActionsTest {
+         assertEquals("org.other.Main", LaunchActions.activityClass("com.amazon.venezia", "activity: org.other.Main "));
+     }
+ 
++    @Test public void stockHomePrefixGivesThePackageAndTheTab() {
++        assertArrayEquals(new String[] {"com.amazon.tv.launcher", "l_apps"},
++                LaunchActions.stockHome("stock_home:com.amazon.tv.launcher/l_apps"));
++    }
++
++    @Test public void stockHomeIsNullForEverythingElse() {
++        for (String value : new String[] {null, "stock_home:", "stock_home:com.amazon.tv.launcher", "stock_home:/l_apps",
++                "stock_home:p/", "stock_home:p/a/b", "activity:.Main", "view:amzn://apps"}) {
++            assertNull(value, LaunchActions.stockHome(value));
++        }
++    }
++
+     @Test public void activityClassIsNullForEverythingElse() {
+         assertNull(LaunchActions.activityClass("p", "activity:"));
+         assertNull(LaunchActions.activityClass("p", "view:bbox://live"));
+-- 
+2.56.1.windows.2
+
