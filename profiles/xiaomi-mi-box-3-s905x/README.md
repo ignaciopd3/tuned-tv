@@ -22,6 +22,8 @@ Streaming box: no HDMI input and no tuner. Based on cleanyourtv's tested `xiaomi
 - **Settings:** faster animations, the clean home's clock as screensaver, and private DNS that blocks ads (ControlD p2).
 - **Permissions:** the streaming apps do no background work; they still open as usual.
 - **Microphone button:** shows "Microphone turned off" (`mic_off` in `app_keys`, patch 0049).
+  Android keeps that key and asks for a voice search instead, so the launcher answers that request. The microphone on
+  YouTube's own search screen still works.
 
 Kept on purpose: Chromecast, the firmware updater, `setupwraith` (it may own the saved Wi-Fi) and Prime Video.
 `com.google.android.backdrop` also stays: the firmware turns it back on at every boot.

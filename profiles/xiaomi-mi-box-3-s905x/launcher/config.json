@@ -13,11 +13,16 @@
     "com.s0und.s0undtv",
     "com.crunchyroll.crunchyroid",
     "com.google.android.youtube.tv",
-    "org.videolan.vlc"
+    "com.amazon.amazonvideo.livingroom"
   ],
   "hidden_apps": [
     "io.github.sumyabazar1.weather",
-    "io.github.ignaciopd3.casa"
+    "io.github.ignaciopd3.casa",
+    "io.github.maxhayim.remoteaccess",
+    "org.videolan.vlc",
+    "com.android.vending",
+    "cm.aptoidetv.pt",
+    "com.esaba.downloader"
   ],
   "app_library": true,
   "library_button": true,

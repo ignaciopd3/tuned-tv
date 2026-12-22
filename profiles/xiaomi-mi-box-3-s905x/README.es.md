@@ -24,6 +24,8 @@ Reproductor: sin entrada HDMI ni sintonizador. Parte de la lista probada `xiaomi
   anuncios (ControlD p2).
 - **Permisos:** las apps de streaming no trabajan en segundo plano; abren igual.
 - **Botón del micro:** muestra «Micrófono desactivado» (`mic_off` en `app_keys`, parche 0049).
+  Android se queda con esa tecla y pide una búsqueda por voz, así que el launcher atiende esa petición. El micro de la
+  pantalla de búsqueda de YouTube sigue funcionando.
 
 Se quedan a propósito: Chromecast, el actualizador del firmware, `setupwraith` (puede ser el dueño del wifi guardado) y
 Prime Video. También `com.google.android.backdrop`: el firmware lo reactiva en cada arranque.
