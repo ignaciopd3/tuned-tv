@@ -61,7 +61,7 @@ Good to know:
 
 ## Planned in Tuned TV
 
-- A `tvopt/webos` adapter over a pinned free-my-tv: connection steps, inventory (system info and apps), the launcher
+- A `tvopt/platforms/webos` adapter over a pinned free-my-tv: connection steps, inventory (system info and apps), the launcher
   install and Developer Mode renewal, with the same profile and dry-run flow as the other systems.
 - A model profile for each LG model someone tests: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
