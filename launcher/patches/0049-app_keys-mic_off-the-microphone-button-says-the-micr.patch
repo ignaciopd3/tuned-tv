@@ -1,0 +1,186 @@
+From 37c8bd9d4e2e0cf275ed996de20f0f52a3d0d6cc Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:25:48 +0100
+Subject: [PATCH] app_keys mic_off: the microphone button says the microphone
+ is off, where the assistant was removed
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ launcher/app/src/main/AndroidManifest.xml     | 13 ++++++
+ .../com/gathin/tvhome/HomeKeyService.java     |  1 +
+ .../com/gathin/tvhome/MicOffActivity.java     | 44 +++++++++++++++++++
+ .../java/com/gathin/tvhome/RemoteKeys.java    |  9 +++-
+ .../app/src/main/res/values-es/strings.xml    |  1 +
+ launcher/app/src/main/res/values/strings.xml  |  1 +
+ .../com/gathin/tvhome/RemoteKeysTest.java     |  3 ++
+ 7 files changed, 70 insertions(+), 2 deletions(-)
+ create mode 100644 launcher/app/src/main/java/com/gathin/tvhome/MicOffActivity.java
+
+diff --git a/launcher/app/src/main/AndroidManifest.xml b/launcher/app/src/main/AndroidManifest.xml
+index 1ae6fc7a..eb54b195 100644
+--- a/launcher/app/src/main/AndroidManifest.xml
++++ b/launcher/app/src/main/AndroidManifest.xml
+@@ -157,6 +157,19 @@
+             android:excludeFromRecents="true"
+             android:screenOrientation="landscape"
+             android:theme="@style/Theme.TvHome" />
++        <!-- app_keys mic_off: the voice search Android asks for when it keeps the microphone button. See MicOffActivity. -->
++        <activity
++            android:name=".MicOffActivity"
++            android:enabled="false"
++            android:exported="true"
++            android:taskAffinity=""
++            android:excludeFromRecents="true"
++            android:theme="@android:style/Theme.NoDisplay">
++            <intent-filter>
++                <action android:name="android.speech.action.WEB_SEARCH" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
+         <activity
+             android:name=".HomeSettingsActivity"
+             android:exported="false"
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+index fa366e43..4335052c 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+@@ -225,6 +225,7 @@ public class HomeKeyService extends AccessibilityService {
+         settingsClearTask = config.settingsKeyClearTask;
+         consumeVolumeKeys = config.consumeVolumeKeys;
+         appKeys = RemoteKeys.parseAppKeys(config.appKeys);
++        MicOffActivity.sync(this, config.appKeys);
+         appScancodes = RemoteKeys.parseAppScancodes(config.appKeys);
+         RemoteKeys.applyKeyFilter(this, config.keyFilter);
+         homeLongPressHome = config.homeLongPressHome;
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/MicOffActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/MicOffActivity.java
+new file mode 100644
+index 00000000..55238771
+--- /dev/null
++++ b/launcher/app/src/main/java/com/gathin/tvhome/MicOffActivity.java
+@@ -0,0 +1,44 @@
++package com.gathin.tvhome;
++
++import android.app.Activity;
++import android.content.ComponentName;
++import android.content.Context;
++import android.content.pm.PackageManager;
++import android.os.Bundle;
++import android.widget.Toast;
++
++/**
++ * app_keys "mic_off" where Android keeps KEYCODE_VOICE_ASSIST for itself: it never reaches a key helper, the system
++ * asks for a voice search (WEB_SEARCH) instead, and without an assistant nothing answers (Xiaomi Mi Box 3, Android 9).
++ * This answers by saying the microphone is off. Disabled in the manifest and turned on only while app_keys has
++ * mic_off, so it never competes with a voice assistant that is in use.
++ */
++public class MicOffActivity extends Activity {
++    @Override
++    protected void attachBaseContext(Context base) {
++        super.attachBaseContext(LauncherLocale.wrap(base));   // locale
++    }
++
++    @Override
++    protected void onCreate(Bundle state) {
++        super.onCreate(state);
++        Toast.makeText(getApplicationContext(), R.string.mic_off, Toast.LENGTH_SHORT).show();
++        finish();
++    }
++
++    /** Whether some app_keys entry sends its button to mic_off. */
++    static boolean wanted(Iterable<String> appKeys) {
++        for (String entry : appKeys) if (entry != null && entry.trim().endsWith(":mic_off")) return true;
++        return false;
++    }
++
++    static void sync(Context ctx, Iterable<String> appKeys) {
++        int want = wanted(appKeys) ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
++                : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
++        ComponentName self = new ComponentName(ctx, MicOffActivity.class);
++        PackageManager pm = ctx.getPackageManager();
++        if (pm.getComponentEnabledSetting(self) != want) {
++            pm.setComponentEnabledSetting(self, want, PackageManager.DONT_KILL_APP);
++        }
++    }
++}
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java b/launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java
+index 84219f67..2e8f84c9 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java
+@@ -15,6 +15,7 @@ import android.provider.Settings;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.view.KeyEvent;
++import android.widget.Toast;
+ 
+ import java.util.ArrayList;
+ import java.util.Arrays;
+@@ -36,7 +37,7 @@ import java.util.regex.Pattern;
+  * so both may call handle() for one event, and it answers each press once.
+  * A target of "input:<input id>" switches to that TV input (an HDMI port) instead of opening an app, a target
+  * of "inputs" opens the input switcher, for a remote whose source button sends a key Android does not map,
+- * one of the action words (back, home, recents, mute, sleep, screensaver, settings, wifi, library) does that action, and
++ * one of the action words (back, home, recents, mute, sleep, screensaver, settings, wifi, library, mic_off) does that action, and
+  * "package/.Activity" opens that activity rather than the app's launcher entry (an add-on's quick bar, say).
+  */
+ final class RemoteKeys {
+@@ -366,7 +367,7 @@ final class RemoteKeys {
+     static boolean isAction(String target) {
+         switch (target) {
+             case "back": case "home": case "recents": case "mute": case "sleep":
+-            case "screensaver": case "settings": case "wifi": case "library": case "ignore":
++            case "screensaver": case "settings": case "wifi": case "library": case "ignore": case "mic_off":
+                 return true;
+             default:
+                 return false;
+@@ -410,6 +411,10 @@ final class RemoteKeys {
+                 // Home with the App library open on top; Home does nothing when app_library is off.
+                 start(ctx, new Intent(ctx, MainActivity.class).setAction(MainActivity.ACTION_APP_LIBRARY));
+                 break;
++            case "mic_off":
++                // The microphone button where the voice assistant was turned off: say so instead of doing nothing.
++                Toast.makeText(ctx, R.string.mic_off, Toast.LENGTH_SHORT).show();
++                break;
+             default:
+                 break;   // "ignore", or "sleep" below Android 9: consumed, nothing to do
+         }
+diff --git a/launcher/app/src/main/res/values-es/strings.xml b/launcher/app/src/main/res/values-es/strings.xml
+index 82969904..fecc0516 100644
+--- a/launcher/app/src/main/res/values-es/strings.xml
++++ b/launcher/app/src/main/res/values-es/strings.xml
+@@ -21,6 +21,7 @@
+     <string name="ethernet">Ethernet</string>
+     <string name="offline">Sin conexión</string>
+     <string name="not_available">No disponible en este TV</string>
++    <string name="mic_off">Micrófono desactivado</string>
+     <string name="cant_open">No se puede abrir %1$s</string>
+     <string name="date_format">EEEE d \'de\' MMMM</string>
+     <string name="date_format_home">EEEE\nd \'de\' MMMM</string>
+diff --git a/launcher/app/src/main/res/values/strings.xml b/launcher/app/src/main/res/values/strings.xml
+index 5a0ec4ac..80b762be 100644
+--- a/launcher/app/src/main/res/values/strings.xml
++++ b/launcher/app/src/main/res/values/strings.xml
+@@ -22,6 +22,7 @@
+     <string name="ethernet">Ethernet</string>
+     <string name="offline">Offline</string>
+     <string name="not_available">Not available on this TV</string>
++    <string name="mic_off">Microphone turned off</string>
+     <string name="cant_open">Can\'t open %1$s</string>
+     <string name="date_format">EEEE  d MMMM</string>
+     <!-- Date next to the clock on Home; a locale can split it over two lines with \n. -->
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/RemoteKeysTest.java b/launcher/app/src/test/java/com/gathin/tvhome/RemoteKeysTest.java
+index 9d388d3c..93379ec7 100644
+--- a/launcher/app/src/test/java/com/gathin/tvhome/RemoteKeysTest.java
++++ b/launcher/app/src/test/java/com/gathin/tvhome/RemoteKeysTest.java
+@@ -158,6 +158,9 @@ public class RemoteKeysTest {
+         for (String word : new String[] {"back", "home", "recents", "mute", "sleep", "screensaver", "settings", "wifi", "library", "ignore"}) {
+             assertTrue(word, RemoteKeys.isAction(word));
+         }
++        assertTrue(RemoteKeys.isAction("mic_off"));
++        assertTrue(MicOffActivity.wanted(java.util.Arrays.asList("190:mute", "KEYCODE_VOICE_ASSIST:mic_off")));
++        assertFalse(MicOffActivity.wanted(java.util.Arrays.asList("190:mute", "191:com.mic_off")));
+         assertFalse(RemoteKeys.isAction("com.netflix.ninja"));
+         assertFalse(RemoteKeys.isAction("input:com.tcl.tvinput/.passthroughinput.TvPassThroughService/HW1"));
+         assertFalse(RemoteKeys.isAction("Mute"));
+-- 
+2.56.1.windows.2
+
