@@ -22,6 +22,8 @@ from tvopt.adb.client import Adb, AdbError
 from tvopt.android_tv import engine
 from tvopt.android_tv.apk import ApkError, cert_digests, package_name
 from tvopt.android_tv.launcher import device
+from tvopt.core.answers import Answers
+from tvopt.core.device import known
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.profile import ProfileError, load_env
@@ -145,6 +147,16 @@ def load_wanted(profile_dir: Path, catalog: Mapping[str, App]) -> list[App]:
         if catalog[app_id] not in wanted:
             wanted.append(catalog[app_id])
     return wanted
+
+
+def chosen(wanted: list[App], answers: Answers, catalog: Mapping[str, App]) -> list[App]:
+    """Las apps que eligió la casa, si eligió; si no, las del perfil."""
+    if answers.apps is None:
+        return wanted
+    unknown = [i for i in answers.apps if i not in catalog]
+    if unknown:
+        raise ProfileError(tr("App desconocida: {app}", app=", ".join(unknown)))
+    return [catalog[i] for i in dict.fromkeys(answers.apps)]
 
 
 class AppError(Exception):
@@ -309,8 +321,9 @@ def run(
                 raise ProfileError(tr("App desconocida: {app}", app=", ".join(unknown)))
             wanted = [catalog[i] for i in dict.fromkeys(ids)]
         else:
-            wanted = load_wanted(folder, catalog)
-        if not wanted:
+            wanted = load_wanted(folder, catalog)  # antes de conectar: un perfil inválido no llega a la tele
+        asks_house = not ids and bool(known(profile_id))  # sin carpeta de aparato no hay respuestas que mirar
+        if not wanted and not asks_house:
             log.ok(tr("Este perfil no pide ninguna app"))
             return 0
         try:
@@ -319,6 +332,11 @@ def run(
             raise Fail(2, str(e)) from e
         engine.connect(adb, log)
         engine.check_device(adb, env, log)
+        if asks_house:
+            wanted = chosen(wanted, engine.device_of(adb, folder, log).answers, catalog)
+        if not wanted:
+            log.ok(tr("Este perfil no pide ninguna app"))
+            return 0
         downloads = http or UrllibHttp()
         files = {app.package: fetch(app, cache or default_cache(), downloads) for app in wanted}
         homes = tuple({device.LAUNCHER, device.current_home(adb)} - {""})

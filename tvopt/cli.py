@@ -11,8 +11,9 @@ from pathlib import Path
 from tvopt import __version__
 from tvopt.adb.client import Adb, AdbError
 from tvopt.android_tv import perf
-from tvopt.commands import detect, scan, setup
+from tvopt.commands import choose, detect, scan, setup
 from tvopt.core import current
+from tvopt.core.answers import LEVELS
 from tvopt.core.i18n import language, localize_argparse, tr
 from tvopt.core.profile import PROFILE_ID_RE, ProfileError, load_env, profiles_dir
 
@@ -116,6 +117,7 @@ def resultados(profile_id: str, device_id: str | None) -> int:
 
 def launcher(profile_id: str, build_only: bool, force: bool) -> int:
     """El launcher del perfil: APK (de la caché si no cambian los parches), instalación de lo que cambia y tema."""
+    from tvopt.android_tv import engine
     from tvopt.android_tv.launcher import device, source, theme
     from tvopt.core.log import Fail, Log
 
@@ -136,11 +138,16 @@ def launcher(profile_id: str, build_only: bool, force: bool) -> int:
             raise Fail(2, tr("Define TV_SERIAL (ip:puerto)"))
         adb = Adb(serial, warn=log.warn, info=log.info)
         adb.connect()
+        device_folder = engine.device_of(adb, launcher_dir.parent, log)
+        answers = device_folder.answers
+        if answers.clean_home is False:
+            raise Fail(2, tr("En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)"))
         wanted = {pkg: apks[name] for name, pkg in src.addons}
         wanted[device.LAUNCHER] = apks["launcher"]
         homes = (device.LAUNCHER, stock) if stock else (device.LAUNCHER,)
         device.install(adb, wanted, {pkg for _name, pkg in src.addons}, log, force=force, homes=homes)
-        theme.apply(adb, launcher_dir, cyt, log, force=force, shared=SHARED_LAUNCHER)
+        config_file = theme.household(launcher_dir, answers.launcher, device_folder.path / "launcher" / "config.json")
+        theme.apply(adb, launcher_dir, cyt, log, force=force, shared=SHARED_LAUNCHER, config_file=config_file)
         config = theme.config(launcher_dir)
         if config.get("restore_key_services") is True:
             device.keep_alive(adb, log)
@@ -235,17 +242,17 @@ def apps(profile_id: str, ids: list[str], serial: str | None) -> int:
     return app_installer.run(profile_id, ids, serial, log)
 
 
-def comprobar(profile_id: str, include_caution: bool, serial: str | None) -> int:
+def comprobar(profile_id: str, include_caution: bool, serial: str | None, level: str, as_json: bool) -> int:
     """Lista ✓/✗ de lo que el perfil pide y la tele aún no tiene; solo lee. 0 si no hay ✗."""
     from tvopt.android_tv import check
     from tvopt.core.log import Log
 
-    log = Log()
+    log = Log(quiet=as_json)
     serial = current.serial(serial)
     if not serial:
         log.error(tr("Indica la tele con --serial <ip:puerto> o la variable TV_SERIAL"))
         return 2
-    return check.run(profile_id, serial, include_caution, log)
+    return check.run(profile_id, serial, include_caution, log, level=level, as_json=as_json)
 
 
 def _names(spanish: str, english: str) -> tuple[str, str]:
@@ -258,7 +265,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="run.py", description=tr("tv-opt: conectar, limpiar y optimizar teles"))
     parser.add_argument("--version", action="version", version=f"tv-opt {__version__}")
     sub = parser.add_subparsers(dest="orden", required=True, metavar=tr("orden"))
-    for command in (setup, scan, detect):
+    for command in (setup, scan, detect, choose):
         command.add(sub)
     sub.add_parser(
         "motor", aliases=["engine"], help=tr("el motor: foto, auditoría, plan, aplicar y deshacer (motor --help)")
@@ -336,6 +343,8 @@ def build_parser() -> argparse.ArgumentParser:
         help=tr("también lo opcional (packages.caution)"),
     )
     chk.add_argument("--serial", help=tr("ip:puerto de la tele (por defecto, la variable TV_SERIAL)"))
+    chk.add_argument("--level", choices=LEVELS, default="", help=tr("cuánto se limpia"))
+    chk.add_argument("--json", action="store_true", help=tr("salida corta en JSON"))
     home = sub.add_parser(
         "casa", aliases=["home"], help=tr("Casa con Home Assistant: conectar, descubrir, enviar y probar el timbre")
     )
@@ -374,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
     if parsed.orden == "apps":
         return apps(parsed.perfil, parsed.ids, parsed.serial)
     if parsed.orden in ("comprobar", "check"):
-        return comprobar(parsed.perfil, parsed.incluir_opcionales, parsed.serial)
+        return comprobar(parsed.perfil, parsed.incluir_opcionales, parsed.serial, parsed.level, parsed.json)
     if parsed.orden in ("casa", "home"):
         return casa(parsed.accion, parsed.serial)
     return 2

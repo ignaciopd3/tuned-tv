@@ -28,7 +28,7 @@ com.amazon.tv.developer.dataservice
 com.amazon.ale
 com.amazon.katoch
 com.amazon.device_remote_config_sync_service
-com.amazon.tv.forcedotaupdater.v2
+com.amazon.tv.forcedotaupdater.v2 updates
 com.amazon.tv.easyupgrade
 com.amazon.tv.democontent.provider
 com.amazon.tmm.tutorial
@@ -42,34 +42,34 @@ com.amazon.dummy.settings
 com.android.traceur                            # system tracing tool
 com.android.nfc                                # no NFC hardware on Fire TV
 # Alexa (el botón del micro del mando deja de hacer nada)
-com.amazon.aca                                 # the app that owns the microphone
-com.amazon.alexa.datastore.app
-com.amazon.alexadirectivebrokerservice
-com.amazon.alexamediaplayer.runtime.ftv
-com.amazon.alexa.externalmediaplayer.fireos
-com.amazon.tv.alexaalerts
-com.amazon.tv.alexanotifications
-com.amazon.vizzini.ftvcds
-com.amazon.firetv.androidskillconnectioncapability
-com.amazon.audiohome
-com.amazon.rtcsessioncontroller                # Alexa calling
-com.amazon.smarthomemapviewapp                 # "Alexa Smart Home" dashboard
-com.amazon.spotify.mediabrowserservice         # lets Alexa play Spotify
-com.amazon.wha.mediabrowserservice             # Alexa multi-room audio
-com.amazon.aria                                # Alexa visual cards
-com.amazon.whad                                # Alexa multi-room audio (Fire OS 6, and the Fire TV Cube on 7)
-com.amazon.whasettings                         # Fire OS 6, and the Fire TV Cube on 7
+com.amazon.aca voice                           # the app that owns the microphone
+com.amazon.alexa.datastore.app voice
+com.amazon.alexadirectivebrokerservice voice
+com.amazon.alexamediaplayer.runtime.ftv voice
+com.amazon.alexa.externalmediaplayer.fireos voice
+com.amazon.tv.alexaalerts voice
+com.amazon.tv.alexanotifications voice
+com.amazon.vizzini.ftvcds voice
+com.amazon.firetv.androidskillconnectioncapability voice
+com.amazon.audiohome voice
+com.amazon.rtcsessioncontroller voice          # Alexa calling
+com.amazon.smarthomemapviewapp voice           # "Alexa Smart Home" dashboard
+com.amazon.spotify.mediabrowserservice voice   # lets Alexa play Spotify
+com.amazon.wha.mediabrowserservice voice       # Alexa multi-room audio
+com.amazon.aria voice                          # Alexa visual cards
+com.amazon.whad voice                          # Alexa multi-room audio (Fire OS 6, and the Fire TV Cube on 7)
+com.amazon.whasettings voice                   # Fire OS 6, and the Fire TV Cube on 7
 # Apps de Amazon de menos uso
-com.amazon.bueller.music                       # Amazon Music
-com.amazon.bueller.photos                      # Amazon Photos
-com.amazon.gamehub                             # Juegos
-com.amazon.spiderpork                          # Luna (juego en la nube)
-com.amazon.cloud9                              # Silk (navegador)
-com.amazon.tahoe                               # Amazon Kids
+com.amazon.bueller.music apps                  # Amazon Music
+com.amazon.bueller.photos apps                 # Amazon Photos
+com.amazon.gamehub apps                        # Juegos
+com.amazon.spiderpork apps                     # Luna (juego en la nube)
+com.amazon.cloud9 apps                         # Silk (navegador)
+com.amazon.tahoe apps                          # Amazon Kids
 com.amazon.tv.support                          # Ayuda
 com.android.printspooler                       # impresión
 com.android.bips                               # impresión
-com.amazon.minitv.android.app                  # miniTV (canal gratis con anuncios)
+com.amazon.minitv.android.app apps             # miniTV (canal gratis con anuncios)
 # Con el inicio limpio (2026-11-23), de la lista opcional de dumbtv:
-com.amazon.ftv.screensaver                     # salvapantallas de Amazon: lo sustituye el reloj del launcher (ClockDream)
-com.amazon.tv.ottssocompanionapp               # iniciar sesión con un proveedor de TV (no existe en España)
+com.amazon.ftv.screensaver home                # salvapantallas de Amazon: lo sustituye el reloj del launcher (ClockDream)
+com.amazon.tv.ottssocompanionapp apps          # iniciar sesión con un proveedor de TV (no existe en España)

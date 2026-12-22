@@ -53,6 +53,7 @@ def detect(adb: Adb, profiles_root: Path) -> dict[str, object]:
         "home": launcher_device.current_home(adb),
         "profile": profile,
         "similar": [] if profile else similar(info, known),
+        "device": device.id if device else None,
         "seen_before": device is not None and device.path.is_dir(),
         "user_apps": sorted(line.removeprefix("package:") for line in got.get("apps", "").splitlines() if line),
     }

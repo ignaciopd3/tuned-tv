@@ -19,7 +19,7 @@ PROFILES = sorted(p for p in (ROOT / "profiles").iterdir() if p.is_dir() and not
 
 def _plan(profile: Path) -> str:
     """Todo lo del perfil instalado y activo, y ningún ajuste definido: sale cada cambio que el perfil sabe hacer."""
-    w = engine.load_wants(profile, "all", include_caution=True)
+    w = engine.load_wants(profile, "all")
     pkgs = {*w.pkgs, *(op.split(" ")[0] for op in w.ops)}
     p = plan.build(
         w.pkgs,

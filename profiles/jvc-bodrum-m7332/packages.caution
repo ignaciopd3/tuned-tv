@@ -11,24 +11,24 @@
 # KEEP com.google.android.apps.mediashell          # Chromecast integrado
 
 # Voz: el Asistente es también el reconocimiento de voz del sistema (botón del micro, dictado, búsqueda por voz).
-com.google.android.katniss              # Asistente de Google (~38 MB residente en reposo)
-com.google.android.tts                  # voz de Google (texto a voz, ~59 MB en reposo): sin TalkBack ni Asistente no la usa nada
+com.google.android.katniss voice        # Asistente de Google (~38 MB residente en reposo)
+com.google.android.tts voice            # voz de Google (texto a voz, ~59 MB en reposo): sin TalkBack ni Asistente no la usa nada
 
 # Salvapantallas Backdrop de Google (~127 MB mientras está activo). settings.conf lo cambia por el reloj del launcher.
-com.google.android.backdrop
+com.google.android.backdrop home
 
 # Manual electrónico de Vestel (eIB). Se abre desde Ajustes; la Daewoo finch lo tiene deshabilitado.
 com.vestel.tv.eib
 
 # Inicio de Android TV. Las recomendaciones solo sirven al inicio de serie; el inicio se deshabilita a mano tras el
 # launcher (sin él, Inicio pasa a com.gathin.tvhome).
-com.google.android.tvrecommendations    # filas de recomendaciones del inicio de serie (~22 MB)
+com.google.android.tvrecommendations home # filas de recomendaciones del inicio de serie (~22 MB)
 # com.google.android.tvlauncher         # inicio de Android TV (~186 MB): deshabilitar tras el launcher
 
 # Mandos Bluetooth. (com.google.android.tv.remote.service, el mando desde el móvil, se queda: lib/protected.list,
 # también lleva botones del mando físico.)
-com.mediatek.autopair                  # empareja mandos Bluetooth de MediaTek: el mando de serie es de infrarrojos; sin él no se empareja uno BLE
+com.mediatek.autopair remote           # empareja mandos Bluetooth de MediaTek: el mando de serie es de infrarrojos; sin él no se empareja uno BLE
 
 # Apps preinstaladas que alguien puede usar
-com.google.android.youtube.tvmusic      # YouTube Music
-com.netflix.ninja                       # Netflix (en la imagen del sistema)
+com.google.android.youtube.tvmusic apps # YouTube Music
+com.netflix.ninja apps                  # Netflix (en la imagen del sistema)

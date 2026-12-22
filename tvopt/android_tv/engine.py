@@ -9,16 +9,17 @@ from __future__ import annotations
 import re
 import sys
 import time
-from dataclasses import dataclass, field
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from tvopt.adb.client import Adb, AdbError
 from tvopt.android_tv import audit, perf, plan, snapshot
-from tvopt.core import current
+from tvopt.core import answers, current, output
 from tvopt.core.device import SERIAL_PROPS, Device, adopt_legacy, fingerprint
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
-from tvopt.core.manifests import load_appops, load_packages, load_props, load_protected, load_settings
+from tvopt.core.manifests import COSTS, load_appops, load_packages, load_props, load_protected, load_settings
 from tvopt.core.profile import PROFILE_ID_RE, ProfileError, load_env, profiles_dir
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -29,6 +30,8 @@ USAGE = """Uso: run.py motor --profile <nombre> --action <audit|debloat|optimize
   --serial <ip:puerto>  TV destino (por defecto, variable TV_SERIAL)
   --dry-run             calcula y guarda el plan sin tocar la TV
   --include-caution     incluye packages.caution en debloat/all
+  --level <nivel>       safe, moderate o aggressive (por defecto, lo elegido con run.py choose)
+  --json                una línea con el resumen; el detalle queda en la carpeta del run
   --from <run>          rollback de un run concreto (nombre de su carpeta en backups/)
   --all                 rollback de todos los runs pendientes, del más reciente al más antiguo
 Salida: 0 ok · 1 error · 2 uso/perfil inválido · 3 TV distinta al perfil · 4 verificación fallida"""
@@ -67,6 +70,8 @@ class Options:
     dry_run: bool = False
     include_caution: bool = False
     rb_all: bool = False
+    level: str = ""
+    json: bool = False
 
 
 def parse(argv: list[str]) -> Options | None:
@@ -75,7 +80,7 @@ def parse(argv: list[str]) -> Options | None:
     i = 0
     while i < len(argv):
         arg = argv[i]
-        if arg in ("--profile", "--action", "--serial", "--from"):
+        if arg in ("--profile", "--action", "--serial", "--from", "--level"):
             if i + 1 >= len(argv):
                 raise Fail(2, tr("Falta el valor de {arg}", arg=arg))
             value = argv[i + 1]
@@ -85,6 +90,10 @@ def parse(argv: list[str]) -> Options | None:
                 o.action = value
             elif arg == "--serial":
                 o.serial = value
+            elif arg == "--level":
+                if value not in answers.LEVELS:
+                    raise Fail(2, tr("Nivel desconocido: {level}", level=value))
+                o.level = value
             else:
                 o.rb_from = value
             i += 2
@@ -95,6 +104,8 @@ def parse(argv: list[str]) -> Options | None:
             o.include_caution = True
         elif arg == "--all":
             o.rb_all = True
+        elif arg == "--json":
+            o.json = True
         elif arg in ("-h", "--help"):
             return None
         else:
@@ -122,20 +133,24 @@ class Wants:
     op_order: list[str] = field(default_factory=lambda: [])
     props: dict[str, str] = field(default_factory=lambda: {})
     prop_order: list[str] = field(default_factory=lambda: [])
+    costs: dict[str, str] = field(default_factory=lambda: {})  # lo que se pierde al quitar cada paquete
+    with_settings: bool = False  # la acción pone ajustes (settings.conf)
+    optional: set[str] = field(default_factory=lambda: set())  # los de packages.caution
 
 
-def load_wants(pdir: Path, action: str, include_caution: bool) -> Wants:
-    """Los manifiestos del perfil que usa la acción; Fail(2) si la acción no existe."""
+def load_wants(pdir: Path, action: str) -> Wants:
+    """Los manifiestos del perfil que usa la acción, enteros; Fail(2) si la acción no existe. select elige."""
     if action not in _WANTS:
         print(tr(USAGE), file=sys.stderr)
         raise Fail(2, tr("Acción desconocida: {action}", action=action))
     with_pkgs, with_sets, with_remap, with_ops, with_props = _WANTS[action]
     protected = load_protected(PROTECTED_LIST)
-    w = Wants()
+    w = Wants(with_settings=with_sets)
     if with_pkgs:
-        load_packages(pdir / "packages.remove", protected, w.pkgs)
-        if include_caution:
-            load_packages(pdir / "packages.caution", protected, w.pkgs)
+        load_packages(pdir / "packages.remove", protected, w.pkgs, w.costs)
+        always = set(w.pkgs)
+        load_packages(pdir / "packages.caution", protected, w.pkgs, w.costs)
+        w.optional = set(w.pkgs) - always
     if with_sets:
         load_settings(pdir / "settings.conf", w.sets, w.set_order)
     if with_remap:  # los botones del mando son ajustes, con el mismo formato
@@ -147,8 +162,48 @@ def load_wants(pdir: Path, action: str, include_caution: bool) -> Wants:
     return w
 
 
+HOME_PKG = "com.gathin.tvhome"
+_LEVEL_COSTS = {"safe": (), "moderate": ("apps",), "aggressive": COSTS}
+
+
+def select(w: Wants, include_caution: bool, chosen: answers.Answers, level: str = "") -> Wants:
+    """Lo del perfil que toca en esta casa: por nivel, por lo que se conserva y sin el inicio limpio si no se quiere.
+
+    Sin nivel, lo de siempre: packages.remove, y packages.caution con --include-caution.
+    - safe: lo que nadie echa en falta; moderate: y las apps de fábrica que no están en el inicio; aggressive: todo.
+    - Lo que solo sirve al inicio de serie («home») va con el inicio limpio en cualquier nivel.
+    """
+    level = level or ("" if include_caution else chosen.level or "")
+    home = chosen.clean_home is not False
+    keep = {*chosen.keep, *chosen.dock}
+
+    def wanted(pkg: str) -> bool:
+        cost = w.costs.get(pkg, "")
+        if pkg in keep or cost in keep or (cost == "home" and not home):
+            return False
+        if not level:
+            return include_caution or pkg not in w.optional
+        if cost == "home":  # sin haber elegido el inicio limpio, solo lo toca el nivel que lo quita todo
+            return chosen.clean_home is True or level == "aggressive"
+        return cost in _LEVEL_COSTS[level] if cost else level != "safe" or pkg not in w.optional
+
+    sets = dict(w.sets)
+    if not home:
+        services = sets.get("secure enabled_accessibility_services", "")
+        sets = {k: v for k, v in sets.items() if HOME_PKG not in v}
+        if HOME_PKG in services:
+            sets.pop("secure accessibility_enabled", None)
+    if chosen.dns is False:
+        sets = {k: v for k, v in sets.items() if not k.startswith("global private_dns_")}
+    elif isinstance(chosen.dns, str) and w.with_settings:
+        sets |= {"global private_dns_mode": "hostname", "global private_dns_specifier": chosen.dns}
+    order = [k for k in w.set_order if k in sets]
+    order += [k for k in sets if k not in order]
+    return replace(w, pkgs={p: m for p, m in w.pkgs.items() if wanted(p)}, sets=sets, set_order=order)
+
+
 def main(argv: list[str]) -> int:
-    log = Log()
+    log = Log(quiet="--json" in argv)
     try:
         return _main(argv, log)
     except Fail as e:
@@ -175,11 +230,8 @@ def _main(argv: list[str], log: Log) -> int:
 
     # 1. Perfil y manifiestos, antes de tocar la red
     env = load_env(pdir)
-    wants = load_wants(pdir, o.action, o.include_caution)
+    everything = load_wants(pdir, o.action)
     with_pkgs, with_sets, with_remap, with_ops, with_props = _WANTS[o.action]
-    want_pkgs, want_sets, order = wants.pkgs, wants.sets, wants.set_order
-    want_ops, op_order = wants.ops, wants.op_order
-    want_props, prop_order = wants.props, wants.prop_order
 
     # 2. Conectar y confirmar que la tele es la del perfil
     try:
@@ -188,9 +240,14 @@ def _main(argv: list[str], log: Log) -> int:
         raise Fail(2, str(e)) from e
     connect(adb, log)
     check_device(adb, env, log)
+    device = device_of(adb, pdir, log)
+    backups = device.backups
+    wants = select(everything, o.include_caution, device.answers, o.level)
+    want_pkgs, want_sets, order = wants.pkgs, wants.sets, wants.set_order
+    want_ops, op_order = wants.ops, wants.op_order
+    want_props, prop_order = wants.props, wants.prop_order
     if want_pkgs:
         protect_active_keyboard(adb, want_pkgs)
-    backups = device_of(adb, pdir, log).backups
     if o.action == "rollback":
         _rollback(o, adb, backups, log)
         return 0
@@ -221,13 +278,14 @@ def _main(argv: list[str], log: Log) -> int:
     if with_pkgs or with_sets or with_remap or with_ops or with_props:
         before = run_dir / "before"
         states, settings = snapshot.load(before)
+        absent: list[str] = []
         p = plan.build(
             want_pkgs,
             want_sets,
             order,
             states,
             settings,
-            log.warn,
+            absent.append if o.json else log.warn,
             want_ops,
             op_order,
             snapshot.load_appops(before),
@@ -236,7 +294,10 @@ def _main(argv: list[str], log: Log) -> int:
             snapshot.load_props(before),
         )
         plan.write(p, run_dir)
-        print(plan.describe(p.lines), end="", flush=True)
+        if o.json:
+            output.emit(summary(p.lines, wants.costs, absent, run_dir, o.dry_run))
+        else:
+            print(plan.describe(p.lines), end="", flush=True)
         if not p.lines:
             log.ok(tr("Sin cambios: la TV ya cumple el perfil"))
         elif o.dry_run:
@@ -246,6 +307,22 @@ def _main(argv: list[str], log: Log) -> int:
             _apply(adb, run_dir, len(p.lines), o.profile, log)
     log.ok(tr("Hecho · {path}", path=run_dir))
     return 0
+
+
+def summary(
+    lines: tuple[str, ...], costs: dict[str, str], absent: list[str], run_dir: Path, dry_run: bool
+) -> dict[str, object]:
+    """El plan en corto: cuántos cambios de cada tipo, qué se pierde y dónde está el detalle."""
+    kinds = Counter(line.split(" ", 1)[0] for line in lines)
+    lost = Counter(costs[pkg] for line in lines if line.startswith("pkg ") and (pkg := line.split(" ")[1]) in costs)
+    return {
+        "changes": len(lines),
+        "kinds": dict(kinds),
+        "costs": dict(lost),
+        "skipped": len(absent),
+        "dry_run": dry_run,
+        "plan": (run_dir / "plan.txt").as_posix(),
+    }
 
 
 def connect(adb: Adb, log: Log) -> None:
