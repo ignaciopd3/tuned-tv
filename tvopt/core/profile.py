@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
 from tvopt.core.i18n import tr
 
+ROOT = Path(__file__).resolve().parent.parent.parent
 PROFILE_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 _KEY_RE = re.compile(r"^[A-Za-z0-9_.]+$")
 _LINE_RE = re.compile(r"^([A-Z][A-Z0-9_]*)=(.*)$")
@@ -19,6 +21,11 @@ class ProfileError(Exception):
     """Perfil inválido: código de salida 2, como en el motor de Bash."""
 
     exit_code = 2
+
+
+def profiles_dir() -> Path:
+    """Donde están los perfiles: TV_OPT_PROFILES_DIR (pruebas) o profiles/."""
+    return Path(os.environ.get("TV_OPT_PROFILES_DIR") or ROOT / "profiles")
 
 
 def load_env(profile_dir: Path) -> dict[str, str]:

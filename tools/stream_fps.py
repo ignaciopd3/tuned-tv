@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # para tvopt.core.i18n al lanzarlo como script
 from tvopt.core.i18n import tr  # noqa: E402
+from tvopt.core.tools import find_adb  # noqa: E402
 
 USAGE = """Uso:  python tools/stream_fps.py <segundos>
 Entorno: TV_SERIAL (ip:puerto de la tele), ADB (ruta a adb).
@@ -72,7 +73,7 @@ def main() -> None:
     if len(sys.argv) != 2 or not sys.argv[1].isdigit():
         sys.exit(tr(USAGE))
     seconds = int(sys.argv[1])
-    adb = [os.environ.get("ADB", "adb"), "-s", serial, "shell"]
+    adb = [find_adb() or "adb", "-s", serial, "shell"]
     name = layer(adb)
     if not name:
         sys.exit(tr("Moonlight no está transmitiendo en {serial}: abre un juego en la tele y repite", serial=serial))

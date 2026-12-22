@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # para tvopt.core.i18n al lanzarlo como script
 from tvopt.core.i18n import tr  # noqa: E402
+from tvopt.core.tools import find_adb  # noqa: E402
 from tvopt.integrations.casa.ha import inside_repo  # noqa: E402
 
 USAGE = """Uso:
@@ -122,7 +123,7 @@ def push_payload(devs, roles=PUSH_ROLES):
 
 
 def adb(*args):
-    exe, serial = os.environ.get("ADB", "adb"), os.environ.get("TV_SERIAL")
+    exe, serial = find_adb() or "adb", os.environ.get("TV_SERIAL")
     if not serial:
         sys.exit(tr("Indica la tele con la variable TV_SERIAL (ip:puerto)"))
     r = subprocess.run([exe, "-s", serial, *args], capture_output=True, text=True)

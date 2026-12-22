@@ -11,16 +11,13 @@ from pathlib import Path
 from tvopt import __version__
 from tvopt.adb.client import Adb, AdbError
 from tvopt.android_tv import perf
+from tvopt.commands import detect, scan, setup
+from tvopt.core import current
 from tvopt.core.i18n import language, localize_argparse, tr
-from tvopt.core.profile import PROFILE_ID_RE, ProfileError, load_env
+from tvopt.core.profile import PROFILE_ID_RE, ProfileError, load_env, profiles_dir
 
 ROOT = Path(__file__).resolve().parent.parent
 SHARED_LAUNCHER = ROOT / "launcher"  # parches, complementos y fondos comunes a todas las teles
-
-
-def profiles_dir() -> Path:
-    """Donde están los perfiles: TV_OPT_PROFILES_DIR (pruebas) o profiles/, como el motor de Bash."""
-    return Path(os.environ.get("TV_OPT_PROFILES_DIR") or ROOT / "profiles")
 
 
 def motor(args: list[str]) -> int:
@@ -44,7 +41,7 @@ def medir(profile_id: str, serial: str | None) -> int:
     except ProfileError as e:
         print(e, file=sys.stderr)
         return e.exit_code
-    serial = serial or os.environ.get("TV_SERIAL")
+    serial = current.serial(serial)
     if not serial:
         print(tr("Indica la tele con --serial <ip:puerto> o la variable TV_SERIAL"), file=sys.stderr)
         return 2
@@ -134,7 +131,7 @@ def launcher(profile_id: str, build_only: bool, force: bool) -> int:
         if build_only:
             log.ok(tr("Compilado (sin instalar)"))
             return 0
-        serial = os.environ.get("TV_SERIAL")
+        serial = current.serial()
         if not serial:
             raise Fail(2, tr("Define TV_SERIAL (ip:puerto)"))
         adb = Adb(serial, warn=log.warn, info=log.info)
@@ -198,7 +195,7 @@ def casa(action: str, serial: str | None) -> int:
                 print(line)
             print(tr("Revísala antes de enviarla: quita lo que no quieras y mira qué abre cada timbre"))
             return 0
-        serial = serial or os.environ.get("TV_SERIAL")
+        serial = current.serial(serial)
         if not serial:
             print(tr("Indica la tele con --serial <ip:puerto> o la variable TV_SERIAL"), file=sys.stderr)
             return 2
@@ -231,7 +228,7 @@ def apps(profile_id: str, ids: list[str], serial: str | None) -> int:
     from tvopt.core.log import Log
 
     log = Log()
-    serial = serial or os.environ.get("TV_SERIAL")
+    serial = current.serial(serial)
     if not serial:
         log.error(tr("Indica la tele con --serial <ip:puerto> o la variable TV_SERIAL"))
         return 2
@@ -244,7 +241,7 @@ def comprobar(profile_id: str, include_caution: bool, serial: str | None) -> int
     from tvopt.core.log import Log
 
     log = Log()
-    serial = serial or os.environ.get("TV_SERIAL")
+    serial = current.serial(serial)
     if not serial:
         log.error(tr("Indica la tele con --serial <ip:puerto> o la variable TV_SERIAL"))
         return 2
@@ -261,6 +258,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="run.py", description=tr("tv-opt: conectar, limpiar y optimizar teles"))
     parser.add_argument("--version", action="version", version=f"tv-opt {__version__}")
     sub = parser.add_subparsers(dest="orden", required=True, metavar=tr("orden"))
+    for command in (setup, scan, detect):
+        command.add(sub)
     sub.add_parser(
         "motor", aliases=["engine"], help=tr("el motor: foto, auditoría, plan, aplicar y deshacer (motor --help)")
     )
@@ -269,7 +268,7 @@ def build_parser() -> argparse.ArgumentParser:
         *_names("--perfil", "--profile"),
         dest="perfil",
         metavar=tr("PERFIL"),
-        required=True,
+        default=current.profile(),
         help=tr("perfil de la tele (carpeta de profiles/)"),
     )
     measure.add_argument("--serial", help=tr("ip:puerto de la tele (por defecto, la variable TV_SERIAL)"))
@@ -282,7 +281,7 @@ def build_parser() -> argparse.ArgumentParser:
         *_names("--perfil", "--profile"),
         dest="perfil",
         metavar=tr("PERFIL"),
-        required=True,
+        default=current.profile(),
         help=tr("perfil de la tele (carpeta de profiles/)"),
     )
     res.add_argument("--device", metavar="ID", help=tr("cuál, si hay varias teles del mismo modelo"))
@@ -291,7 +290,7 @@ def build_parser() -> argparse.ArgumentParser:
         *_names("--perfil", "--profile"),
         dest="perfil",
         metavar=tr("PERFIL"),
-        required=True,
+        default=current.profile(),
         help=tr("perfil de la tele (carpeta de profiles/)"),
     )
     lch.add_argument(
@@ -313,7 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
         *_names("--perfil", "--profile"),
         dest="perfil",
         metavar=tr("PERFIL"),
-        required=True,
+        default=current.profile(),
         help=tr("perfil de la tele (carpeta de profiles/)"),
     )
     app.add_argument("ids", nargs="*", metavar="ID", help=tr("apps a instalar (por defecto, las de apps.conf)"))
@@ -327,7 +326,7 @@ def build_parser() -> argparse.ArgumentParser:
         *_names("--perfil", "--profile"),
         dest="perfil",
         metavar=tr("PERFIL"),
-        required=True,
+        default=current.profile(),
         help=tr("perfil de la tele (carpeta de profiles/)"),
     )
     chk.add_argument(
@@ -364,6 +363,8 @@ def main(argv: list[str] | None = None) -> int:
         # Todo lo que sigue es del motor, también --help: argparse no debe interpretarlo.
         return motor(args[1:])
     parsed = build_parser().parse_args(args)
+    if hasattr(parsed, "run"):
+        return parsed.run(parsed)
     if parsed.orden in ("medir", "measure"):
         return medir(parsed.perfil, parsed.serial)
     if parsed.orden in ("resultados", "results"):

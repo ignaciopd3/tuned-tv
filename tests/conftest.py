@@ -22,9 +22,10 @@ PERF_FIXTURES = ROOT / "tests" / "fixtures" / "android_perf"
 
 
 @pytest.fixture(autouse=True)
-def _spanish(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Las pruebas leen los mensajes en español, el idioma del código; test_i18n.py prueba el inglés."""
+def _own_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """En español, el idioma del código (test_i18n.py prueba el inglés), y sin leer ni tocar el ~/.tv-opt de verdad."""
     monkeypatch.setenv("TVOPT_LANG", "es")
+    monkeypatch.setenv("TVOPT_HOME", (tmp_path / "home").as_posix())
 
 
 PROFILE_ENV = """# perfil de test

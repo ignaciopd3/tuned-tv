@@ -6,7 +6,6 @@ se puede deshacer con el otro. Novedad: el teclado activo de cada tele es intoca
 
 from __future__ import annotations
 
-import os
 import re
 import sys
 import time
@@ -15,11 +14,12 @@ from pathlib import Path
 
 from tvopt.adb.client import Adb, AdbError
 from tvopt.android_tv import audit, perf, plan, snapshot
+from tvopt.core import current
 from tvopt.core.device import SERIAL_PROPS, Device, adopt_legacy, fingerprint
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.manifests import load_appops, load_packages, load_props, load_protected, load_settings
-from tvopt.core.profile import PROFILE_ID_RE, ProfileError, load_env
+from tvopt.core.profile import PROFILE_ID_RE, ProfileError, load_env, profiles_dir
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 PROTECTED_LIST = ROOT / "lib" / "protected.list"
@@ -71,7 +71,7 @@ class Options:
 
 def parse(argv: list[str]) -> Options | None:
     """Las opciones de siempre; None si se pidió la ayuda."""
-    o = Options(serial=os.environ.get("TV_SERIAL", ""))
+    o = Options(profile=current.profile(), serial=current.serial())
     i = 0
     while i < len(argv):
         arg = argv[i]
@@ -108,7 +108,7 @@ def profile_dir(profile_id: str) -> Path:
     """La carpeta del perfil: TV_OPT_PROFILES_DIR (pruebas) o profiles/. Fail(2) si el nombre no vale."""
     if not PROFILE_ID_RE.match(profile_id):
         raise Fail(2, tr("Nombre de perfil inválido: {profile}", profile=profile_id))
-    return Path(os.environ.get("TV_OPT_PROFILES_DIR") or ROOT / "profiles") / profile_id
+    return profiles_dir() / profile_id
 
 
 @dataclass
