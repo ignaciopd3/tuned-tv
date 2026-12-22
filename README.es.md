@@ -107,6 +107,7 @@ Roku, Hisense VIDAA y lo que necesite root quedan fuera.
 | Amazon Fire TV Stick 4K Max (1.ª gen., AFTKA) | Fire OS 7.7 | [`profiles/fire-tv-4k-max-aftka`](profiles/fire-tv-4k-max-aftka/README.es.md) | [CPU −5,1 puntos · intercambio −128 MB · 58 paquetes menos](profiles/fire-tv-4k-max-aftka/results.md) |
 | Amazon Fire TV Stick 4K (2.ª gen., AFTKM) | Fire OS 8.1 | [`profiles/fire-tv-4k-2-aftkm`](profiles/fire-tv-4k-2-aftkm/README.es.md) | [intercambio −81 MB · memoria disponible +45 MB · 63 paquetes menos](profiles/fire-tv-4k-2-aftkm/results.md), con el inicio limpio; una medida antes y tres después |
 | Xiaomi TV A 32 2025 (MiTV-MOSR4, MediaTek MT5867, EU) | Google TV 11 | [`profiles/xiaomi-mitv-mosr4-mt5867`](profiles/xiaomi-mitv-mosr4-mt5867/README.es.md) | [intercambio −326 MB · memoria disponible +170 MB · 34 paquetes menos](profiles/xiaomi-mitv-mosr4-mt5867/results.md), con el inicio limpio |
+| Xiaomi Mi Box 3 (MIBOX3, Amlogic S905X) | Android TV 9 | [`profiles/xiaomi-mi-box-3-s905x`](profiles/xiaomi-mi-box-3-s905x/README.es.md) | [CPU −2,3 puntos · memoria disponible +381 MB · 31 paquetes menos](profiles/xiaomi-mi-box-3-s905x/results.md), con el inicio limpio; una medida antes y otra después |
 
 Cada perfil trae su `results.md`, hecho con `run.py resultados` a partir de sus medidas de antes y de después.
 

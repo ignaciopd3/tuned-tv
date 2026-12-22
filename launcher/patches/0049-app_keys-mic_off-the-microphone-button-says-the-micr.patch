@@ -1,0 +1,94 @@
+From 396b647ab180eada879b2f580276cb418024908f Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:25:48 +0100
+Subject: [PATCH] app_keys mic_off: the microphone button says the microphone
+ is off, where the assistant was removed
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .../app/src/main/java/com/gathin/tvhome/RemoteKeys.java  | 9 +++++++--
+ launcher/app/src/main/res/values-es/strings.xml          | 1 +
+ launcher/app/src/main/res/values/strings.xml             | 1 +
+ .../src/test/java/com/gathin/tvhome/RemoteKeysTest.java  | 1 +
+ 4 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java b/launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java
+index 84219f67..2e8f84c9 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java
+@@ -15,6 +15,7 @@ import android.provider.Settings;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.view.KeyEvent;
++import android.widget.Toast;
+ 
+ import java.util.ArrayList;
+ import java.util.Arrays;
+@@ -36,7 +37,7 @@ import java.util.regex.Pattern;
+  * so both may call handle() for one event, and it answers each press once.
+  * A target of "input:<input id>" switches to that TV input (an HDMI port) instead of opening an app, a target
+  * of "inputs" opens the input switcher, for a remote whose source button sends a key Android does not map,
+- * one of the action words (back, home, recents, mute, sleep, screensaver, settings, wifi, library) does that action, and
++ * one of the action words (back, home, recents, mute, sleep, screensaver, settings, wifi, library, mic_off) does that action, and
+  * "package/.Activity" opens that activity rather than the app's launcher entry (an add-on's quick bar, say).
+  */
+ final class RemoteKeys {
+@@ -366,7 +367,7 @@ final class RemoteKeys {
+     static boolean isAction(String target) {
+         switch (target) {
+             case "back": case "home": case "recents": case "mute": case "sleep":
+-            case "screensaver": case "settings": case "wifi": case "library": case "ignore":
++            case "screensaver": case "settings": case "wifi": case "library": case "ignore": case "mic_off":
+                 return true;
+             default:
+                 return false;
+@@ -410,6 +411,10 @@ final class RemoteKeys {
+                 // Home with the App library open on top; Home does nothing when app_library is off.
+                 start(ctx, new Intent(ctx, MainActivity.class).setAction(MainActivity.ACTION_APP_LIBRARY));
+                 break;
++            case "mic_off":
++                // The microphone button where the voice assistant was turned off: say so instead of doing nothing.
++                Toast.makeText(ctx, R.string.mic_off, Toast.LENGTH_SHORT).show();
++                break;
+             default:
+                 break;   // "ignore", or "sleep" below Android 9: consumed, nothing to do
+         }
+diff --git a/launcher/app/src/main/res/values-es/strings.xml b/launcher/app/src/main/res/values-es/strings.xml
+index bc46fbdc..de5f3bca 100644
+--- a/launcher/app/src/main/res/values-es/strings.xml
++++ b/launcher/app/src/main/res/values-es/strings.xml
+@@ -21,6 +21,7 @@
+     <string name="ethernet">Ethernet</string>
+     <string name="offline">Sin conexión</string>
+     <string name="not_available">No disponible en este TV</string>
++    <string name="mic_off">Micrófono desactivado</string>
+     <string name="cant_open">No se puede abrir %1$s</string>
+     <string name="date_format">EEEE d \'de\' MMMM</string>
+     <string name="date_format_home">EEEE\nd \'de\' MMMM</string>
+diff --git a/launcher/app/src/main/res/values/strings.xml b/launcher/app/src/main/res/values/strings.xml
+index 22f84347..599b9915 100644
+--- a/launcher/app/src/main/res/values/strings.xml
++++ b/launcher/app/src/main/res/values/strings.xml
+@@ -22,6 +22,7 @@
+     <string name="ethernet">Ethernet</string>
+     <string name="offline">Offline</string>
+     <string name="not_available">Not available on this TV</string>
++    <string name="mic_off">Microphone turned off</string>
+     <string name="cant_open">Can\'t open %1$s</string>
+     <string name="date_format">EEEE  d MMMM</string>
+     <!-- Date next to the clock on Home; a locale can split it over two lines with \n. -->
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/RemoteKeysTest.java b/launcher/app/src/test/java/com/gathin/tvhome/RemoteKeysTest.java
+index 9d388d3c..fb288394 100644
+--- a/launcher/app/src/test/java/com/gathin/tvhome/RemoteKeysTest.java
++++ b/launcher/app/src/test/java/com/gathin/tvhome/RemoteKeysTest.java
+@@ -158,6 +158,7 @@ public class RemoteKeysTest {
+         for (String word : new String[] {"back", "home", "recents", "mute", "sleep", "screensaver", "settings", "wifi", "library", "ignore"}) {
+             assertTrue(word, RemoteKeys.isAction(word));
+         }
++        assertTrue(RemoteKeys.isAction("mic_off"));
+         assertFalse(RemoteKeys.isAction("com.netflix.ninja"));
+         assertFalse(RemoteKeys.isAction("input:com.tcl.tvinput/.passthroughinput.TvPassThroughService/HW1"));
+         assertFalse(RemoteKeys.isAction("Mute"));
+-- 
+2.56.1.windows.2
+

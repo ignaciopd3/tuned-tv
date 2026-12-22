@@ -1,0 +1,37 @@
+# Nivel seguro: telemetría, anuncios y lo que no usa un reproductor. Todo se DESHABILITA (reversible).
+# Formato: paquete [disable|uninstall]   # motivo   (disable por defecto)
+# Cruzado con los paquetes de este aparato (firmware PI.3934) y con la lista probada xiaomi-mi-box-3 de cleanyourtv.
+
+# Telemetría y publicidad
+com.miui.tv.analytics                   # telemetría de Xiaomi
+tv.alphonso.alphonso_eula               # Alphonso: seguimiento publicitario de lo que se ve
+com.google.android.feedback             # «Enviar comentarios» a Google
+com.google.android.tv.bugreportsender   # envío de informes de error a Google
+com.google.android.partnersetup         # atribución de apps de partners
+
+# PatchWall, promociones e instalaciones automáticas
+com.mitv.tvhome.atv                     # PatchWall de Xiaomi
+com.mitv.tvhome.michannel               # canal de contenidos de Xiaomi en el inicio
+com.mitv.tvhome.mitvplus                # Mi TV+: canales con anuncios
+com.xm.webcontent                       # contenido web promocional de Xiaomi
+android.autoinstalls.config.xioami.mibox3   # instala apps de partners sin preguntar (nombre con errata de fábrica)
+android.autoinstalls.config.xiaomi.mibox3   # la misma función, nombre corregido
+
+# Preinstalados sin uso
+com.google.android.videos               # Play Películas, servicio cerrado
+com.google.android.play.games           # Play Juegos
+com.google.android.marvin.talkback      # lector de pantalla
+com.android.camera2                     # cámara: el aparato no tiene
+
+# Servicios de fondo que un reproductor no necesita
+com.google.android.syncadapters.calendar    # sincronización de Google Calendar
+com.google.android.syncadapters.contacts    # sincronización de contactos
+com.android.providers.calendar          # almacén del calendario
+com.android.printspooler                # cola de impresión
+com.android.backupconfirm               # confirmación de copias por USB
+com.android.sharedstoragebackup         # copia del almacenamiento compartido
+com.android.wallpaperbackup             # copia del fondo de pantalla
+com.android.cts.ctsshim                 # cuña de pruebas de Android
+com.android.cts.priv.ctsshim            # cuña de pruebas de Android
+com.android.htmlviewer                  # visor HTML del sistema
+com.android.se                          # Secure Element: no hay NFC ni eSIM
