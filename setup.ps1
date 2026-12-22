@@ -10,6 +10,8 @@ if (-not $uv) {
     }
     $env:Path = (Split-Path $uv) + ';' + $env:Path
 }
+# Dentro de la app de Claude, AppData es una copia privada y uv no puede enlazar ahí el Python que descarga.
+if (-not $env:UV_PYTHON_INSTALL_DIR) { $env:UV_PYTHON_INSTALL_DIR = Join-Path $HOME '.tv-opt\tools\python' }
 & $uv sync --quiet
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $uv run run.py setup @args

@@ -17,7 +17,7 @@ def _path() -> Path:
 def _load() -> dict[str, str]:
     try:
         data: object = json.loads(_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError, RuntimeError):  # RuntimeError: un entorno sin carpeta de usuario
+    except OSError, ValueError, RuntimeError:  # RuntimeError: un entorno sin carpeta de usuario
         return {}
     return {k: str(v) for k, v in cast("dict[str, object]", data).items() if v} if isinstance(data, dict) else {}
 

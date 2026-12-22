@@ -1,6 +1,7 @@
 # LG and Samsung
 
-Without root, webOS and Tizen do not let anyone remove or disable their apps. Tell the person first, in one line. What
+Without root, webOS and Tizen do not let anyone remove or disable their system apps (some preinstalled ones can be
+deleted from the home bar). Tell the person first, in one line. What
 can be done: turn off the tracking, and open a clean home as an app. Installing it from here has not been tried on a
 real TV of either system: say that too.
 

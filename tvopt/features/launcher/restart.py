@@ -122,7 +122,7 @@ def restart(adb: Adb, pause: Callable[[float], None] = time.sleep) -> None:
             if _stay_bound(adb, user, saved, helpers, get, pause):
                 return
         raise Fail(1, tr("El inicio se reinició, pero los botones del mando no quedaron activos: mira Accesibilidad"))
-    except (Fail, AdbError, KeyboardInterrupt):
+    except Fail, AdbError, KeyboardInterrupt:
         if helpers:  # un fallo o un Ctrl-C no puede dejar el mando sin sus servicios
             _shell(adb, _settings(user, saved, 1 if enabled == "1" else 0))
         raise

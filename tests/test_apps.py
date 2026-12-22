@@ -393,7 +393,7 @@ class _Resp:
     def __init__(self, read: Any) -> None:
         self.read = read
 
-    def __enter__(self) -> "_Resp":
+    def __enter__(self) -> _Resp:
         return self
 
     def __exit__(self, *a: object) -> None:

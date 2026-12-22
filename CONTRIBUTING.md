@@ -125,7 +125,7 @@ uv run pytest
 uv run python -m tvopt.core.privacy
 ```
 
-- **Python 3.12**, typed. `pyright` runs in strict mode on `tvopt/`.
+- **Python 3.15**, typed. `pyright` runs in strict mode on `tvopt/`.
 - **Test without a TV:** the engine scenarios run against a simulated TV (`tests/fake_adb.sh`, `tests/fake_device.sh`).
   Add a scenario when you change engine behaviour.
 - **Where each thing goes:** the table in [add-feature](.claude/skills/add-feature/SKILL.md). `tests/test_architecture.py`
