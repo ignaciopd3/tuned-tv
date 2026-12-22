@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 
+from tvopt.adb.client import Adb
 from tvopt.android_tv.launcher import theme
-from tvopt.core.log import Fail
+from tvopt.core.log import Fail, Log
 
 
 def _theme(tmp_path: Path, config: object = None) -> Path:
@@ -74,3 +76,24 @@ def test_stock_home(tmp_path: Path) -> None:
     assert theme.stock_home(_theme(tmp_path / "a")) == ""
     redirect = {"stock_home_redirect": " com.amazon.tv.launcher "}
     assert theme.stock_home(_theme(tmp_path / "b", redirect)) == "com.amazon.tv.launcher"
+
+
+def test_a_tv_that_locks_android_data_still_gets_the_theme(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fire OS 8: el shell no puede crear la carpeta del launcher; escribe su proveedor y el mkdir no debe cortar."""
+
+    class LockedTv:
+        def batch(self, sections: dict[str, str]) -> dict[str, str]:
+            return {}
+
+        def push(self, local: Path, remote: str) -> bool:
+            return True
+
+        def shell(self, script: str, timeout: float = 60) -> str:
+            if script.startswith("mkdir") and "|| true" not in script:
+                raise Fail(1, "Permission denied")
+            return ""
+
+    restarted: list[bool] = []
+    monkeypatch.setattr(theme, "restart_home", lambda *_args: restarted.append(True))
+    assert theme.apply(cast("Adb", LockedTv()), _theme(tmp_path), tmp_path, Log())
+    assert restarted == [True]

@@ -1,0 +1,40 @@
+# Lo que tiene algún coste. Solo con --include-caution y el sí de quien usa la tele.
+# Actualizaciones: una OTA con paquetes deshabilitados dejó otro AFTKM sin poder abrir Ajustes ni apps (cleanyourtv #2950)
+com.amazon.tv.forcedotaupdater.v2              # fuerza actualizaciones de Fire OS
+# Alexa: el botón del micro deja de hacer nada
+com.amazon.aca                                 # la app dueña del micro
+com.amazon.alexa.datastore.app                 # datos de Alexa
+com.amazon.alexadirectivebrokerservice         # órdenes de Alexa
+com.amazon.alexamediaplayer.runtime.ftv        # música de Alexa; en este stick estaba siempre en marcha
+com.amazon.alexa.externalmediaplayer.fireos    # música de Alexa
+com.amazon.tv.alexaalerts                      # alarmas y temporizadores de Alexa
+com.amazon.tv.alexanotifications               # avisos de Alexa
+com.amazon.firetv.androidskillconnectioncapability   # skills de Alexa
+com.amazon.aiondec                             # skills de Alexa
+com.amazon.audiohome                           # Alexa Home Theater
+com.amazon.rtcsessioncontroller                # llamadas de Alexa
+com.amazon.smarthomemapviewapp                 # panel de casa inteligente de Alexa
+com.amazon.spotify.mediabrowserservice         # Spotify para Alexa; la app de Spotify es otra
+com.amazon.aria                                # tarjetas visuales de Alexa
+com.amazon.whad                                # música en varias habitaciones
+com.amazon.whasettings                         # ajustes de música en varias habitaciones
+com.amazon.tv.mattercohost                     # controlador Matter de Alexa
+# Apps de Amazon
+com.amazon.bueller.music                       # Amazon Music
+com.amazon.bueller.photos                      # Amazon Photos
+com.amazon.gamehub                             # Juegos
+com.amazon.spiderpork                          # Luna, juego en la nube
+com.amazon.cloud9                              # Silk, el navegador
+com.amazon.tahoe                               # Amazon Kids
+com.amazon.minitv.android.app                  # miniTV, vídeo gratis con anuncios
+com.amazon.ods.kindleconnect                   # «mostrar en Fire TV» desde un Echo o una tableta Fire
+# Salvapantallas: lo sustituye el reloj del inicio limpio
+com.amazon.ftv.screensaver                     # salvapantallas de Amazon
+com.amazon.tv.ftvambient                       # Ambient Experience
+# KEEP com.amazon.ftvspatial   # sin él, el menú lateral de Amazon deja de responder en 8.1.8.6
+# KEEP com.amazon.imp   # sin él, el inicio de Amazon salió en negro en un AFTKRT
+# KEEP com.amazon.logan   # las fuentes no coinciden: cleanyourtv dice que es de accesibilidad, que el inicio limpio usa
+# KEEP com.amazon.tigris   # las fuentes no coinciden: cleanyourtv dice que es de la Appstore
+# KEEP com.amazon.tv.support   # cleanyourtv lo conserva por Prime Video
+# KEEP com.amazon.tv.ottssocompanionapp   # inicio de sesión de las apps
+# KEEP com.amazon.whisperjoin.middleware.v2.np   # emparejamiento de dispositivos
