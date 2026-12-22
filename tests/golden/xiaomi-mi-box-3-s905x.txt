@@ -1,0 +1,145 @@
+pkg android.autoinstalls.config.xiaomi.mibox3 disable enabled
+pkg android.autoinstalls.config.xioami.mibox3 disable enabled
+pkg com.android.backupconfirm disable enabled
+pkg com.android.camera2 disable enabled
+pkg com.android.cts.ctsshim disable enabled
+pkg com.android.cts.priv.ctsshim disable enabled
+pkg com.android.htmlviewer disable enabled
+pkg com.android.printspooler disable enabled
+pkg com.android.providers.calendar disable enabled
+pkg com.android.se disable enabled
+pkg com.android.sharedstoragebackup disable enabled
+pkg com.android.wallpaperbackup disable enabled
+pkg com.google.android.feedback disable enabled
+pkg com.google.android.katniss disable enabled
+pkg com.google.android.marvin.talkback disable enabled
+pkg com.google.android.partnersetup disable enabled
+pkg com.google.android.play.games disable enabled
+pkg com.google.android.speech.pumpkin disable enabled
+pkg com.google.android.syncadapters.calendar disable enabled
+pkg com.google.android.syncadapters.contacts disable enabled
+pkg com.google.android.tts disable enabled
+pkg com.google.android.tv disable enabled
+pkg com.google.android.tv.bugreportsender disable enabled
+pkg com.google.android.tvrecommendations disable enabled
+pkg com.google.android.videos disable enabled
+pkg com.google.android.youtube.tvmusic disable enabled
+pkg com.mitv.milinkservice disable enabled
+pkg com.mitv.tvhome.atv disable enabled
+pkg com.mitv.tvhome.michannel disable enabled
+pkg com.mitv.tvhome.mitvplus disable enabled
+pkg com.mitv.videoplayer disable enabled
+pkg com.miui.tv.analytics disable enabled
+pkg com.netflix.ninja disable enabled
+pkg com.xm.webcontent disable enabled
+pkg tv.alphonso.alphonso_eula disable enabled
+set global window_animation_scale 0.25 __UNSET__
+set global transition_animation_scale 0.25 __UNSET__
+set global animator_duration_scale 0.5 __UNSET__
+set secure screensaver_components com.gathin.tvhome/.ClockDream __UNSET__
+set secure screensaver_default_component com.gathin.tvhome/.ClockDream __UNSET__
+set global private_dns_mode hostname __UNSET__
+set global private_dns_specifier p2.freedns.controld.com __UNSET__
+set secure enabled_accessibility_services com.gathin.tvhome/.HomeKeyService __UNSET__
+set secure accessibility_enabled 1 __UNSET__
+op com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND ignore default
+op com.crunchyroll.crunchyroid RUN_ANY_IN_BACKGROUND ignore default
+
+# apply
+tvopt_run pm disable-user --user 0 android.autoinstalls.config.xiaomi.mibox3
+tvopt_run pm disable-user --user 0 android.autoinstalls.config.xioami.mibox3
+tvopt_run pm disable-user --user 0 com.android.backupconfirm
+tvopt_run pm disable-user --user 0 com.android.camera2
+tvopt_run pm disable-user --user 0 com.android.cts.ctsshim
+tvopt_run pm disable-user --user 0 com.android.cts.priv.ctsshim
+tvopt_run pm disable-user --user 0 com.android.htmlviewer
+tvopt_run pm disable-user --user 0 com.android.printspooler
+tvopt_run pm disable-user --user 0 com.android.providers.calendar
+tvopt_run pm disable-user --user 0 com.android.se
+tvopt_run pm disable-user --user 0 com.android.sharedstoragebackup
+tvopt_run pm disable-user --user 0 com.android.wallpaperbackup
+tvopt_run pm disable-user --user 0 com.google.android.feedback
+tvopt_run pm disable-user --user 0 com.google.android.katniss
+tvopt_run pm disable-user --user 0 com.google.android.marvin.talkback
+tvopt_run pm disable-user --user 0 com.google.android.partnersetup
+tvopt_run pm disable-user --user 0 com.google.android.play.games
+tvopt_run pm disable-user --user 0 com.google.android.speech.pumpkin
+tvopt_run pm disable-user --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm disable-user --user 0 com.google.android.syncadapters.contacts
+tvopt_run pm disable-user --user 0 com.google.android.tts
+tvopt_run pm disable-user --user 0 com.google.android.tv
+tvopt_run pm disable-user --user 0 com.google.android.tv.bugreportsender
+tvopt_run pm disable-user --user 0 com.google.android.tvrecommendations
+tvopt_run pm disable-user --user 0 com.google.android.videos
+tvopt_run pm disable-user --user 0 com.google.android.youtube.tvmusic
+tvopt_run pm disable-user --user 0 com.mitv.milinkservice
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.atv
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.michannel
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.mitvplus
+tvopt_run pm disable-user --user 0 com.mitv.videoplayer
+tvopt_run pm disable-user --user 0 com.miui.tv.analytics
+tvopt_run pm disable-user --user 0 com.netflix.ninja
+tvopt_run pm disable-user --user 0 com.xm.webcontent
+tvopt_run pm disable-user --user 0 tv.alphonso.alphonso_eula
+tvopt_run settings put global window_animation_scale '0.25'
+tvopt_run settings put global transition_animation_scale '0.25'
+tvopt_run settings put global animator_duration_scale '0.5'
+tvopt_run settings put secure screensaver_components 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put secure screensaver_default_component 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put global private_dns_mode 'hostname'
+tvopt_run settings put global private_dns_specifier 'p2.freedns.controld.com'
+tvopt_run settings put secure enabled_accessibility_services 'com.gathin.tvhome/.HomeKeyService'
+tvopt_run settings put secure accessibility_enabled '1'
+tvopt_run cmd appops set com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.crunchyroll.crunchyroid RUN_ANY_IN_BACKGROUND ignore
+
+# undo
+tvopt_run cmd appops set com.crunchyroll.crunchyroid RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND default
+tvopt_run settings delete secure accessibility_enabled
+tvopt_run settings delete secure enabled_accessibility_services
+tvopt_run settings delete global private_dns_specifier
+tvopt_run settings delete global private_dns_mode
+tvopt_run settings delete secure screensaver_default_component
+tvopt_run settings delete secure screensaver_components
+tvopt_run settings delete global animator_duration_scale
+tvopt_run settings delete global transition_animation_scale
+tvopt_run settings delete global window_animation_scale
+tvopt_run pm enable --user 0 tv.alphonso.alphonso_eula
+tvopt_run pm enable --user 0 com.xm.webcontent
+tvopt_run pm enable --user 0 com.netflix.ninja
+tvopt_run pm enable --user 0 com.miui.tv.analytics
+tvopt_run pm enable --user 0 com.mitv.videoplayer
+tvopt_run pm enable --user 0 com.mitv.tvhome.mitvplus
+tvopt_run pm enable --user 0 com.mitv.tvhome.michannel
+tvopt_run pm enable --user 0 com.mitv.tvhome.atv
+tvopt_run pm enable --user 0 com.mitv.milinkservice
+tvopt_run pm enable --user 0 com.google.android.youtube.tvmusic
+tvopt_run pm enable --user 0 com.google.android.videos
+tvopt_run pm enable --user 0 com.google.android.tvrecommendations
+tvopt_run pm enable --user 0 com.google.android.tv.bugreportsender
+tvopt_run pm enable --user 0 com.google.android.tv
+tvopt_run pm enable --user 0 com.google.android.tts
+tvopt_run pm enable --user 0 com.google.android.syncadapters.contacts
+tvopt_run pm enable --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm enable --user 0 com.google.android.speech.pumpkin
+tvopt_run pm enable --user 0 com.google.android.play.games
+tvopt_run pm enable --user 0 com.google.android.partnersetup
+tvopt_run pm enable --user 0 com.google.android.marvin.talkback
+tvopt_run pm enable --user 0 com.google.android.katniss
+tvopt_run pm enable --user 0 com.google.android.feedback
+tvopt_run pm enable --user 0 com.android.wallpaperbackup
+tvopt_run pm enable --user 0 com.android.sharedstoragebackup
+tvopt_run pm enable --user 0 com.android.se
+tvopt_run pm enable --user 0 com.android.providers.calendar
+tvopt_run pm enable --user 0 com.android.printspooler
+tvopt_run pm enable --user 0 com.android.htmlviewer
+tvopt_run pm enable --user 0 com.android.cts.priv.ctsshim
+tvopt_run pm enable --user 0 com.android.cts.ctsshim
+tvopt_run pm enable --user 0 com.android.camera2
+tvopt_run pm enable --user 0 com.android.backupconfirm
+tvopt_run pm enable --user 0 android.autoinstalls.config.xioami.mibox3
+tvopt_run pm enable --user 0 android.autoinstalls.config.xiaomi.mibox3

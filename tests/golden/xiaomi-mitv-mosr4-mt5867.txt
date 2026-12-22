@@ -1,0 +1,103 @@
+pkg android.autoinstalls.config.xiaomi.amelie disable enabled
+pkg com.android.printspooler disable enabled
+pkg com.google.android.apps.tv.dreamx disable enabled
+pkg com.google.android.feedback disable enabled
+pkg com.google.android.katniss disable enabled
+pkg com.google.android.marvin.talkback disable enabled
+pkg com.google.android.onetimeinitializer disable enabled
+pkg com.google.android.partnersetup disable enabled
+pkg com.google.android.play.games disable enabled
+pkg com.google.android.syncadapters.calendar disable enabled
+pkg com.google.android.tts disable enabled
+pkg com.google.android.tungsten.setupwraith disable enabled
+pkg com.google.android.videos disable enabled
+pkg com.google.android.youtube.tvmusic disable enabled
+pkg com.mitv.gallery disable enabled
+pkg com.mitv.tvhome.atv uninstall enabled
+pkg com.mitv.tvhome.michannel disable enabled
+pkg com.mitv.tvhome.mitvplus disable enabled
+pkg com.mitv.tvhome.oemtab disable enabled
+pkg com.miui.tv.analytics disable enabled
+pkg com.xiaomi.mimusic2 disable enabled
+pkg com.xiaomi.mitv.manualhelp disable enabled
+pkg com.xiaomi.mitv.smartshare disable enabled
+pkg com.xiaomi.mitv.updateservice disable enabled
+pkg com.xiaomi.statistic disable enabled
+pkg com.xiaomi.wfdsinkhelperservice disable enabled
+pkg com.xm.webcontent disable enabled
+pkg fusion.android.tv.demo disable enabled
+set global window_animation_scale 0.5 __UNSET__
+set global transition_animation_scale 0.5 __UNSET__
+set global animator_duration_scale 0.5 __UNSET__
+set secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService __UNSET__
+set secure accessibility_enabled 1 __UNSET__
+
+# apply
+tvopt_run pm disable-user --user 0 android.autoinstalls.config.xiaomi.amelie
+tvopt_run pm disable-user --user 0 com.android.printspooler
+tvopt_run pm disable-user --user 0 com.google.android.apps.tv.dreamx
+tvopt_run pm disable-user --user 0 com.google.android.feedback
+tvopt_run pm disable-user --user 0 com.google.android.katniss
+tvopt_run pm disable-user --user 0 com.google.android.marvin.talkback
+tvopt_run pm disable-user --user 0 com.google.android.onetimeinitializer
+tvopt_run pm disable-user --user 0 com.google.android.partnersetup
+tvopt_run pm disable-user --user 0 com.google.android.play.games
+tvopt_run pm disable-user --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm disable-user --user 0 com.google.android.tts
+tvopt_run pm disable-user --user 0 com.google.android.tungsten.setupwraith
+tvopt_run pm disable-user --user 0 com.google.android.videos
+tvopt_run pm disable-user --user 0 com.google.android.youtube.tvmusic
+tvopt_run pm disable-user --user 0 com.mitv.gallery
+tvopt_run pm uninstall -k --user 0 com.mitv.tvhome.atv
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.michannel
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.mitvplus
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.oemtab
+tvopt_run pm disable-user --user 0 com.miui.tv.analytics
+tvopt_run pm disable-user --user 0 com.xiaomi.mimusic2
+tvopt_run pm disable-user --user 0 com.xiaomi.mitv.manualhelp
+tvopt_run pm disable-user --user 0 com.xiaomi.mitv.smartshare
+tvopt_run pm disable-user --user 0 com.xiaomi.mitv.updateservice
+tvopt_run pm disable-user --user 0 com.xiaomi.statistic
+tvopt_run pm disable-user --user 0 com.xiaomi.wfdsinkhelperservice
+tvopt_run pm disable-user --user 0 com.xm.webcontent
+tvopt_run pm disable-user --user 0 fusion.android.tv.demo
+tvopt_run settings put global window_animation_scale '0.5'
+tvopt_run settings put global transition_animation_scale '0.5'
+tvopt_run settings put global animator_duration_scale '0.5'
+tvopt_run settings put secure enabled_accessibility_services 'com.gathin.tvhome/com.gathin.tvhome.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService'
+tvopt_run settings put secure accessibility_enabled '1'
+
+# undo
+tvopt_run settings delete secure accessibility_enabled
+tvopt_run settings delete secure enabled_accessibility_services
+tvopt_run settings delete global animator_duration_scale
+tvopt_run settings delete global transition_animation_scale
+tvopt_run settings delete global window_animation_scale
+tvopt_run pm enable --user 0 fusion.android.tv.demo
+tvopt_run pm enable --user 0 com.xm.webcontent
+tvopt_run pm enable --user 0 com.xiaomi.wfdsinkhelperservice
+tvopt_run pm enable --user 0 com.xiaomi.statistic
+tvopt_run pm enable --user 0 com.xiaomi.mitv.updateservice
+tvopt_run pm enable --user 0 com.xiaomi.mitv.smartshare
+tvopt_run pm enable --user 0 com.xiaomi.mitv.manualhelp
+tvopt_run pm enable --user 0 com.xiaomi.mimusic2
+tvopt_run pm enable --user 0 com.miui.tv.analytics
+tvopt_run pm enable --user 0 com.mitv.tvhome.oemtab
+tvopt_run pm enable --user 0 com.mitv.tvhome.mitvplus
+tvopt_run pm enable --user 0 com.mitv.tvhome.michannel
+tvopt_run cmd package install-existing --user 0 com.mitv.tvhome.atv
+tvopt_run pm enable --user 0 com.mitv.gallery
+tvopt_run pm enable --user 0 com.google.android.youtube.tvmusic
+tvopt_run pm enable --user 0 com.google.android.videos
+tvopt_run pm enable --user 0 com.google.android.tungsten.setupwraith
+tvopt_run pm enable --user 0 com.google.android.tts
+tvopt_run pm enable --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm enable --user 0 com.google.android.play.games
+tvopt_run pm enable --user 0 com.google.android.partnersetup
+tvopt_run pm enable --user 0 com.google.android.onetimeinitializer
+tvopt_run pm enable --user 0 com.google.android.marvin.talkback
+tvopt_run pm enable --user 0 com.google.android.katniss
+tvopt_run pm enable --user 0 com.google.android.feedback
+tvopt_run pm enable --user 0 com.google.android.apps.tv.dreamx
+tvopt_run pm enable --user 0 com.android.printspooler
+tvopt_run pm enable --user 0 android.autoinstalls.config.xiaomi.amelie
