@@ -18,7 +18,7 @@ from tvopt.core.device import SERIAL_PROPS, Device, adopt_legacy, fingerprint
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.manifests import COSTS, load_appops, load_packages, load_props, load_protected, load_settings
-from tvopt.core.profile import PROFILE_ID_RE, ROOT, ProfileError, load_env, profiles_dir
+from tvopt.core.profile import PROFILE_ID_RE, ROOT, ProfileError, load_env, profile_file, profiles_dir
 from tvopt.features.changes import BY_NAME
 from tvopt.platforms.android import audit, perf, plan, snapshot
 from tvopt.platforms.android.adb import Adb, AdbError
@@ -156,18 +156,18 @@ def load_wants(pdir: Path, action: str) -> Wants:
     protected = load_protected(PROTECTED_LIST)
     w = Wants(with_settings="settings" in files)
     if "packages" in files:
-        load_packages(pdir / "packages.remove", protected, w.pkgs, w.costs)
+        load_packages(profile_file(pdir, "packages.remove"), protected, w.pkgs, w.costs)
         always = set(w.pkgs)
-        load_packages(pdir / "packages.caution", protected, w.pkgs, w.costs)
+        load_packages(profile_file(pdir, "packages.caution"), protected, w.pkgs, w.costs)
         w.optional = set(w.pkgs) - always
     if "settings" in files:
-        load_settings(pdir / "settings.conf", w.sets, w.set_order)
+        load_settings(profile_file(pdir, "settings.conf"), w.sets, w.set_order)
     if "remap" in files:  # los botones del mando son ajustes, con el mismo formato
-        load_settings(pdir / "remap.conf", w.sets, w.set_order)
+        load_settings(profile_file(pdir, "remap.conf"), w.sets, w.set_order)
     if "appops" in files:
-        load_appops(pdir / "appops.conf", protected, w.ops, w.op_order)
+        load_appops(profile_file(pdir, "appops.conf"), protected, w.ops, w.op_order)
     if "props" in files:
-        load_props(pdir / "props.conf", w.props, w.prop_order)
+        load_props(profile_file(pdir, "props.conf"), w.props, w.prop_order)
     return w
 
 

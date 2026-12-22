@@ -1,3 +1,6 @@
+# La capa privada de quien mantiene varias teles: su propio repositorio, clonado aquí
+/private/
+
 # Backups de cada TV: contienen android_id y otros datos del dispositivo
 profiles/*/backups/
 

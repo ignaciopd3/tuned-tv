@@ -21,6 +21,8 @@ tvopt/features/        what can be done to a TV: changes/ (one module per kind o
 tvopt/setup/           what this computer needs, and finding TVs on the network
 profiles/<tv>/         one folder per TV model: profile.env, packages.remove, packages.caution, settings.conf,
                        appops.conf, props.conf, remap.conf, launcher/config.json, README.md
+private/               optional and git-ignored: a maintainer's own repository, cloned here. private/profiles/<tv>/<file>
+                       replaces that file of the public profile; private/privacidad.txt adds rules to the privacy scan
 profiles/_template/    start here for a new model
 lib/protected.list     packages no profile may touch (the engine refuses them)
 launcher/              patches on top of cleanyourtv (version in launcher/patches/BASE), shared add-ons and wallpapers

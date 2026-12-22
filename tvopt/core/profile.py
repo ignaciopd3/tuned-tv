@@ -28,9 +28,20 @@ def profiles_dir() -> Path:
     return Path(os.environ.get("TV_OPT_PROFILES_DIR") or ROOT / "profiles")
 
 
+def private_dir() -> Path:
+    """La capa privada de quien mantiene varias teles: un repositorio suyo clonado en private/, que git ignora."""
+    return Path(os.environ.get("TVOPT_PRIVATE_DIR") or ROOT / "private")
+
+
+def profile_file(profile_dir: Path, name: str) -> Path:
+    """Un archivo del perfil: el de private/profiles/<tele>/ si existe; si no, el público (exista o no)."""
+    own = private_dir() / "profiles" / profile_dir.name / name
+    return own if own.exists() else profile_dir / name
+
+
 def load_env(profile_dir: Path) -> dict[str, str]:
     """profile.env como diccionario: «CLAVE=valor», comillas y « # comentario» opcionales; exige MATCH_PROP/VALUE."""
-    path = profile_dir / "profile.env"
+    path = profile_file(profile_dir, "profile.env")
     if not path.is_file():
         raise ProfileError(tr("Falta {path}", path=path))
     values: dict[str, str] = {}
