@@ -118,45 +118,56 @@ back when it runs well.
 
 ## Quick start
 
-**You need:** [uv](https://docs.astral.sh/uv/) (it brings its own Python), Android's
-[`adb`](https://developer.android.com/tools/releases/platform-tools) on your PATH (or set `ADB` to its full path), and
-the TV on the same network as your computer.
+**You need:** a computer with Windows, macOS or Linux on the same network as the TV. Nothing else: the first step
+installs what is missing ([uv](https://docs.astral.sh/uv/), which brings its own Python, and Android's `adb`), without
+administrator rights.
 
 ```bash
 git clone https://github.com/ignaciopd3/tuned-tv.git
 cd tuned-tv
-uv sync
+sh setup.sh          # Windows: powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-Or open Claude Code in the repo and say "set up this TV": it prepares the computer, asks every question once, applies
-the full package and does not call the TV done until `run.py check` finds nothing missing. By hand:
+**With Claude Code**, open the repo and say "set up this TV": it finds the TV, asks everything in one or two forms you
+click, shows the plan, applies it and does not call the TV done until `run.py check` finds nothing missing after a cold
+reboot.
 
-1. **Turn on debugging on the TV:** follow the [guide for your system](#supported-systems). Accept the "Allow
-   debugging?" prompt the first time your computer connects.
-2. **Point the tool at the TV:**
+**By hand:**
+
+1. **Turn on debugging on the TV:** follow the [guide for your system](#supported-systems).
+2. **Find it and connect.** Accept the "Allow debugging?" prompt on the TV. From here every command knows the TV and
+   its profile:
    ```bash
-   export TV_SERIAL=<tv-ip>:5555          # Windows PowerShell: $env:TV_SERIAL = "<tv-ip>:5555"
+   uv run run.py scan
+   uv run run.py detect --serial <tv-ip>
    ```
-3. **Measure first**, with the TV idle at its home screen:
+3. **Choose how much to clean:** `safe` (ads and tracking), `moderate` (also factory apps that are not on your home
+   screen) or `aggressive` (also the voice assistant, screen mirroring and the maker's updaters):
    ```bash
-   uv run run.py measure --profile <profile>
+   uv run run.py choose --level moderate --clean-home yes --dns yes
    ```
-4. **See the plan.** Nothing changes yet:
+4. **Measure first**, with the TV idle at its home screen: `uv run run.py measure`
+5. **See the plan.** Nothing changes yet:
    ```bash
-   uv run run.py engine --profile <profile> --action all --dry-run
+   uv run run.py engine --action all --dry-run
    ```
-5. **Apply it** when you agree with the plan, then measure again:
+6. **Install the clean home, apply the plan** and let Home go to it:
    ```bash
-   uv run run.py engine --profile <profile> --action all
-   uv run run.py measure --profile <profile>
+   uv run run.py launcher
+   uv run run.py engine --action all
+   uv run run.py stock-home off
+   uv run run.py check
    ```
-6. **Undo** at any time:
+7. **Undo** at any time:
    ```bash
-   uv run run.py engine --profile <profile> --action rollback --all
+   uv run run.py stock-home on
+   uv run run.py engine --action rollback --all
    ```
+
+Without the clean home: `--clean-home no`, and skip `launcher` and `stock-home`.
 
 Actions: `audit` (read only), `debloat`, `optimize` (settings, app permissions, log levels), `remap` (remote
-buttons), `all`, `rollback`. Add `--include-caution` for the optional packages in `packages.caution`.
+buttons), `all`, `rollback`. [Costs and levels](docs/how-it-works.md#costs-and-levels) explains what each level takes.
 
 Third-party apps: `uv run run.py apps --profile <profile>` installs or updates the ones in the profile's `apps.conf`,
 from [`apps/catalog.json`](apps/catalog.json): always the latest version, only if the package and its author's

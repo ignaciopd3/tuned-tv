@@ -5,7 +5,7 @@ whenever you want. Android TV and Google TV and Fire OS are supported and tested
 guides and are on the way. Start with [README.md](README.md) and [docs/how-it-works.md](docs/how-it-works.md).
 
 **A new TV ("empezamos", "set up this TV", "haz todo para esta tele"): follow `.claude/skills/optimize-tv/SKILL.md` in
-full.**
+full.** A model without a profile: `add-tv-model`. A change to this code: `add-feature`.
 
 ## Map
 
@@ -24,6 +24,8 @@ profiles/<tv>/         one folder per TV model: profile.env, packages.remove, pa
 private/               optional and git-ignored: a maintainer's own repository, cloned here. private/profiles/<tv>/<file>
                        replaces that file of the public profile; private/privacidad.txt adds rules to the privacy scan
 profiles/_template/    start here for a new model
+~/.tv-opt/             outside the repo: tools, caches and devices/<profile>-<id>/ with each TV's backups, measurements
+                       and answers
 lib/protected.list     packages no profile may touch (the engine refuses them)
 launcher/              patches on top of cleanyourtv (version in launcher/patches/BASE), shared add-ons and wallpapers
 tests/                 pytest: unit tests and full scenarios against a simulated TV (tests/fake_*.sh)

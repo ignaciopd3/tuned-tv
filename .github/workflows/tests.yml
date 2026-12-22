@@ -14,3 +14,17 @@ jobs:
       - name: privacy scan
         if: github.repository == 'ignaciopd3/tuned-tv'
         run: uv run python -m tvopt.core.privacy
+  # Un ordenador recién estrenado: sin uv ni adb.
+  new-computer:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - if: runner.os != 'Windows'
+        run: sh setup.sh
+      - if: runner.os == 'Windows'
+        run: powershell -ExecutionPolicy Bypass -File setup.ps1
+      - shell: bash
+        run: PATH="$HOME/.local/bin:$PATH" uv run run.py adb version

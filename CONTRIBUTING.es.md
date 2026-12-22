@@ -132,6 +132,8 @@ uv run python -m tvopt.core.privacy
 - **Python 3.12**, con tipos. `pyright` va en modo estricto en `tvopt/`.
 - **Prueba sin tele:** los escenarios del motor van contra una tele simulada (`tests/fake_adb.sh`,
   `tests/fake_device.sh`). Añade un escenario si cambias el comportamiento del motor.
+- **Dónde va cada cosa:** la tabla de [add-feature](.claude/skills/add-feature/SKILL.md). `tests/test_architecture.py`
+  comprueba las capas, los enlaces y las órdenes que se nombran.
 - **Cambios pequeños y centrados**, una idea por pull request.
 - **Mensajes de commit:** un asunto en imperativo (`Add profile for Sony KD-55X85J`, `Engine: skip packages missing on
   the TV`), y en el cuerpo, el porqué.
