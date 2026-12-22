@@ -11,7 +11,8 @@ from pathlib import Path
 from tvopt import __version__
 from tvopt.adb.client import Adb, AdbError
 from tvopt.android_tv import perf
-from tvopt.commands import choose, detect, scan, setup
+from tvopt.commands import adb as adb_passthrough
+from tvopt.commands import choose, detect, scan, setup, stock_home
 from tvopt.core import current
 from tvopt.core.answers import LEVELS
 from tvopt.core.i18n import language, localize_argparse, tr
@@ -265,8 +266,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="run.py", description=tr("tv-opt: conectar, limpiar y optimizar teles"))
     parser.add_argument("--version", action="version", version=f"tv-opt {__version__}")
     sub = parser.add_subparsers(dest="orden", required=True, metavar=tr("orden"))
-    for command in (setup, scan, detect, choose):
+    for command in (setup, scan, detect, choose, stock_home):
         command.add(sub)
+    sub.add_parser("adb", help=tr("adb sobre la tele actual (adb shell …)"))
     sub.add_parser(
         "motor", aliases=["engine"], help=tr("el motor: foto, auditoría, plan, aplicar y deshacer (motor --help)")
     )
@@ -371,6 +373,8 @@ def main(argv: list[str] | None = None) -> int:
     if args[:1] in (["motor"], ["engine"]):
         # Todo lo que sigue es del motor, también --help: argparse no debe interpretarlo.
         return motor(args[1:])
+    if args[:1] == ["adb"]:
+        return adb_passthrough.run(args[1:])
     parsed = build_parser().parse_args(args)
     if hasattr(parsed, "run"):
         return parsed.run(parsed)

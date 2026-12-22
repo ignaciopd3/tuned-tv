@@ -1,0 +1,17 @@
+# When something fails
+
+| Symptom | What to do |
+|---|---|
+| `scan` finds nothing | The TV is on and on the same network, not a guest one. Otherwise its settings show the IP: `detect --serial <ip>`. |
+| `unauthorized` | The person accepts the prompt on the TV (it comes back after days without use). |
+| `connection refused` | Debugging is off, the IP changed, or the TV rebooted with wireless debugging, which changes port (`run.py adb mdns services` shows it). |
+| Only pairing with a code | `run.py adb pair <ip>:<pairing port> <code>`, then `run.py detect --serial <ip>:<port>`. |
+| Engine exit 3 | The profile is not for this TV: run `detect` again. |
+| Engine exit 4 | The TV does not hold some values: each `Verificación:` line names the key, what it has and what was expected. The rest is applied, with its backup. Usually the firmware writes the value another way or refuses it: copy the TV's exact value into the profile or take the line out, and run again. Roll back only if the TV misbehaves. |
+| `launcher` or `apps` keeps waiting | Something is in front: press Home and leave the remote alone. |
+| `launcher` says it has to compile | [docs/guides/launcher-build.md](../../../docs/guides/launcher-build.md). |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` from `launcher` | The clean home on the TV was signed with another key: bring that computer's `~/.android/debug.keystore`. Uninstalling it wipes its settings; only the person decides that. |
+| The same from `apps` | That app came from elsewhere. Installing the catalog one means uninstalling it, with its sign-ins and data: explain it, and do it only if the person says so. |
+| `INSTALL_FAILED_VERSION_DOWNGRADE` | A newer version is already there: leave it, and install the others with `run.py apps <id> …`. |
+| No internet after the DNS | `run.py choose --dns no`, then `run.py adb shell settings put global private_dns_mode opportunistic`. |
+| `stock-home off` goes back by itself | Another app took Home, usually the first-boot wizard. The engine must disable it first; the README gives the order. |

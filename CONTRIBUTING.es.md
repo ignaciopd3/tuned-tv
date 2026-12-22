@@ -62,6 +62,7 @@ El motor se niega a tocar ninguna tele mientras `MATCH_VALUE` sea `CAMBIAR`.
 - **Lo que tenga un coste** va a `packages.caution`, no a `packages.remove`: actualizadores, envío desde el móvil, voz,
   funciones de imagen y sonido, apps de serie que alguien podría usar. Lo que se queda a propósito va como
   `# KEEP paquete   # por qué`.
+- Detrás del paquete va su coste ([la lista](docs/how-it-works.es.md#costes-y-niveles)): `voice`, `cast`, `updates`…
 - **Nunca** pongas inicios, teclados, wifi, HDMI, DRM, la app de la tele o del sintonizador ni nada de
   `lib/protected.list`; el motor los rechaza de todas formas.
 - `settings.conf`, `appops.conf`, `props.conf` y `remap.conf` son opcionales. Los perfiles del

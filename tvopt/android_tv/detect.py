@@ -20,6 +20,20 @@ PROPS = {
 }
 
 
+# Lo que se abre desde el inicio de una tele, venga de fábrica (Netflix) o de la tienda.
+_TV_APPS = (
+    "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER"
+)
+
+
+def _apps(out: str) -> set[str]:
+    return {line.split("/")[0].strip() for line in out.splitlines() if "/" in line and " " not in line.strip()}
+
+
+def _third(out: str) -> set[str]:
+    return {line.removeprefix("package:") for line in out.splitlines() if line.startswith("package:")}
+
+
 def profiles(root: Path) -> dict[str, dict[str, str]]:
     """profile.env de cada perfil; uno roto no impide detectar la tele (lo dice su propia prueba)."""
     found: dict[str, dict[str, str]] = {}
@@ -42,7 +56,8 @@ def similar(info: dict[str, str], known: dict[str, dict[str, str]]) -> list[str]
 def detect(adb: Adb, profiles_root: Path) -> dict[str, object]:
     known = profiles(profiles_root)
     wanted = sorted({*PROPS.values(), *SERIAL_PROPS, *(env["MATCH_PROP"] for env in known.values())})
-    got = adb.batch({**{f"p{i}": f"getprop {name}" for i, name in enumerate(wanted)}, "apps": "pm list packages -3"})
+    reads = {f"p{i}": f"getprop {name}" for i, name in enumerate(wanted)}
+    got = adb.batch({**reads, "apps": _TV_APPS, "third": "pm list packages -3"})
     props = {name: got.get(f"p{i}", "").strip() for i, name in enumerate(wanted)}
     info = {key: props[name] for key, name in PROPS.items()}
     profile = next((name for name, env in known.items() if props[env["MATCH_PROP"]] == env["MATCH_VALUE"]), None)
@@ -55,5 +70,5 @@ def detect(adb: Adb, profiles_root: Path) -> dict[str, object]:
         "similar": [] if profile else similar(info, known),
         "device": device.id if device else None,
         "seen_before": device is not None and device.path.is_dir(),
-        "user_apps": sorted(line.removeprefix("package:") for line in got.get("apps", "").splitlines() if line),
+        "apps": sorted(_apps(got.get("apps", "")) or _third(got.get("third", ""))),
     }

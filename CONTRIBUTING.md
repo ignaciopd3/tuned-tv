@@ -58,7 +58,7 @@ The engine refuses to touch any TV while `MATCH_VALUE` is `CAMBIAR`.
 - **See what your TV has:** `adb shell pm list packages -s` (system) and `adb shell pm list packages -3` (installed).
 - **One package per line, with its reason:** `com.vendor.ads   # vendor ad service, recommendations on Home`.
 - **Anything with a cost** goes to `packages.caution`, not `packages.remove`: updaters, casting, voice, picture and
-  sound features, preinstalled apps someone might use. Lines kept on purpose stay as `# KEEP package   # why`.
+  sound features, preinstalled apps someone might use. Name the cost after the package ([the list](docs/how-it-works.md#costs-and-levels)). Lines kept on purpose stay as `# KEEP package   # why`.
 - **Never** list launchers, keyboards, Wi-Fi, HDMI, DRM, the TV/tuner app or anything in `lib/protected.list`; the
   engine refuses them anyway.
 - `settings.conf`, `appops.conf`, `props.conf` and `remap.conf` are optional. The [Fire TV](profiles/fire-tv-4k-max-aftka/)

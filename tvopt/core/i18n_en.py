@@ -51,6 +51,31 @@ EN: dict[str, str] = {
     "En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)": (
         "This TV was set to keep its stock home (run.py choose --clean-home yes)"
     ),
+    # ---- inicio de serie y adb
+    "El inicio limpio no está instalado: antes, run.py launcher": (
+        "The clean home is not installed: run run.py launcher first"
+    ),
+    "El inicio ya es el limpio": "Home is already the clean one",
+    "No se pudo saber cuál es el inicio de serie: no se toca": (
+        "Could not tell which the stock home is: leaving it alone"
+    ),
+    "Home pasó a {home} y no al inicio limpio: se ha vuelto al de serie": (
+        "Home went to {home} instead of the clean home: back to the stock one"
+    ),
+    "Inicio de serie ({pkg}) deshabilitado: Home abre el limpio": (
+        "Stock home ({pkg}) disabled: Home opens the clean one"
+    ),
+    "No consta qué inicio de serie se deshabilitó: el README del perfil dice cómo volver": (
+        "There is no record of which stock home was disabled: the profile's README says how to go back"
+    ),
+    "Home sigue en {home}: elige el inicio de serie en los ajustes de la tele": (
+        "Home is still {home}: pick the stock home in the TV's settings"
+    ),
+    "Home vuelve a ser el inicio de serie ({pkg})": "Home is the stock one again ({pkg})",
+    "off: Home pasa al inicio limpio; on: vuelve al de serie": (
+        "off: Home goes to the clean home; on: back to the stock one"
+    ),
+    "adb sobre la tele actual (adb shell …)": "adb on the current TV (adb shell …)",
     # ---- carpeta de cada aparato
     "{path} tiene copias de otra tele del mismo modelo: no se usan con esta": (
         "{path} holds backups of another TV of the same model: not used with this one"

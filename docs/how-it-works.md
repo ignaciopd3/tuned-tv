@@ -18,7 +18,7 @@ means "nothing of that kind".
 | File | What it holds | Format |
 |---|---|---|
 | `profile.env` | Name and the property that identifies the model; the engine refuses any TV that does not match | `PROFILE_NAME=…`, `MATCH_PROP=ro.…`, `MATCH_VALUE=…` |
-| `packages.remove` | Packages to disable | `package [disable\|uninstall]   # reason` |
+| `packages.remove` | Packages to disable | `package [disable\|uninstall] [cost]   # reason` |
 | `packages.caution` | Optional packages, only with `--include-caution`; `# KEEP package` documents what stays on purpose | same |
 | `settings.conf` | Android settings | `system\|secure\|global  key  value   # reason` |
 | `appops.conf` | App permissions, such as background work | `package OPERATION mode   # reason` (`allow`, `ignore`, `deny`, `default`, `foreground`) |
@@ -29,6 +29,24 @@ means "nothing of that kind".
 
 `lib/protected.list` lists packages that no profile can touch: launchers, keyboards, Wi-Fi, HDMI, DRM, the TV app and
 Prime Video on Fire OS. The engine also protects whichever keyboard is active on each TV.
+
+### Costs and levels
+
+A package that someone may miss carries its cost: `apps` (a factory app), `home` (only serves the stock home), `voice`,
+`cast`, `updates`, `remote` (pairing Bluetooth remotes) or `access` (screen reader). `--level`, or what `run.py choose`
+saved for that TV, decides what goes:
+
+| Level | Disables |
+|---|---|
+| `safe` | `packages.remove`, except what has a cost |
+| `moderate` | also what has no cost in `packages.caution`, and the factory `apps` that are not on the dock |
+| `aggressive` | everything, like `--include-caution` |
+
+What is marked `home` goes at any level if the clean home was chosen, and stays if it was refused. Without a level,
+`packages.remove` goes whole and `packages.caution` only with `--include-caution`, as always.
+
+`run.py choose` keeps what each household wants (level, what stays, apps, dock, DNS) in
+`~/.tv-opt/devices/<profile>-<id>/answers.json`. The profile is never edited for one house.
 
 ## The engine
 
