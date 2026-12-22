@@ -1,0 +1,96 @@
+From cce9196a8eac22fc91fbcd34479dc8817ad04d33 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:10:08 +0100
+Subject: [PATCH] stock_home_redirect: send the launch again while the stock
+ home stays in front
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .../com/gathin/tvhome/HomeKeyService.java     | 24 ++++++++++++++++++-
+ .../com/gathin/tvhome/HomeKeyServiceTest.java |  7 ++++++
+ 2 files changed, 30 insertions(+), 1 deletion(-)
+
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+index 7b8b0823..60af71c1 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+@@ -436,6 +436,7 @@ public class HomeKeyService extends AccessibilityService {
+      *  Android 11+ also refuses the start while no window of ours is visible ("Background activity start ...
+      *  callingUidHasAnyVisibleWindow: false", seen at boot on Fire OS 8), so it waits for the cover's first draw. */
+     private void redirectStockHome() {
++        relaunches = 0;
+         clearPendingLaunch();
+         boolean covered = cover == null || cover.getVisibility() == View.VISIBLE;
+         showCover();
+@@ -452,6 +453,22 @@ public class HomeKeyService extends AccessibilityService {
+         handler.postDelayed(launchFallback, LAUNCH_FALLBACK_MS);
+     }
+ 
++    /** Android can still refuse that launch (seen on a Home press on an AFTKM: the cover had drawn, but didn't count
++     *  as visible yet) and says nothing, so while the stock home stays in front it is sent again. Also from dumbtv. */
++    static final int MAX_RELAUNCHES = 6;
++    private static final long RELAUNCH_MS = 500;
++    private int relaunches;
++    private final Runnable relaunch = () -> {
++        if (!relaunch(onStockHome, relaunches)) return;
++        relaunches++;
++        showCover();
++        launchOverStockHome(0);
++    };
++
++    static boolean relaunch(boolean stockHomeInFront, int done) {
++        return stockHomeInFront && done < MAX_RELAUNCHES;
++    }
++
+     private ViewTreeObserver.OnPreDrawListener pendingDraw;
+     private final Runnable launchFallback = () -> {
+         clearPendingLaunch();
+@@ -460,6 +477,7 @@ public class HomeKeyService extends AccessibilityService {
+ 
+     private void clearPendingLaunch() {
+         handler.removeCallbacks(launchFallback);
++        handler.removeCallbacks(relaunch);
+         if (pendingDraw != null && cover != null) cover.getViewTreeObserver().removeOnPreDrawListener(pendingDraw);
+         pendingDraw = null;
+     }
+@@ -471,6 +489,8 @@ public class HomeKeyService extends AccessibilityService {
+             return;
+         }
+         alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + delayMs, homePending());
++        handler.removeCallbacks(relaunch);
++        handler.postDelayed(relaunch, delayMs + RELAUNCH_MS);
+     }
+ 
+     /** Another app came up: drop a launch still queued (an update can reset min_futurity) so it can't pull it back. */
+@@ -590,7 +610,9 @@ public class HomeKeyService extends AccessibilityService {
+     /** MainActivity has the screen: the cover over the stock home can go. */
+     static void homeShown() {
+         HomeKeyService service = running;
+-        if (service != null) service.uncover();
++        if (service == null) return;
++        service.handler.removeCallbacks(service.relaunch);
++        service.uncover();
+     }
+ 
+     /** How long power_on_home stays armed after the screen turns on without a reboot. */
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java b/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
+index 1bbcee0d..8d346ed6 100644
+--- a/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
++++ b/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
+@@ -75,6 +75,13 @@ public class HomeKeyServiceTest {
+         assertTrue(HomeKeyService.parseRedirects(Arrays.asList("", "nocolon", ":com.b", "com.a:", "com.a:com.a")).isEmpty());
+     }
+ 
++    @Test public void aRefusedLaunchOverTheStockHomeIsTriedAgainAFewTimes() {
++        assertTrue(HomeKeyService.relaunch(true, 0));
++        assertTrue(HomeKeyService.relaunch(true, HomeKeyService.MAX_RELAUNCHES - 1));
++        assertFalse(HomeKeyService.relaunch(true, HomeKeyService.MAX_RELAUNCHES));   // never for ever
++        assertFalse(HomeKeyService.relaunch(false, 0));   // ours, or another app, is in front
++    }
++
+     @Test public void bootKeepsCheckingUntilSomethingElseIsInFront() {
+         java.util.Set<String> stock = java.util.Collections.singleton("com.amazon.tv.launcher.ui.HomeActivity_vNext");
+         assertTrue(HomeKeyService.keepCheckingAtBoot(null, stock));   // nothing on screen yet
+-- 
+2.56.1.windows.2
+
