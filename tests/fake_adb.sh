@@ -11,6 +11,7 @@ case $cmd in
     st=$(cat "$FAKE_TV/state" 2>/dev/null || echo device)
     if [[ $st == device ]]; then echo device; else echo "error: device $st" >&2; exit 1; fi ;;
   push) mkdir -p "$FAKE_TV/files"; cp "$1" "$FAKE_TV/files/${2##*/}" ;;
+  pull) cp "$FAKE_TV/files/${1##*/}" "$2" ;;
   shell) exec bash -c "source '$HERE/fake_device.sh'; $*" ;;
   *) echo "fake adb: no soportado: $cmd" >&2; exit 1 ;;
 esac

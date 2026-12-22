@@ -164,6 +164,15 @@ encuentra nada pendiente después de un reinicio en frío.
    uv run run.py motor --action rollback --all
    ```
 
+### Desde otro ordenador, u otra persona
+
+La tele lleva encima la copia para deshacer y lo que se eligió, así que no hace falta el ordenador que la preparó:
+clona el repo en el que tengas, di «empezamos» y podrás cambiar lo que quieras o «dejar la tele de fábrica». Esa copia
+solo se lee por ADB, con la depuración activada, y se borra si restableces la tele.
+
+¿Se preparó antes de diciembre de 2026 y no la lleva? Conéctala una vez al ordenador que la preparó y aplica el plan. Si
+ya no lo tienes, `motor --action factory` devuelve lo que el perfil quita o cambia, menos los botones del mando.
+
 Sin el inicio limpio: `--clean-home no`, y sáltate `launcher` y `stock-home`.
 
 Acciones: `audit` (solo lectura), `debloat`, `optimize` (ajustes, permisos de apps y niveles de registro), `remap`

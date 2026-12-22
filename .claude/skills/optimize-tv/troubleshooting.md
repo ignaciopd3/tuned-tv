@@ -10,7 +10,7 @@
 | Engine exit 4 | The TV does not hold some values: each `Verificación:` line names the key, what it has and what was expected. The rest is applied, with its backup. Usually the firmware writes the value another way or refuses it: copy the TV's exact value into the profile or take the line out, and run again. Roll back only if the TV misbehaves. |
 | `launcher` or `apps` keeps waiting | Something is in front: press Home and leave the remote alone. |
 | `launcher` says it has to compile | [docs/guides/launcher-build.md](../../../docs/guides/launcher-build.md). |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` from `launcher` | The clean home on the TV was signed with another key: bring that computer's `~/.android/debug.keystore`. Uninstalling it wipes its settings; only the person decides that. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` from `launcher` | The clean home on the TV was signed with another key: either bring that computer's key ([where it is](../../../docs/guides/launcher-build.md#the-signing-key)) or, if the person agrees, replace it: `stock-home on`, `launcher --remove`, `launcher`, `stock-home off`. The dock and theme come back from the TV's copy; what was set on the clean home itself is lost. |
 | The same from `apps` | That app came from elsewhere. Installing the catalog one means uninstalling it, with its sign-ins and data: explain it, and do it only if the person says so. |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | A newer version is already there: leave it, and install the others with `run.py apps <id> …`. |
 | No internet after the DNS | `run.py choose --dns no`, then `run.py adb shell settings put global private_dns_mode opportunistic`. |

@@ -195,7 +195,7 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "Diagnóstico Wi-Fi incompleto (audit/wifi.txt)": "Incomplete Wi-Fi diagnosis (audit/wifi.txt)",
     "No se pudieron leer las rutas de APK": "Could not read the APK paths",
     # ---- motor
-    "Uso: run.py motor --profile <nombre> --action <audit|debloat|optimize|remap|all|rollback> [opciones]\n"
+    "Uso: run.py motor --profile <nombre> --action <audit|debloat|optimize|remap|all|rollback|factory> [opciones]\n"
     "  --serial <ip:puerto>  TV destino (por defecto, variable TV_SERIAL)\n"
     "  --dry-run             calcula y guarda el plan sin tocar la TV\n"
     "  --include-caution     incluye packages.caution en debloat/all\n"
@@ -203,8 +203,9 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "  --json                una línea con el resumen; el detalle queda en la carpeta del run\n"
     "  --from <run>          rollback de un run concreto (nombre de su carpeta en backups/)\n"
     "  --all                 rollback de todos los runs pendientes, del más reciente al más antiguo\n"
+    "  factory: sin copias que deshacer, devuelve lo que el perfil quita o cambia (los botones del mando, no)\n"
     "Salida: 0 ok · 1 error · 2 uso/perfil inválido · 3 TV distinta al perfil · 4 verificación fallida": (
-        "Usage: run.py engine --profile <name> --action <audit|debloat|optimize|remap|all|rollback> [options]\n"
+        "Usage: run.py engine --profile <name> --action <audit|debloat|optimize|remap|all|rollback|factory> [options]\n"
         "  --serial <ip:port>    target TV (default: the TV_SERIAL variable)\n"
         "  --dry-run             works out and saves the plan without touching the TV\n"
         "  --include-caution     includes packages.caution in debloat/all\n"
@@ -212,6 +213,7 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
         "  --json                one line with the summary; the detail stays in the run's folder\n"
         "  --from <run>          rolls back one run (its folder name in backups/)\n"
         "  --all                 rolls back every pending run, newest first\n"
+        "  factory: with no backups to undo, brings back what the profile removes or changes (not the remote buttons)\n"
         "Exit: 0 ok · 1 error · 2 usage/invalid profile · 3 TV differs from the profile · 4 check failed"
     ),
     "Run {run} · perfil {profile} · acción {action}{dry}": "Run {run} · profile {profile} · action {action}{dry}",
@@ -743,6 +745,27 @@ You can ask for several. The files are kept in .tv-opt/pc-games in your home fol
         "checks what the TV still lacks of what the profile asks for, changing nothing"
     ),
     "también lo opcional (packages.caution)": "also the optional ones (packages.caution)",
+    # ---- cualquier ordenador
+    "No se pudo leer la copia que lleva la tele ({detail}): sigo con la de este ordenador": (
+        "Could not read the copy the TV carries ({detail}): carrying on with this computer's"
+    ),
+    "La tele no se queda con su copia ({detail}): solo se podrá deshacer aquí": (
+        "The TV does not keep its copy ({detail}): it can only be undone from here"
+    ),
+    "Copia para deshacer guardada también en la tele: sirve desde cualquier ordenador": (
+        "Undo copy saved on the TV too: it works from any computer"
+    ),
+    "Hay copias de esta tele, que la dejan más exacta: antes, --action rollback --all": (
+        "This TV has backups, which restore it more exactly: first, --action rollback --all"
+    ),
+    "desinstala el inicio limpio y sus complementos, con el inicio de serie ya de vuelta": (
+        "uninstalls the clean home and its add-ons, once the stock home is back"
+    ),
+    "El inicio de serie no está de vuelta: antes, run.py stock-home on": (
+        "The stock home is not back: first, run.py stock-home on"
+    ),
+    "No se pudo desinstalar {pkg}: {said}": ("Could not uninstall {pkg}: {said}"),
+    "Desinstalado {pkg}": ("Uninstalled {pkg}"),
 }
 
 # Los textos propios de argparse, en español (en inglés salen tal cual).

@@ -37,8 +37,9 @@ turns debugging off in Developer options.
 ## 5. Say what is left
 
 - What was done, what no longer works and the figures.
-- **On someone else's computer:** keep this folder and `~/.tv-opt/`. Its `devices/` folder is what undoes the changes;
-  it holds the TV's identifiers, so it is not to be shared.
-- To undo everything: `uv run run.py stock-home on`, then `uv run run.py engine --action rollback --all`.
+- **From now on, any computer will do:** the TV carries its backups and choices, readable only over ADB. Whoever has
+  Claude Code clones this repo and says "empezamos" to change it, or "deja la tele de fábrica". `~/.tv-opt/devices/`
+  keeps a second copy; it holds the TV's identifiers, so it is not to be shared.
+- To undo everything: [undo.md](undo.md).
 - What only they can do: the weather city, signing in to apps, and logging out of Claude on this computer.
 - New model, or a real fix to a profile: offer to publish it (skill `add-tv-model`, step 5).

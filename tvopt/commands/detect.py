@@ -6,6 +6,7 @@ import argparse
 
 from tvopt.commands import Subparsers
 from tvopt.core import current
+from tvopt.core.device import Device
 from tvopt.core.i18n import tr
 from tvopt.core.log import Log
 from tvopt.core.output import emit
@@ -21,7 +22,7 @@ def add(sub: Subparsers) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    from tvopt.platforms.android import detect
+    from tvopt.platforms.android import detect, memory
 
     log = Log()
     serial = current.serial(args.serial)
@@ -32,6 +33,10 @@ def run(args: argparse.Namespace) -> int:
         adb = Adb(serial if ":" in serial or "." not in serial else f"{serial}:5555", warn=log.warn, info=log.info)
         adb.connect()
         info = detect.detect(adb, profiles_dir())
+        if info["profile"] and info["device"]:
+            folder = Device(str(info["profile"]), str(info["device"]))
+            memory.load(adb, folder, log)
+            info["seen_before"] = folder.path.is_dir()
     except (AdbError, ValueError) as e:
         log.error(str(e))
         return 1

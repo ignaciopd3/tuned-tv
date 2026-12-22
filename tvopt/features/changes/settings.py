@@ -22,7 +22,8 @@ class Settings:
                 undo = f"tvopt_run settings delete {name}"
             else:
                 undo = f"tvopt_run settings put {name} '{prev.replace(chr(39), _SQ)}'"
-            yield Change(f"set {name} {value} {prev}", f"tvopt_run settings put {name} '{value}'", undo)
+            put = f"tvopt_run settings put {name} '{value}'" if value != UNSET else f"tvopt_run settings delete {name}"
+            yield Change(f"set {name} {value} {prev}", put, undo)
 
     def verdict(self, line: Fields, snap: Snap) -> Verdict:
         _kind, ns, key, value, before = line
@@ -31,4 +32,4 @@ class Settings:
     def describe(self, line: Fields) -> str:
         _kind, ns, key, value, before = line
         prev = tr("(sin definir)") + before[len(UNSET) :] if before.startswith(UNSET) else before
-        return f"  settings  {ns} {key}: {prev} -> {value}"
+        return f"  settings  {ns} {key}: {prev} -> {tr('(sin definir)') if value == UNSET else value}"

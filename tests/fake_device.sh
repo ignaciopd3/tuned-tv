@@ -102,6 +102,13 @@ dumpsys() {
 
 # Rutas de la TV → files/ (solo importa el nombre del fichero)
 sh() { source "$FAKE_TV/files/${1##*/}"; }
+ls() { [[ -e $FAKE_TV/files/${1##*/} ]] && echo "$1"; }
+chmod() { :; }
+mv() { # las de /data/local/tmp son files/; las del propio simulador, tal cual
+  local -a a=(); local x
+  for x in "$@"; do if [[ $x == /data/local/tmp/* ]]; then a+=("$FAKE_TV/files/${x##*/}"); else a+=("$x"); fi; done
+  command mv "${a[@]}"
+}
 rm() {
   local a
   for a in "$@"; do
