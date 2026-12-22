@@ -15,6 +15,7 @@ from pathlib import Path
 
 from tvopt.adb.client import Adb, AdbError
 from tvopt.android_tv import audit, perf, plan, snapshot
+from tvopt.core.device import SERIAL_PROPS, Device, adopt_legacy, fingerprint
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.manifests import load_appops, load_packages, load_props, load_protected, load_settings
@@ -169,7 +170,6 @@ def _main(argv: list[str], log: Log) -> int:
     pdir = profile_dir(o.profile)
     if not o.serial:
         raise Fail(2, tr("Indica la TV con --serial <ip:puerto> o la variable TV_SERIAL"))
-    backups = pdir / "backups"
     if not pdir.is_dir():
         raise Fail(2, tr("No existe el perfil: {path}", path=pdir))
 
@@ -190,6 +190,7 @@ def _main(argv: list[str], log: Log) -> int:
     check_device(adb, env, log)
     if want_pkgs:
         protect_active_keyboard(adb, want_pkgs)
+    backups = device_of(adb, pdir, log).backups
     if o.action == "rollback":
         _rollback(o, adb, backups, log)
         return 0
@@ -271,6 +272,18 @@ def check_device(adb: Adb, env: dict[str, str], log: Log) -> None:
             ),
         )
     log.ok(tr("TV verificada: {name}", name=env.get("PROFILE_NAME") or env["MATCH_VALUE"]))
+
+
+def device_of(adb: Adb, pdir: Path, log: Log) -> Device:
+    """La carpeta de esta tele concreta, con lo que hubiera en profiles/<tele>/backups ya copiado."""
+    try:
+        got = adb.batch({f"s{i}": f"getprop {name}" for i, name in enumerate(SERIAL_PROPS)})
+    except AdbError as e:
+        raise Fail(1, str(e)) from e
+    props = {name: got.get(f"s{i}", "") for i, name in enumerate(SERIAL_PROPS)}
+    device = Device(pdir.name, fingerprint(props, adb.serial.split(":")[0]))
+    adopt_legacy(device, pdir / "backups", log)
+    return device
 
 
 def protect_active_keyboard(adb: Adb, want_pkgs: dict[str, str]) -> None:

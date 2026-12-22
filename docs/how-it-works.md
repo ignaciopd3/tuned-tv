@@ -5,9 +5,9 @@
 ```
 profiles/<tv>/  ──►  engine (run.py engine)  ──►  the TV, over ADB
                        snapshot → audit → plan → apply in one batch → verify
-                       └─► profiles/<tv>/backups/<run>/  (snapshots, plan, rollback.sh; never committed)
+                       └─► ~/.tv-opt/devices/<profile>-<id>/backups/<run>/  (snapshots, plan, rollback.sh; never committed)
 launcher/       ──►  run.py launcher: cleanyourtv + patches → build (cached) → install → theme
-run.py measure    ──►  profiles/<tv>/backups/medidas/<time>.json and .md, compared with the previous one
+run.py measure    ──►  ~/.tv-opt/devices/<profile>-<id>/backups/medidas/<time>.json and .md, compared with the previous one
 ```
 
 ## Profiles
@@ -44,7 +44,7 @@ Prime Video on Fire OS. The engine also protects whichever keyboard is active on
    one batch on the TV.
 5. **Verify:** a second snapshot (`after/`) checks every change. Exit code 4 if something did not take.
 
-Each run leaves a folder in `profiles/<tv>/backups/<date-time>/`: `before/`, `after/`, `plan.txt`, `apply.out`,
+Each run leaves a folder in `~/.tv-opt/devices/<profile>-<id>/backups/<date-time>/`: `before/`, `after/`, `plan.txt`, `apply.out`,
 `rollback.sh` and `run.log`. Backups hold device data (the Android ID, for one), so git ignores them.
 
 | Action | Does |

@@ -46,6 +46,12 @@ class FakeTv:
     profiles: Path
     profile: Path
 
+    @property
+    def backups(self) -> Path:
+        """Las copias de esta tele (~/.tv-opt/devices/<perfil>-<huella>/backups); si aún no hay, una que no existe."""
+        found = sorted((self.work / "home" / "devices").glob("test-*"))
+        return (found[0] if found else self.work / "home" / "devices" / "ninguna") / "backups"
+
     def pkg_state(self, pkg: str) -> str:
         for line in (self.tv / "pkgs").read_text(encoding="utf-8").splitlines():
             name, state, _kind = line.split()
@@ -73,7 +79,7 @@ class FakeTv:
         return "default"
 
     def runs(self) -> list[Path]:
-        return sorted((self.profile / "backups").glob("2*"))
+        return sorted(self.backups.glob("2*"))
 
     def last_run(self) -> Path:
         return self.runs()[-1]
@@ -98,6 +104,7 @@ def fake_tv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeTv]
     _write(
         tv / "props",
         "[persist.tcl.client_type]: [TEST-CLIENT]",
+        "[ro.serialno]: [SERIE-1]",
         "[ro.product.brand]: [FakeBrand]",
         "[ro.product.model]: [Fake TV]",
     )
@@ -146,6 +153,7 @@ def fake_tv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeTv]
     for key, value in {
         "FAKE_TV": tv.as_posix(),
         "TV_SERIAL": "fake:5555",
+        "TVOPT_HOME": (tmp_path / "home").as_posix(),
         "ADB_WAIT_SECS": "4",
         "NO_COLOR": "1",
         "LC_ALL": "C",

@@ -6,6 +6,24 @@ tests/test_i18n.py comprueba que estén todos los del código, que no sobre ning
 from __future__ import annotations
 
 EN: dict[str, str] = {
+    # ---- carpeta de cada aparato
+    "{path} tiene copias de otra tele del mismo modelo: no se usan con esta": (
+        "{path} holds backups of another TV of the same model: not used with this one"
+    ),
+    "{path} mezcla teles del mismo modelo: se copian solo las ejecuciones de esta": (
+        "{path} mixes TVs of the same model: only this one's runs are copied"
+    ),
+    "Quedó una copia a medias en {path}: revísala y bórrala antes de seguir": (
+        "A partial copy was left in {path}: check it and delete it before going on"
+    ),
+    "Copias de esta tele llevadas a {path} (las antiguas siguen en su sitio)": (
+        "This TV's backups copied to {path} (the old ones stay where they were)"
+    ),
+    "Hay varias teles de este modelo: elige una con --device ({ids})": (
+        "There are several TVs of this model: pick one with --device ({ids})"
+    ),
+    "No conozco la tele {device} de este perfil": "I do not know TV {device} of this profile",
+    "cuál, si hay varias teles del mismo modelo": "which one, if there are several TVs of the same model",
     # ---- APK
     "APK no válido o dañado": "Invalid or corrupt APK",
     "APK sin firma v2: en Android 7 a 12 y Fire OS podría instalarse con otra firma": (
