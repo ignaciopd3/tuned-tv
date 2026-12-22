@@ -1,0 +1,179 @@
+From 8c96a85dd4174868c4db99c161ffbee3be9ae750 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 11:58:10 +0100
+Subject: [PATCH] stock_home_redirect on Fire OS 8: launch once the cover is
+ visible, and keep looking while a slow TV boots
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .../com/gathin/tvhome/HomeKeyService.java     | 81 ++++++++++++++++---
+ .../com/gathin/tvhome/HomeKeyServiceTest.java | 10 +++
+ 2 files changed, 82 insertions(+), 9 deletions(-)
+
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+index e7773363..7b8b0823 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+@@ -27,6 +27,7 @@ import android.provider.Settings;
+ import android.view.KeyEvent;
+ import android.view.View;
+ import android.view.ViewConfiguration;
++import android.view.ViewTreeObserver;
+ import android.view.WindowManager;
+ import android.view.accessibility.AccessibilityEvent;
+ import android.widget.Toast;
+@@ -91,6 +92,11 @@ public class HomeKeyService extends AccessibilityService {
+     static final long COVER_MAX_MS = 1500;
+     /** How far back the front check looks: the last activity moved to the front is the one still there. */
+     private static final long FRONT_LOOKBACK_MS = 6 * 60 * 60 * 1000L;
++    private static final long FRONT_LOOKAHEAD_MS = 10 * 60 * 1000L;
++    /** The launch goes out anyway if the cover hasn't drawn by then. */
++    private static final long LAUNCH_FALLBACK_MS = 150;
++    /** Android 14 counts the cover as visible only once its surface is shown, a frame or more after the draw. */
++    private static final long COVER_SHOWN_MS = Build.VERSION.SDK_INT >= 34 ? 300 : 0;
+     /** power_on_home: the Live TV package to send back to Home, empty when off; armed until this uptime or a key. */
+     private String powerOnLiveTv = "";
+     private long powerOnUntil;
+@@ -427,20 +433,49 @@ public class HomeKeyService extends AccessibilityService {
+      *  and with global alarm_manager_constants min_futurity=0 it fires straight away; meanwhile the cover hides the
+      *  stock home. A wakeup alarm, because Fire OS brings its home up with the screen already off on the way to
+      *  standby. Technique from dumbtv's Guard (github.com/humblemuzzu/dumbtv, MIT).
+-     *  shortcut: Android 11+ also wants a visible window of ours before that start (dumbtv fires it from the cover's
+-     *  first draw); Fire OS 7 is Android 9, add it for a Fire OS 8 device. */
++     *  Android 11+ also refuses the start while no window of ours is visible ("Background activity start ...
++     *  callingUidHasAnyVisibleWindow: false", seen at boot on Fire OS 8), so it waits for the cover's first draw. */
+     private void redirectStockHome() {
++        clearPendingLaunch();
++        boolean covered = cover == null || cover.getVisibility() == View.VISIBLE;
+         showCover();
++        if (covered) {
++            launchOverStockHome(0);
++            return;
++        }
++        pendingDraw = () -> {
++            clearPendingLaunch();
++            launchOverStockHome(COVER_SHOWN_MS);
++            return true;
++        };
++        cover.getViewTreeObserver().addOnPreDrawListener(pendingDraw);
++        handler.postDelayed(launchFallback, LAUNCH_FALLBACK_MS);
++    }
++
++    private ViewTreeObserver.OnPreDrawListener pendingDraw;
++    private final Runnable launchFallback = () -> {
++        clearPendingLaunch();
++        launchOverStockHome(0);
++    };
++
++    private void clearPendingLaunch() {
++        handler.removeCallbacks(launchFallback);
++        if (pendingDraw != null && cover != null) cover.getViewTreeObserver().removeOnPreDrawListener(pendingDraw);
++        pendingDraw = null;
++    }
++
++    private void launchOverStockHome(long delayMs) {
+         AlarmManager alarms = getSystemService(AlarmManager.class);
+         if (alarms == null) {
+             openHome();
+             return;
+         }
+-        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime(), homePending());
++        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + delayMs, homePending());
+     }
+ 
+     /** Another app came up: drop a launch still queued (an update can reset min_futurity) so it can't pull it back. */
+     private void cancelStockRedirect() {
++        clearPendingLaunch();
+         AlarmManager alarms = getSystemService(AlarmManager.class);
+         if (alarms != null) alarms.cancel(homePending());
+         uncover();
+@@ -492,26 +527,35 @@ public class HomeKeyService extends AccessibilityService {
+      *  set by the installer); without it the query comes back empty and nothing happens. dumbtv's Keeper reads the
+      *  front activity the same way (github.com/humblemuzzu/dumbtv, MIT). */
+     private void redirectIfStockHomeInFront() {
++        String front = frontActivity();
++        if (front == null || !stockHome.contains(front)) return;
++        onStockHome = true;
++        redirectStockHome();
++    }
++
++    /** The class of the last activity moved to the front, or null when the firmware doesn't say. */
++    private String frontActivity() {
+         try {
+             UsageStatsManager usage = getSystemService(UsageStatsManager.class);
+-            if (usage == null) return;
++            if (usage == null) return null;
+             long now = System.currentTimeMillis();
+-            UsageEvents events = usage.queryEvents(now - FRONT_LOOKBACK_MS, now);
++            // A stick without a clock battery boots with an old date; once the time is set, the events from before it
++            // are shifted, and on an AFTKM they ended up 17 s in the future: a query up to now missed them.
++            UsageEvents events = usage.queryEvents(now - FRONT_LOOKBACK_MS, now + FRONT_LOOKAHEAD_MS);
+             UsageEvents.Event event = new UsageEvents.Event();
+             String front = null;
+             while (events.hasNextEvent()) {
+                 events.getNextEvent(event);
+                 if (event.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) front = event.getClassName();
+             }
+-            if (front == null || !stockHome.contains(front)) return;
++            return front;
+         } catch (RuntimeException unreadable) {
+-            return;  // a firmware that refuses the query: the window events still redirect
++            return null;  // a firmware that refuses the query: the window events still redirect
+         }
+-        onStockHome = true;
+-        redirectStockHome();
+     }
+ 
+     private void disarmStockHome() {
++        clearPendingLaunch();
+         handler.removeCallbacks(uncover);
+         if (cover != null) {
+             try {
+@@ -613,6 +657,25 @@ public class HomeKeyService extends AccessibilityService {
+                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+         } catch (ActivityNotFoundException | SecurityException ignored) {
+         }
++        if (!stockHome.isEmpty()) handler.postDelayed(this::checkFrontAtBoot, BOOT_CHECK_MS);
++    }
++
++    /** Between looks at the front activity while the TV boots. */
++    private static final long BOOT_CHECK_MS = 2000;
++
++    /** A slow boot outruns ProbeActivity: on a Fire TV Stick 4K (AFTKM, Fire OS 8.1.8.6) it closed 0.3 s after opening,
++     *  and Amazon's home took 8 s to draw, so no window event came and its ads stayed. Look again until this launcher
++     *  or anything else but the stock home is in front, or the boot window is over. */
++    private void checkFrontAtBoot() {
++        if (stockHome.isEmpty() || SystemClock.elapsedRealtime() >= BOOT_WINDOW_MS) return;
++        if (!keepCheckingAtBoot(frontActivity(), stockHome)) return;
++        redirectIfStockHomeInFront();
++        handler.postDelayed(this::checkFrontAtBoot, BOOT_CHECK_MS);
++    }
++
++    static boolean keepCheckingAtBoot(String front, Set<String> stockHome) {
++        return front == null || stockHome.contains(front) || ProbeActivity.class.getName().equals(front)
++                || front.endsWith(".FallbackHome");   // Android's own stand-in until the user is unlocked
+     }
+ 
+     static boolean firstBindAfterBoot(int boot, int lastBoot, long uptimeMs) {
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java b/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
+index 64833b28..1bbcee0d 100644
+--- a/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
++++ b/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
+@@ -74,4 +74,14 @@ public class HomeKeyServiceTest {
+     @Test public void redirectAppsSkipsBrokenAndSelfEntries() {
+         assertTrue(HomeKeyService.parseRedirects(Arrays.asList("", "nocolon", ":com.b", "com.a:", "com.a:com.a")).isEmpty());
+     }
++
++    @Test public void bootKeepsCheckingUntilSomethingElseIsInFront() {
++        java.util.Set<String> stock = java.util.Collections.singleton("com.amazon.tv.launcher.ui.HomeActivity_vNext");
++        assertTrue(HomeKeyService.keepCheckingAtBoot(null, stock));   // nothing on screen yet
++        assertTrue(HomeKeyService.keepCheckingAtBoot("com.amazon.tv.launcher.ui.HomeActivity_vNext", stock));
++        assertTrue(HomeKeyService.keepCheckingAtBoot(ProbeActivity.class.getName(), stock));
++        assertTrue(HomeKeyService.keepCheckingAtBoot("com.amazon.tv.settings.v2.system.FallbackHome", stock));   // before the unlock
++        assertFalse(HomeKeyService.keepCheckingAtBoot(MainActivity.class.getName(), stock));
++        assertFalse(HomeKeyService.keepCheckingAtBoot("com.amazon.tv.launcher.ui.MainSettingsActivity", stock));
++    }
+ }
+-- 
+2.56.1.windows.2
+

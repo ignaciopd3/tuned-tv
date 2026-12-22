@@ -135,7 +135,8 @@ def apply(adb: Adb, theme_dir: Path, cyt: Path, log: Log, force: bool = False, s
     if not pending:
         log.ok(tr("El tema de la tele ya es este: no se envía nada"))
         return False
-    adb.shell(f"mkdir -p {DIR}")
+    # Fire OS 8 no deja al shell entrar en Android/data: allí la carpeta la crea el proveedor del launcher (put).
+    adb.shell(f"mkdir -p {DIR} 2>/dev/null || true")
     for name in pending:
         if not adb.push(local[name], stage(name)):
             raise Fail(1, tr("No se pudo subir {name}", name=name))

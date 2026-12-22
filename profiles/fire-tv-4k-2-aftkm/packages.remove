@@ -1,0 +1,45 @@
+# Fire TV Stick 4K de 2.ª generación (AFTKM, Fire OS 8.1.8.6). Todo se DESHABILITA, nada se desinstala; se deshace con
+# --action rollback. Fuentes: dumbtv (fireos-amazon-aftkm-rs8185) y cleanyourtv (amazon-fire-tv-stick-4k-2023), las dos
+# probadas en este modelo con Fire OS 8.1.8.5.
+# Anuncios, promociones y tienda
+com.amazon.hybridadidservice                   # identificador de publicidad
+com.amazon.privacypassservice                  # vales de anuncios
+com.amazon.kso.blackbird                       # subasta de anuncios del inicio de Amazon
+com.amazon.shoptv.client                       # compras en la tele
+com.amazon.shoptv.firetv.client                # icono de Amazon Live Shopping
+com.amazon.sneakpeek                           # avances patrocinados que se reproducen solos
+com.amazon.media.recommendations               # filas patrocinadas
+com.amazon.providers.contentsupport            # contenido de las filas promocionales
+com.amazon.systemnotices                       # avisos promocionales de Amazon
+com.amazon.uxnotification                      # avisos emergentes de Amazon
+com.amazon.tv.website_launcher                 # webs promocionales
+com.amazon.tv.easyupgrade                      # promos para cambiar de Fire TV
+com.amazon.tv.earlyaccess                      # programa de pruebas
+# Seguimiento de lo que se ve
+com.amazon.tv.acr                              # reconoce lo que sale en pantalla (ACR)
+com.amazon.hedwig                              # Fire TV Channels, canales con anuncios
+# Telemetría, registros y configuración remota
+com.amazon.client.metrics.api                  # métricas
+com.amazon.neo.minerva                         # métricas
+com.amazon.neo.minerva.logcat                  # saca métricas de los registros
+com.amazon.wirelessmetrics.service             # métricas del Wi-Fi
+com.amazon.perfc                               # métricas de rendimiento
+com.amazon.dp.logger                           # registros
+com.amazon.ceviche                             # recogida de datos de uso
+com.amazon.device.telemetry.emitter            # telemetría
+com.amazon.livedeviceservice                   # telemetría del aparato
+com.amazon.connectivitydiag                    # diagnóstico de red
+com.amazon.tv.developer.dataservice            # datos para personalizar contenido
+com.amazon.wifilocker                          # sube las claves del Wi-Fi a Amazon
+com.amazon.ale                                 # experimentos
+com.amazon.device_remote_config_sync_service   # experimentos y configuración remota
+# Demos, tutoriales y apps vacías
+com.amazon.tmm.tutorial                        # tutorial del mando
+com.amazon.tv.releasenotes                     # novedades de la versión
+com.amazon.dummy.alarmclock                    # app vacía
+com.amazon.dummy.calendar                      # app vacía
+com.amazon.dummy.contacts                      # app vacía
+com.amazon.dummy.gallery                       # app vacía
+com.amazon.dummy.music                         # app vacía
+com.amazon.dummy.settings                      # app vacía
+com.android.traceur                            # herramienta de trazas del sistema

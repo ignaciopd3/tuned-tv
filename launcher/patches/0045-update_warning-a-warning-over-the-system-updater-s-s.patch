@@ -1,0 +1,408 @@
+From 56981b61936c719237a8652654a4dd10a5e79dcc Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 11:44:33 +0100
+Subject: [PATCH 45/45] update_warning: a warning over the system updater's screen,
+ and a notice on Home once an update got in
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ launcher/app/src/main/AndroidManifest.xml     |   9 ++
+ .../main/java/com/gathin/tvhome/Config.java   |   9 +-
+ .../com/gathin/tvhome/HomeKeyService.java     |   7 +-
+ .../java/com/gathin/tvhome/MainActivity.java  |   4 +
+ .../java/com/gathin/tvhome/UpdateWarning.java |  26 ++++
+ .../gathin/tvhome/UpdateWarningActivity.java  | 120 ++++++++++++++++++
+ .../app/src/main/res/values-es/strings.xml    |   7 +
+ launcher/app/src/main/res/values/config.xml   |   9 ++
+ launcher/app/src/main/res/values/strings.xml  |   7 +
+ .../com/gathin/tvhome/UpdateWarningTest.java  |  30 +++++
+ 10 files changed, 225 insertions(+), 3 deletions(-)
+ create mode 100644 launcher/app/src/main/java/com/gathin/tvhome/UpdateWarning.java
+ create mode 100644 launcher/app/src/main/java/com/gathin/tvhome/UpdateWarningActivity.java
+ create mode 100644 launcher/app/src/test/java/com/gathin/tvhome/UpdateWarningTest.java
+
+diff --git a/launcher/app/src/main/AndroidManifest.xml b/launcher/app/src/main/AndroidManifest.xml
+index d64b47e8..c03c0e5b 100644
+--- a/launcher/app/src/main/AndroidManifest.xml
++++ b/launcher/app/src/main/AndroidManifest.xml
+@@ -148,6 +148,15 @@
+             android:excludeFromRecents="true"
+             android:noHistory="true"
+             android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
++        <!-- update_warning: own task, so finishing it uncovers the updater's screen again. -->
++        <activity
++            android:name=".UpdateWarningActivity"
++            android:exported="false"
++            android:taskAffinity=""
++            android:launchMode="singleTask"
++            android:excludeFromRecents="true"
++            android:screenOrientation="landscape"
++            android:theme="@style/Theme.TvHome" />
+         <activity
+             android:name=".HomeSettingsActivity"
+             android:exported="false"
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/Config.java b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+index 4b3257cd..c280f4e3 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/Config.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+@@ -208,6 +208,8 @@ final class Config {
+     final String stockHomeRedirect;
+     /** "from.package:to.package" entries: a window of the first opens the second instead (config.xml redirect_apps). */
+     final List<String> redirectApps;
++    /** System updater packages whose screens get a warning first (config.xml update_warning). */
++    final List<String> updateWarning;
+     /** A Live TV window the firmware opens by itself at power-on is sent back to Home (power_on_home). */
+     final boolean powerOnHome;
+     /** Every Home press opens this launcher, a held one too, instead of Android's long-press action (home_long_press_home). */
+@@ -322,7 +324,8 @@ final class Config {
+                    int openOnStartNetworkWait, boolean openOnStartOnWake, boolean iconOnlyVpn, String clockFormat, boolean backOpensClock, boolean glowSnap,
+                    boolean settingsKeyClearTask, String weatherApp, boolean adbWarning,
+                    boolean headerCapsule, boolean topBarCapsule, String vpnAppPerApp, String casaRow, String casaService, boolean dateOnTop,
+-                   List<String> redirectApps) {
++                   List<String> redirectApps, List<String> updateWarning) {
++        this.updateWarning = Collections.unmodifiableList(updateWarning);
+         this.redirectApps = Collections.unmodifiableList(redirectApps);
+         this.casaRow = casaRow;
+         this.casaService = casaRow.isEmpty() ? casaService : casaRow;
+@@ -552,6 +555,7 @@ final class Config {
+         List<String> appKeys = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.app_keys)));
+         String stockHomeRedirect = res.getString(R.string.stock_home_redirect).trim();
+         List<String> redirectApps = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.redirect_apps)));
++        List<String> updateWarning = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.update_warning)));
+         boolean cinematic = res.getBoolean(R.bool.cinematic_home);
+         boolean ambientGlow = res.getBoolean(R.bool.ambient_glow);
+         boolean appGlow = res.getBoolean(R.bool.app_glow);
+@@ -678,6 +682,7 @@ final class Config {
+             appKeys = stringList(json, "app_keys", appKeys);
+             stockHomeRedirect = string(json, "stock_home_redirect", stockHomeRedirect);
+             redirectApps = stringList(json, "redirect_apps", redirectApps);
++            updateWarning = stringList(json, "update_warning", updateWarning);
+             cinematic = bool(json, "cinematic_home", cinematic);
+             ambientGlow = bool(json, "ambient_glow", ambientGlow);
+             appGlow = bool(json, "app_glow", appGlow);
+@@ -783,7 +788,7 @@ final class Config {
+                 dateBelowClock, vpnPill, locale, powerOnHomeAlways, inputsConnectedOnly, inputsCecStateOnly,
+                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
+                 settingsKeyClearTask, weatherApp, adbWarning, headerCapsule, topBarCapsule, vpnPerApp, casaRow, casaService, dateOnTop,
+-                redirectApps);
++                redirectApps, updateWarning);
+     }
+ 
+     /**
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+index 80b73421..e7773363 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+@@ -101,6 +101,8 @@ public class HomeKeyService extends AccessibilityService {
+     private Map<Integer, String> frontAppScancodes = Collections.emptyMap();
+     /** redirect_apps: a window of a key package opens its value instead (Fire OS's TV button opens Live TV itself). */
+     private Map<String, String> redirectApps = Collections.emptyMap();
++    /** update_warning: the system updater's packages; their screens get UpdateWarningActivity on top. */
++    private List<String> updateWarning = Collections.emptyList();
+     /** power_on_home_always: Home at every power-on, not only over Live TV. */
+     private boolean powerOnAlways;
+     /** power_on_home: re-arms after the screen turns on; null unless the key is on. */
+@@ -223,6 +225,7 @@ public class HomeKeyService extends AccessibilityService {
+         frontAppKeys = RemoteKeys.parseFrontAppKeys(config.appKeys);
+         frontAppScancodes = RemoteKeys.parseFrontAppScancodes(config.appKeys);
+         redirectApps = parseRedirects(config.redirectApps);
++        updateWarning = config.updateWarning;
+         boolean watchFront = !frontAppKeys.isEmpty() || !frontAppScancodes.isEmpty();
+         stockHome.clear();
+         stockHomePackage = config.stockHomeRedirect;
+@@ -254,7 +257,8 @@ public class HomeKeyService extends AccessibilityService {
+         }
+         // home_key_service.xml subscribes to no events, so the redirects ask for window changes only when one is on.
+         AccessibilityServiceInfo info = getServiceInfo();
+-        if (info != null && (!stockHome.isEmpty() || !powerOnLiveTv.isEmpty() || watchFront || !redirectApps.isEmpty())) {
++        if (info != null && (!stockHome.isEmpty() || !powerOnLiveTv.isEmpty() || watchFront || !redirectApps.isEmpty()
++                || !updateWarning.isEmpty())) {
+             info.eventTypes |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
+             // setServiceInfo() rewrites flags and drops the XML's flagRequestFilterKeyEvents, so a
+             // key_filter build that also uses a window-watching redirect loses key filtering (gear/app
+@@ -375,6 +379,7 @@ public class HomeKeyService extends AccessibilityService {
+         }
+         String to = pkg == null ? null : redirectApps.get(pkg.toString());
+         if (to != null) redirectApp(to);
++        if (UpdateWarning.covers(updateWarning, pkg, SystemClock.elapsedRealtime())) UpdateWarningActivity.before(this);
+     }
+ 
+     /** redirect_apps: this launcher underneath, then the app, so Back from the app comes Home; the screen just left
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+index d8920c63..28d372a9 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+@@ -214,6 +214,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+     private WeatherNow weather;
+     /** adb_warning: while ADB is reachable over the network, a red greeting and a red dot on the library button. */
+     private boolean adbWarning;
++    /** update_warning is on: the first Home after a system update says that the clean-up has to be run again. */
++    private boolean updateWarned;
+     private boolean adbOpen;
+     private static final int ADB_RED = 0xFFFF7B70;
+     /** show_greeting, so the greeting comes back hidden after an ADB warning that showed it. */
+@@ -642,6 +644,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+         vpnPill = cfg.vpnPill && !cfg.topMenu;
+         btnVpn = findViewById(R.id.btnVpn);
+         adbWarning = cfg.adbWarning;
++        updateWarned = !cfg.updateWarning.isEmpty();
+         moduleCards = cfg.moduleCards;
+         hiddenApps = new HashSet<>(cfg.hiddenApps);
+         libraryExcludedApps = new HashSet<>(cfg.libraryExcludedApps);
+@@ -1156,6 +1159,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+                 break;
+         }
+         if (openLiveTvAfterBoot()) return;
++        if (updateWarned) UpdateWarningActivity.afterUpdate(this);
+         updateGreeting();
+         updatePanel();
+         // Back from an app opened from its tile, focus is still on that tile, so the cinematic "Last opened" line kept
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/UpdateWarning.java b/launcher/app/src/main/java/com/gathin/tvhome/UpdateWarning.java
+new file mode 100644
+index 00000000..7cfb1271
+--- /dev/null
++++ b/launcher/app/src/main/java/com/gathin/tvhome/UpdateWarning.java
+@@ -0,0 +1,26 @@
++package com.gathin.tvhome;
++
++import java.util.List;
++
++/** update_warning (config.xml or a theme): when the warning goes over the updater's screen, and when an update got in. */
++final class UpdateWarning {
++    /** "Update anyway" lets the updater's screens through this long: a download, then its install screen. */
++    static final long ALLOW_MS = 60 * 60 * 1000L;
++    /** elapsedRealtime until which the updater passes. A process restart asks again, which is the safe side. */
++    private static volatile long allowedUntil;
++
++    private UpdateWarning() { }
++
++    static void allow(long now) {
++        allowedUntil = now + ALLOW_MS;
++    }
++
++    static boolean covers(List<String> packages, CharSequence pkg, long now) {
++        return pkg != null && now >= allowedUntil && packages.contains(pkg.toString());
++    }
++
++    /** The build seen last time differs from this one; the first run only learns it. */
++    static boolean updated(String seen, String build) {
++        return seen != null && !seen.equals(build);
++    }
++}
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/UpdateWarningActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/UpdateWarningActivity.java
+new file mode 100644
+index 00000000..e72da5d5
+--- /dev/null
++++ b/launcher/app/src/main/java/com/gathin/tvhome/UpdateWarningActivity.java
+@@ -0,0 +1,120 @@
++package com.gathin.tvhome;
++
++import android.app.Activity;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.os.Build;
++import android.os.Bundle;
++import android.os.SystemClock;
++import android.view.Gravity;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++
++/** The warning over the system updater's screen, and the notice on Home once an update got in (update_warning). */
++public class UpdateWarningActivity extends Activity {
++    private static final String EXTRA_UPDATED = "updated";
++    private static final String PREFS = "update_warning";
++    private static final String SEEN = "build";
++
++    private boolean updated;
++
++    /** Over the updater's screen that has just come up. */
++    static void before(Context context) {
++        context.startActivity(intent(context, false));
++    }
++
++    /** From Home: once per system update, until it is acknowledged. */
++    static void afterUpdate(Context context) {
++        SharedPreferences prefs = context.getSharedPreferences(PREFS, MODE_PRIVATE);
++        String seen = prefs.getString(SEEN, null);
++        if (seen == null) prefs.edit().putString(SEEN, Build.VERSION.INCREMENTAL).apply();
++        if (UpdateWarning.updated(seen, Build.VERSION.INCREMENTAL)) context.startActivity(intent(context, true));
++    }
++
++    private static Intent intent(Context context, boolean updated) {
++        return new Intent(context, UpdateWarningActivity.class).putExtra(EXTRA_UPDATED, updated)
++                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++    }
++
++    @Override
++    protected void attachBaseContext(Context base) {
++        super.attachBaseContext(LauncherLocale.wrap(base));   // locale
++    }
++
++    @Override
++    protected void onCreate(Bundle state) {
++        super.onCreate(state);
++        show(getIntent());
++    }
++
++    @Override
++    protected void onNewIntent(Intent intent) {
++        super.onNewIntent(intent);
++        setIntent(intent);
++        show(intent);
++    }
++
++    private void show(Intent intent) {
++        updated = intent.getBooleanExtra(EXTRA_UPDATED, false);
++        LinearLayout column = new LinearLayout(this);
++        column.setOrientation(LinearLayout.VERTICAL);
++        column.setGravity(Gravity.CENTER);
++        column.setPadding(dp(120), 0, dp(120), 0);
++        column.addView(text(updated ? R.string.updated_title : R.string.update_warning_title, 32, 0xFFFFFFFF));
++        column.addView(text(updated ? R.string.updated_text : R.string.update_warning_text, 20, 0xFFC8CCD4));
++        LinearLayout buttons = new LinearLayout(this);
++        buttons.setGravity(Gravity.CENTER);
++        buttons.setBaselineAligned(false);   // aligned, the row came out shorter than its buttons and cut them
++        TextView first = button(updated ? R.string.updated_ok : R.string.update_warning_skip, this::dismiss);
++        buttons.addView(first);
++        if (!updated) {
++            buttons.addView(button(R.string.update_warning_go, () -> {
++                UpdateWarning.allow(SystemClock.elapsedRealtime());
++                finish();   // the updater's screen is right underneath
++            }));
++        }
++        column.addView(buttons);
++        setContentView(column);
++        first.requestFocus();
++    }
++
++    /** Back is the safe answer too. */
++    @Override
++    public void onBackPressed() {
++        dismiss();
++    }
++
++    private void dismiss() {
++        if (updated) {
++            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(SEEN, Build.VERSION.INCREMENTAL).apply();
++        } else {
++            startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++        }
++        finish();
++    }
++
++    private TextView text(int res, int sp, int color) {
++        TextView view = new TextView(this);
++        view.setText(res);
++        view.setTextSize(sp);
++        view.setTextColor(color);
++        view.setGravity(Gravity.CENTER);
++        view.setPadding(0, 0, 0, dp(24));
++        return view;
++    }
++
++    private TextView button(int res, Runnable action) {
++        TextView view = new TextView(this, null, 0, R.style.TopButton);
++        view.setText(res);
++        view.setOnClickListener(v -> action.run());
++        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
++        lp.setMargins(dp(10), 0, dp(10), 0);
++        view.setLayoutParams(lp);
++        return view;
++    }
++
++    private int dp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++}
+diff --git a/launcher/app/src/main/res/values-es/strings.xml b/launcher/app/src/main/res/values-es/strings.xml
+index fc104148..bc46fbdc 100644
+--- a/launcher/app/src/main/res/values-es/strings.xml
++++ b/launcher/app/src/main/res/values-es/strings.xml
+@@ -156,4 +156,11 @@
+     <string name="casa_light">Luz</string>
+     <string name="casa_connect">Conectar</string>
+     <string name="casa_heater">Calefactor</string>
++    <string name="update_warning_title">Actualizar puede deshacer la limpieza</string>
++    <string name="update_warning_text">La tele quiere actualizar su sistema. Si la actualizas, pueden volver los anuncios y las apps que se quitaron, este inicio puede dejar de funcionar y habría que prepararlo todo de nuevo desde el ordenador.</string>
++    <string name="update_warning_skip">No actualizar</string>
++    <string name="update_warning_go">Actualizar igualmente</string>
++    <string name="updated_title">La tele se ha actualizado</string>
++    <string name="updated_text">Puede que hayan vuelto anuncios y apps que se quitaron. Hay que repetir la limpieza desde el ordenador.</string>
++    <string name="updated_ok">Entendido</string>
+ </resources>
+diff --git a/launcher/app/src/main/res/values/config.xml b/launcher/app/src/main/res/values/config.xml
+index c414e04b..96b305d9 100644
+--- a/launcher/app/src/main/res/values/config.xml
++++ b/launcher/app/src/main/res/values/config.xml
+@@ -264,6 +264,15 @@
+     <string-array name="redirect_apps" translatable="false">
+     </string-array>
+ 
++    <!-- Packages of the TV's own system updater. When one of their screens comes up, a warning goes on top: a system
++         update can turn back on what was disabled and undo the clean-up. "Don't update" goes Home; "Update anyway" lets
++         the updater through for a while. Home also says so once after an update got in. It warns, it doesn't block:
++         an update installed with no screen at all is only noticed afterwards. Fire OS: com.amazon.device.software.ota
++         and com.amazon.device.software.ota.override. Needs HomeKeyService. A theme's config.json can set it too.
++         Leave empty to omit. -->
++    <string-array name="update_warning" translatable="false">
++    </string-array>
++
+     <!-- For TVs whose firmware opens the Live TV app (live_tv_package) by itself at every power-on, with no setting
+          to change it (Changhong / Homwee boards start com.mediatek.wwtv.tvcenter from its own boot receiver, which
+          adb cannot disable on Android 14). While nobody has pressed a key yet after boot or after the screen turns
+diff --git a/launcher/app/src/main/res/values/strings.xml b/launcher/app/src/main/res/values/strings.xml
+index c16fe408..22f84347 100644
+--- a/launcher/app/src/main/res/values/strings.xml
++++ b/launcher/app/src/main/res/values/strings.xml
+@@ -165,4 +165,11 @@
+     <string name="casa_light">Light</string>
+     <string name="casa_connect">Connect</string>
+     <string name="casa_heater">Heater</string>
++    <string name="update_warning_title">Updating can undo the clean-up</string>
++    <string name="update_warning_text">The TV wants to update its system. If you update, the ads and apps that were removed can come back, this home screen can stop working, and everything has to be set up again from the computer.</string>
++    <string name="update_warning_skip">Don\'t update</string>
++    <string name="update_warning_go">Update anyway</string>
++    <string name="updated_title">The TV has updated</string>
++    <string name="updated_text">Ads and apps that were removed may be back. Run the clean-up again from the computer.</string>
++    <string name="updated_ok">Got it</string>
+ </resources>
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/UpdateWarningTest.java b/launcher/app/src/test/java/com/gathin/tvhome/UpdateWarningTest.java
+new file mode 100644
+index 00000000..73a857ec
+--- /dev/null
++++ b/launcher/app/src/test/java/com/gathin/tvhome/UpdateWarningTest.java
+@@ -0,0 +1,30 @@
++package com.gathin.tvhome;
++
++import org.junit.Test;
++
++import java.util.Arrays;
++import java.util.Collections;
++import java.util.List;
++
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertTrue;
++
++public class UpdateWarningTest {
++    private static final List<String> OTA = Arrays.asList("com.amazon.device.software.ota");
++
++    @Test public void onlyTheUpdatersOwnScreensAreCoveredUntilAllowed() {
++        assertTrue(UpdateWarning.covers(OTA, "com.amazon.device.software.ota", 1000));
++        assertFalse(UpdateWarning.covers(OTA, "com.amazon.tv.settings.v2", 1000));
++        assertFalse(UpdateWarning.covers(OTA, null, 1000));
++        assertFalse(UpdateWarning.covers(Collections.emptyList(), "com.amazon.device.software.ota", 1000));
++        UpdateWarning.allow(1000);
++        assertFalse(UpdateWarning.covers(OTA, "com.amazon.device.software.ota", 1001));
++        assertTrue(UpdateWarning.covers(OTA, "com.amazon.device.software.ota", 1000 + UpdateWarning.ALLOW_MS));
++    }
++
++    @Test public void anUpdateIsABuildThatChanged() {
++        assertFalse(UpdateWarning.updated(null, "2"));
++        assertFalse(UpdateWarning.updated("2", "2"));
++        assertTrue(UpdateWarning.updated("1", "2"));
++    }
++}
+-- 
+2.56.1.windows.2
+
