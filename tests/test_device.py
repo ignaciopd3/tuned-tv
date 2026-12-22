@@ -39,6 +39,7 @@ def test_a_second_tv_of_the_same_model_never_rolls_back_the_first(engine: Engine
     assert engine("--action", "debloat").returncode == 0
     props = fake_tv.tv / "props"
     props.write_text(props.read_text(encoding="utf-8").replace("SERIE-1", "SERIE-2"), encoding="utf-8", newline="\n")
+    (fake_tv.tv / "files" / "tuned-tv.tgz").unlink()  # la otra tele no lleva la copia de la primera
     r = engine("--action", "rollback", "--all")
     assert r.returncode == 1 and "No hay runs pendientes" in r.stderr
     assert fake_tv.pkg_state("com.bloat.ads") == "disabled", "la segunda tele no recibe lo de la primera"

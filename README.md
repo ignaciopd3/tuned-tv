@@ -166,6 +166,16 @@ reboot.
    uv run run.py engine --action rollback --all
    ```
 
+### From another computer, or by someone else
+
+The TV carries its own undo copy and what was chosen, so the computer that set it up is not needed: clone the repo on
+the one you have, say "set up this TV", and you can change anything or "leave it as it came". That copy can only be read
+over ADB, with debugging on, and a factory reset erases it.
+
+Was it set up before December 2026, without that copy? Connect it once to the computer that did it and apply the plan.
+If that computer is gone, `engine --action factory` brings back what the profile removes or changes, except the remote's
+buttons.
+
 Without the clean home: `--clean-home no`, and skip `launcher` and `stock-home`.
 
 Actions: `audit` (read only), `debloat`, `optimize` (settings, app permissions, log levels), `remap` (remote

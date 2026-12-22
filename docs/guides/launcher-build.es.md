@@ -48,14 +48,27 @@ if (-not (Test-Path "$HOME\.android\debug.keystore")) { New-Item -ItemType Direc
 ```
 
 Android solo actualiza una app firmada con la misma clave. Un inicio limpio compilado por ti solo se puede actualizar
-desde este ordenador, o desde otro que tenga una copia de `~/.android/debug.keystore`: guarda una copia.
+desde este ordenador, o desde otro que tenga una copia de esa clave: guárdala. Si tienes definida la variable
+`ANDROID_SDK_HOME`, la clave que se usa es `%ANDROID_SDK_HOME%\.android\debug.keystore`, no la de tu carpeta personal.
 
 ## Publicar una versión ya compilada (mantenedores)
 
-El workflow `launcher` compila los APK en GitHub y los deja en una Release. Se prepara una vez:
+Con una versión publicada, nadie más tiene que compilar: cualquier ordenador la descarga y la comprueba.
+
+**Desde el ordenador que tiene la clave**, sin que salga de él:
+
+```powershell
+uv run python tools/release_launcher.py dist ignaciopd3/tuned-tv
+```
+
+Compila los APK en `dist` y dice el nombre de la Release. Súbelos con
+`gh release create <nombre> dist/*.apk dist/prebuilt.json` y lleva ese `prebuilt.json` a `launcher/`.
+
+**O en GitHub**, con el workflow `launcher`. Se prepara una vez:
 
 1. En los ajustes del repositorio, crea el entorno `launcher` y permite solo la rama `main`.
-2. Añádele el secreto `LAUNCHER_KEYSTORE_B64`: el almacén de claves en base64. En PowerShell, esto lo deja copiado:
+2. Añádele el secreto `LAUNCHER_KEYSTORE_B64`: el almacén de claves en base64. En PowerShell, esto lo deja copiado (mira antes cuál es
+   tu clave, en el apartado anterior):
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore")) | Set-Clipboard

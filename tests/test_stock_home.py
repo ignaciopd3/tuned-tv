@@ -11,6 +11,7 @@ from tvopt import cli
 from tvopt.commands import adb as passthrough
 from tvopt.core.log import Fail, Log
 from tvopt.features import stock_home
+from tvopt.features.launcher import device
 from tvopt.features.launcher.device import LAUNCHER
 from tvopt.platforms.android.adb import Adb
 
@@ -34,6 +35,13 @@ class FakeTv:
                 self.disabled.add(words[-1])
             elif cmd.startswith("pm enable"):
                 self.disabled.discard(words[-1])
+            elif cmd.startswith("pm uninstall"):
+                self.installed = False
+                out += "Success\n"
+            elif cmd.startswith("pm list packages -d"):
+                out += "".join(f"package:{p}\n" for p in self.disabled)
+            elif cmd.startswith("cmd package query-activities"):
+                out += "".join(f"  {h}\n" for h in self.homes if h.split("/")[0] not in self.disabled)
             elif cmd.startswith("cmd package resolve-activity"):
                 live = [h for h in self.homes if h.split("/")[0] not in self.disabled]
                 out += f"priority=0\n{live[0]}\n" if live else "No activity found\n"
@@ -68,9 +76,25 @@ def test_nothing_is_disabled_without_the_clean_home(tmp_path: Path) -> None:
     assert not tv.disabled
 
 
-def test_on_without_a_record_says_so(tmp_path: Path) -> None:
-    with pytest.raises(Fail):
-        stock_home.on(_adb(FakeTv([STOCK])), tmp_path / "m", Log())
+def test_on_without_a_record(tmp_path: Path) -> None:
+    """La preparó otro ordenador: si el inicio de serie es uno conocido y está deshabilitado, vuelve."""
+    clean, known = f"{LAUNCHER}/.MainActivity", "com.google.android.tvlauncher/.MainActivity"
+    stock_home.on(_adb(FakeTv([STOCK])), tmp_path / "m", Log())  # ya manda el de serie
+    tv = FakeTv([known, clean])
+    tv.disabled.add("com.google.android.tvlauncher")
+    stock_home.on(_adb(tv), tmp_path / "m", Log())
+    assert not tv.disabled
+    with pytest.raises(Fail, match="No consta"):
+        stock_home.on(_adb(FakeTv([clean])), tmp_path / "m", Log())
+
+
+def test_the_clean_home_is_only_removed_with_the_stock_one_back() -> None:
+    clean = f"{LAUNCHER}/.MainActivity"
+    with pytest.raises(Fail, match="stock-home on"):
+        device.remove(_adb(FakeTv([clean, STOCK])), [LAUNCHER], Log())
+    tv = FakeTv([STOCK, clean])
+    device.remove(_adb(tv), [LAUNCHER], Log())
+    assert not tv.installed
 
 
 def test_the_command_needs_a_current_tv(monkeypatch: pytest.MonkeyPatch) -> None:

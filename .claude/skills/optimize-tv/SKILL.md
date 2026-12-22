@@ -1,6 +1,6 @@
 ---
 name: optimize-tv
-description: Sets up a TV or streaming stick from start to finish with Tuned TV through clickable questions - prepares the computer, finds and detects the TV, cleans it at the chosen level, installs the clean home and apps, and checks everything after a cold reboot. Use when someone says "vamos con esta TV", "ahora vamos con esta tele", "empezamos", "tele nueva", "nueva TV", "new TV", "set up this TV", "optimize this TV" or "haz todo para esta tele", or asks to debloat, speed up or set up a TV with this repo.
+description: Sets up a TV or streaming stick from start to finish with Tuned TV through clickable questions - prepares the computer, finds and detects the TV, cleans it at the chosen level, installs the clean home and apps, and checks everything after a cold reboot. Use when someone says "vamos con esta TV", "ahora vamos con esta tele", "empezamos", "tele nueva", "nueva TV", "new TV", "set up this TV", "optimize this TV" or "haz todo para esta tele", "deja la tele de fábrica", "undo this TV", or asks to debloat, speed up, change, undo or set up a TV with this repo.
 ---
 
 # Set up a TV
@@ -50,7 +50,9 @@ From here the other commands know the TV and its profile.
 
 - `profile` set: read the "Good to know" part of `profiles/<profile>/README.md`, nothing else.
 - `profile` null: the model is new. Do the skill `add-tv-model` up to its step 3, run `detect` again and come back.
-- `seen_before` true: this TV was set up from this computer. Say so; its previous answers still apply.
+- `seen_before` true: this TV was already set up, here or on another computer: it carries its backups and choices, and
+  `detect` has just brought them. Say so and ask with a form: **Change something** (step 4; what is not named stays) ·
+  **Check and repair** (step 6.6) · **Leave it as it came** ([undo.md](undo.md)).
 
 ## 4. The form
 

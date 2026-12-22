@@ -16,7 +16,8 @@ class Props:
             prev = snap.props.get(name, UNSET)
             if prev != value:
                 undo = f"tvopt_run setprop {name} {prev}" if prev != UNSET else f"tvopt_run setprop {name} ''"
-                yield Change(f"prop {name} {value} {prev}", f"tvopt_run setprop {name} {value}", undo)
+                new = "''" if value == UNSET else value
+                yield Change(f"prop {name} {value} {prev}", f"tvopt_run setprop {name} {new}", undo)
 
     def verdict(self, line: Fields, snap: Snap) -> Verdict:
         _kind, name, value, before, _rest = line
@@ -24,4 +25,5 @@ class Props:
 
     def describe(self, line: Fields) -> str:
         before = tr("(sin definir)") if line[3] == UNSET else line[3]
-        return f"  {tr('propiedad'):<9} {line[1]}: {before} -> {line[2]}"
+        after = tr("(sin definir)") if line[2] == UNSET else line[2]
+        return f"  {tr('propiedad'):<9} {line[1]}: {before} -> {after}"

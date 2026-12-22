@@ -11,6 +11,9 @@ from tvopt.features.launcher.device import LAUNCHER, current_home, parse_home
 from tvopt.platforms.android.adb import Adb
 
 _RESOLVE = "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"
+_HOMES = _RESOLVE.replace("resolve-activity", "query-activities")
+# Los inicios de serie de Android TV y Google TV: si no consta cuál se quitó, es uno de estos y está deshabilitado.
+_KNOWN = ("com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher")
 _COMPONENT_RE = re.compile(r"^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$")
 
 
@@ -45,10 +48,28 @@ def off(adb: Adb, memory: Path, log: Log) -> None:
     log.ok(tr("Inicio de serie ({pkg}) deshabilitado: Home abre el limpio", pkg=stock))
 
 
+def _find(adb: Adb) -> str:
+    """El inicio de serie de una tele que se preparó sin dejar constancia: se activa y se busca su pantalla."""
+    disabled = {line.removeprefix("package:").strip() for line in adb.shell("pm list packages -d").splitlines()}
+    for pkg in (p for p in _KNOWN if p in disabled):
+        adb.shell(f"pm enable --user 0 {pkg}")
+        found = [line.strip() for line in adb.shell(_HOMES).splitlines() if line.strip().startswith(f"{pkg}/")]
+        if found and _COMPONENT_RE.match(found[0]):
+            return found[0]
+        adb.shell(f"pm disable-user --user 0 {pkg}")
+    return ""
+
+
 def on(adb: Adb, memory: Path, log: Log) -> None:
     """Devuelve Home al inicio de serie que se deshabilitó."""
     component = memory.read_text(encoding="utf-8").strip() if memory.is_file() else ""
     if not _COMPONENT_RE.match(component):
+        now = current_home(adb)
+        if now not in ("", "android", LAUNCHER):
+            log.ok(tr("Home vuelve a ser el inicio de serie ({pkg})", pkg=now))
+            return
+        component = _find(adb)
+    if not component:
         raise Fail(1, tr("No consta qué inicio de serie se deshabilitó: el README del perfil dice cómo volver"))
     _give(adb, component)
     now = current_home(adb)

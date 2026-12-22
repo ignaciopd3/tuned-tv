@@ -135,6 +135,19 @@ def install(
     return pending
 
 
+def remove(adb: Adb, packages: list[str], log: Log) -> None:
+    """Desinstala el inicio limpio y sus complementos; nunca si la tele se quedaría sin inicio."""
+    home = current_home(adb)
+    if home in ("", "android", LAUNCHER):
+        raise Fail(1, tr("El inicio de serie no está de vuelta: antes, run.py stock-home on"))
+    for pkg in packages:
+        if not adb.shell(f"pm path {pkg}").startswith("package:"):
+            continue
+        if "Success" not in (said := adb.shell(f"pm uninstall {pkg} 2>&1").strip()):
+            raise Fail(1, tr("No se pudo desinstalar {pkg}: {said}", pkg=pkg, said=said))
+        log.ok(tr("Desinstalado {pkg}", pkg=pkg))
+
+
 def keep_alive(adb: Adb, log: Log) -> None:
     """restore_key_services. Un cierre forzado le quita al launcher la accesibilidad: los botones del mando dejan de
     ir y, donde el inicio es de otro (Fire OS), se quedaba el inicio de Amazon. GuardRevival es una escucha de

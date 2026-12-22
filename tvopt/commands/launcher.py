@@ -31,6 +31,12 @@ def add(sub: Subparsers) -> None:
         action="store_true",
         help=tr("recompila y reinstala aunque no haya cambios"),
     )
+    parser.add_argument(
+        *names("--quitar", "--remove"),
+        dest="quitar",
+        action="store_true",
+        help=tr("desinstala el inicio limpio y sus complementos, con el inicio de serie ya de vuelta"),
+    )
     parser.set_defaults(run=run)
 
 
@@ -39,7 +45,7 @@ def run(args: argparse.Namespace) -> int:
 
     from tvopt.features.apps import UrllibHttp
     from tvopt.features.launcher import device, prebuilt, source, theme
-    from tvopt.platforms.android import engine
+    from tvopt.platforms.android import engine, memory
     from tvopt.platforms.android.adb import Adb, AdbError
 
     profile_id: str = args.perfil
@@ -62,6 +68,9 @@ def run(args: argparse.Namespace) -> int:
         adb = Adb(serial, warn=log.warn, info=log.info)
         adb.connect()
         device_folder = engine.device_of(adb, launcher_dir.parent, log)
+        if args.quitar:
+            device.remove(adb, [device.LAUNCHER, *(pkg for _name, pkg in src.addons)], log)
+            return 0
         answers = device_folder.answers
         if answers.clean_home is False:
             raise Fail(2, tr("En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)"))
@@ -85,6 +94,7 @@ def run(args: argparse.Namespace) -> int:
             device.allow_dns_guard(adb, log)
         if device.REMOTE_ACCESS in wanted:
             device.allow_remote_access(adb, log)
+        memory.save(adb, device_folder, log)
         log.ok(tr("Launcher, complementos y tema del perfil {profile} al día", profile=profile_id))
         return 0
     except Fail as e:

@@ -66,6 +66,10 @@ Cada ejecución deja una carpeta en `~/.tv-opt/devices/<perfil>-<id>/backups/<fe
 `apply.out`, `rollback.sh` y `run.log`. Las copias llevan datos del aparato (el identificador de Android, por ejemplo),
 así que git las ignora.
 
+La tele lleva la misma carpeta en un solo archivo (`/data/local/tmp/tuned-tv.tgz`), que se escribe antes de cada cambio
+y solo se lee por ADB. Al conectar un ordenador, las ejecuciones se suman y vale lo último que se eligió: así cualquiera
+puede cambiar o deshacer lo que hizo otro.
+
 | Acción | Hace |
 |---|---|
 | `audit` | Solo lectura: qué tiene la tele y qué cambiaría el perfil |
@@ -74,6 +78,7 @@ así que git las ignora.
 | `remap` | `remap.conf` |
 | `all` | Todo lo anterior |
 | `rollback` | Deshace la última ejecución, una concreta (`--from <run>`) o todas las pendientes (`--all`), de la más reciente a la más antigua |
+| `factory` | Sin copias que deshacer: devuelve lo que el perfil quita o cambia, menos `remap.conf` |
 
 ## Medir
 

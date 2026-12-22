@@ -65,6 +65,10 @@ What is marked `home` goes at any level if the clean home was chosen, and stays 
 Each run leaves a folder in `~/.tv-opt/devices/<profile>-<id>/backups/<date-time>/`: `before/`, `after/`, `plan.txt`, `apply.out`,
 `rollback.sh` and `run.log`. Backups hold device data (the Android ID, for one), so git ignores them.
 
+The TV carries the same folder in one file (`/data/local/tmp/tuned-tv.tgz`), written before each change and readable only
+over ADB. When a computer connects, runs are added together and the newest choices win, so any computer can change or
+undo what another did.
+
 | Action | Does |
 |---|---|
 | `audit` | Read only: what the TV has and what the profile would change |
@@ -73,6 +77,7 @@ Each run leaves a folder in `~/.tv-opt/devices/<profile>-<id>/backups/<date-time
 | `remap` | `remap.conf` |
 | `all` | All of the above |
 | `rollback` | Undo the latest run, a given one (`--from <run>`) or all pending runs (`--all`), newest first |
+| `factory` | With no backups to undo: brings back what the profile removes or changes, except `remap.conf` |
 
 ## Measuring
 

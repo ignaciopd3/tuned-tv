@@ -52,14 +52,28 @@ if (-not (Test-Path "$HOME\.android\debug.keystore")) { New-Item -ItemType Direc
 ```
 
 Android only updates an app signed with the same key. A clean home you compile yourself can only be updated from this
-computer, or from another one with a copy of `~/.android/debug.keystore`: keep a copy somewhere safe.
+computer, or from another one with a copy of that key: keep a copy somewhere safe. With the variable
+`ANDROID_SDK_HOME` set, the key in use is `%ANDROID_SDK_HOME%\.android\debug.keystore`, not the one in your home
+folder.
 
 ## Publishing a ready-made build (maintainers)
 
-The `launcher` workflow builds the APKs on GitHub and puts them in a release. Once, set it up:
+Once a build is published nobody else has to compile: any computer downloads it and checks it.
+
+**From the computer that has the key**, which never leaves it:
+
+```powershell
+uv run python tools/release_launcher.py dist ignaciopd3/tuned-tv
+```
+
+It builds the APKs in `dist` and prints the release's name. Upload them with
+`gh release create <name> dist/*.apk dist/prebuilt.json` and put that `prebuilt.json` in `launcher/`.
+
+**Or on GitHub**, with the `launcher` workflow. Once, set it up:
 
 1. In the repository's settings, create the environment `launcher` and allow only the branch `main`.
-2. Add the secret `LAUNCHER_KEYSTORE_B64` to it: the keystore in base64. In PowerShell this leaves it on the clipboard:
+2. Add the secret `LAUNCHER_KEYSTORE_B64` to it: the keystore in base64. In PowerShell this leaves it on the clipboard
+   (first see which key is yours, in the section above):
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore")) | Set-Clipboard

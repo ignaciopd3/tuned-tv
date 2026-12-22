@@ -99,7 +99,10 @@ def default_cache() -> ApkCache:
 
 def signing_key() -> bytes:
     """La clave con la que gradle firma (la de depuración de este equipo): cambiarla obliga a recompilar."""
-    keystore = Path.home() / ".android" / "debug.keystore"
+    # Donde la busca gradle: con ANDROID_SDK_HOME puesta, no es la de la carpeta personal.
+    folder = os.environ.get("ANDROID_USER_HOME")
+    base = os.environ.get("ANDROID_PREFS_ROOT") or os.environ.get("ANDROID_SDK_HOME") or Path.home()
+    keystore = (Path(folder) if folder else Path(base) / ".android") / "debug.keystore"
     return keystore.read_bytes() if keystore.is_file() else b""
 
 

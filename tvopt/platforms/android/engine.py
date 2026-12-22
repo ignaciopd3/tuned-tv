@@ -14,19 +14,20 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from tvopt.core import answers, current, output
+from tvopt.core.contracts import UNSET, Snap
 from tvopt.core.device import SERIAL_PROPS, Device, adopt_legacy, fingerprint
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.manifests import COSTS, load_appops, load_packages, load_props, load_protected, load_settings
 from tvopt.core.profile import PROFILE_ID_RE, ROOT, ProfileError, load_env, profile_file, profiles_dir
 from tvopt.features.changes import BY_NAME
-from tvopt.platforms.android import audit, perf, plan, snapshot
+from tvopt.platforms.android import audit, memory, perf, plan, snapshot
 from tvopt.platforms.android.adb import Adb, AdbError
 
 PROTECTED_LIST = ROOT / "lib" / "protected.list"
 RUN_RE = re.compile(r"^\d{8}-\d{6}(-\d+)?$")
 
-USAGE = """Uso: run.py motor --profile <nombre> --action <audit|debloat|optimize|remap|all|rollback> [opciones]
+USAGE = """Uso: run.py motor --profile <nombre> --action <audit|debloat|optimize|remap|all|rollback|factory> [opciones]
   --serial <ip:puerto>  TV destino (por defecto, variable TV_SERIAL)
   --dry-run             calcula y guarda el plan sin tocar la TV
   --include-caution     incluye packages.caution en debloat/all
@@ -34,6 +35,7 @@ USAGE = """Uso: run.py motor --profile <nombre> --action <audit|debloat|optimize
   --json                una línea con el resumen; el detalle queda en la carpeta del run
   --from <run>          rollback de un run concreto (nombre de su carpeta en backups/)
   --all                 rollback de todos los runs pendientes, del más reciente al más antiguo
+  factory: sin copias que deshacer, devuelve lo que el perfil quita o cambia (los botones del mando, no)
 Salida: 0 ok · 1 error · 2 uso/perfil inválido · 3 TV distinta al perfil · 4 verificación fallida"""
 
 # El mismo rollback.sh autónomo que el motor de Bash: solo necesita adb (y bash) para deshacer a mano.
@@ -56,6 +58,7 @@ _ACTIONS: dict[str, tuple[str, ...]] = {
     "optimize": ("settings", "appops", "props"),
     "remap": ("remap",),
     "all": ("packages", "settings", "remap", "appops", "props"),
+    "factory": ("packages", "settings", "appops", "props"),
     "audit": (),
     "rollback": (),
 }
@@ -211,6 +214,26 @@ def select(w: Wants, include_caution: bool, chosen: answers.Answers, level: str 
     return replace(w, pkgs={p: m for p, m in w.pkgs.items() if wanted(p)}, sets=sets, set_order=order)
 
 
+def factory(w: Wants, snap: Snap, dns: str = "") -> Wants:
+    """Lo contrario del perfil, para una tele sin copias: vuelve lo que quita, y lo que puso queda sin definir.
+
+    Un ajuste con otro valor no es nuestro: no se toca. Los botones del mando tampoco, porque su valor de fábrica es
+    de cada marca y solo está en las copias.
+    """
+    sets = w.sets | ({"global private_dns_mode": "hostname", "global private_dns_specifier": dns} if dns else {})
+    order = [*w.set_order, *(k for k in sets if k not in w.set_order)]
+    return replace(
+        w,
+        pkgs=dict.fromkeys(w.pkgs, "enable"),
+        sets={k: UNSET for k in order if snap.settings.get(k) == sets[k]},
+        set_order=[k for k in order if snap.settings.get(k) == sets[k]],
+        ops={k: "default" for k in w.op_order if snap.ops.get(k) == w.ops[k]},
+        op_order=[k for k in w.op_order if snap.ops.get(k) == w.ops[k]],
+        props={k: UNSET for k in w.prop_order if snap.props.get(k) == w.props[k]},
+        prop_order=[k for k in w.prop_order if snap.props.get(k) == w.props[k]],
+    )
+
+
 def main(argv: list[str]) -> int:
     log = Log(quiet="--json" in argv)
     try:
@@ -250,12 +273,18 @@ def _main(argv: list[str], log: Log) -> int:
     check_device(adb, env, log)
     device = device_of(adb, pdir, log)
     backups = device.backups
-    wants = select(everything, o.include_caution, device.answers, o.level)
-    if wants.pkgs:
+    to_factory = o.action == "factory"
+    wants = everything if to_factory else select(everything, o.include_caution, device.answers, o.level)
+    if wants.pkgs and not to_factory:
         protect_active_keyboard(adb, wants.pkgs)
     if o.action == "rollback":
-        _rollback(o, adb, backups, log)
+        try:
+            _rollback(o, adb, backups, log)
+        finally:
+            memory.save(adb, device, log)
         return 0
+    if to_factory and pending(backups):
+        raise Fail(1, tr("Hay copias de esta tele, que la dejan más exacta: antes, --action rollback --all"))
 
     # 3. Ejecución con foto previa (y, si es el primer cambio de esta tele, una medida de antes)
     if not o.dry_run and o.action in ("debloat", "optimize", "remap", "all"):
@@ -283,6 +312,9 @@ def _main(argv: list[str], log: Log) -> int:
     if _ACTIONS[o.action]:
         absent: list[str] = []
         snap = snapshot.load_all(run_dir / "before")
+        if to_factory:
+            dns = device.answers.dns
+            wants = factory(wants, snap, dns if isinstance(dns, str) else "")
         p = plan.build(wants.by_kind(), snap, absent.append if o.json else log.warn)
         plan.write(p, run_dir)
         if o.json:
@@ -291,11 +323,17 @@ def _main(argv: list[str], log: Log) -> int:
             print(plan.describe(p.lines), end="", flush=True)
         if not p.lines:
             log.ok(tr("Sin cambios: la TV ya cumple el perfil"))
+            if not o.dry_run:  # una tele preparada antes de que llevara su copia la recibe aquí
+                memory.save(adb, device, log)
         elif o.dry_run:
             log.info(tr("Dry-run: plan en {path}; la TV no se ha tocado", path=run_dir / "plan.txt"))
         else:
             _write_rollback(run_dir, o.profile, o.serial, log)
+            memory.save(adb, device, log)  # antes de cambiar nada: si algo se corta, se deshace desde cualquier sitio
             _apply(adb, run_dir, len(p.lines), o.profile, log)
+            if to_factory:  # que un «rollback --all» de más adelante no la vuelva a limpiar (con --from, sí se puede)
+                (run_dir / "ROLLED_BACK").write_text("factory\n", encoding="utf-8", newline="\n")
+                memory.save(adb, device, log)
     log.ok(tr("Hecho · {path}", path=run_dir))
     return 0
 
@@ -343,7 +381,7 @@ def check_device(adb: Adb, env: dict[str, str], log: Log) -> None:
 
 
 def device_of(adb: Adb, pdir: Path, log: Log) -> Device:
-    """La carpeta de esta tele concreta, con lo que hubiera en profiles/<tele>/backups ya copiado."""
+    """La carpeta de esta tele concreta, con lo que hubiera en profiles/<tele>/backups y lo que lleve la tele."""
     try:
         got = adb.batch({f"s{i}": f"getprop {name}" for i, name in enumerate(SERIAL_PROPS)})
     except AdbError as e:
@@ -351,6 +389,7 @@ def device_of(adb: Adb, pdir: Path, log: Log) -> Device:
     props = {name: got.get(f"s{i}", "") for i, name in enumerate(SERIAL_PROPS)}
     device = Device(pdir.name, fingerprint(props, adb.serial.split(":")[0]))
     adopt_legacy(device, pdir / "backups", log)
+    memory.load(adb, device, log)
     return device
 
 
