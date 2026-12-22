@@ -320,11 +320,24 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     ),
     "El tema de la tele ya es este: no se envía nada": "The TV already has this theme: nothing sent",
     "La tele no aceptó {names}": "The TV did not accept {names}",
-    "Falta el entorno de cleanyourtv ({path}): el tema sale al reiniciar el inicio": (
-        "cleanyourtv's environment is missing ({path}): the theme shows when the home screen restarts"
+    "La tele rechazó una orden al reiniciar el inicio: {detail}": (
+        "The TV refused a command while restarting the home screen: {detail}"
     ),
-    "El inicio no se reinició tras el tema: lo cogerá la próxima vez que arranque": (
-        "The home screen did not restart after the theme: it picks it up the next time it starts"
+    "No se pudo leer la lista de servicios de accesibilidad": "Could not read the list of accessibility services",
+    "No se pudo saber el usuario de la tele": "Could not tell the TV's current user",
+    "El inicio se reinició, pero los botones del mando no quedaron activos: mira Accesibilidad": (
+        "The home screen restarted, but the remote's buttons did not stay active: check Accessibility"
+    ),
+    "{path} no es válido": "{path} is not valid",
+    "No se pudo leer de la tele {path}": "Could not read {path} from the TV",
+    "Los APK no llevan todos la misma firma": "The APKs are not all signed with the same key",
+    "Descargo {name}": "Downloading {name}",
+    "{name} no es el fijado en launcher/prebuilt.json: no se instala": (
+        "{name} is not the one pinned in launcher/prebuilt.json: not installing it"
+    ),
+    "Launcher ya compilado ({id}), comprobado": "Ready-made launcher ({id}), verified",
+    "El launcher de esta tele lleva otra firma: se compila aquí con la de este ordenador": (
+        "The launcher on this TV is signed with another key: building it here with this computer's"
     ),
     "{path} no es JSON válido": "{path} is not valid JSON",
     "No se pudo subir {name}": "Could not upload {name}",
@@ -414,8 +427,8 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "mide el rendimiento de la tele sin tocar nada": "measures the TV's performance without touching anything",
     "perfil de la tele (carpeta de profiles/)": "the TV's profile (folder in profiles/)",
     "ip:puerto de la tele (por defecto, la variable TV_SERIAL)": "the TV's ip:port (default: the TV_SERIAL variable)",
-    "compila (con caché) e instala el launcher, los complementos y el tema": (
-        "builds (with a cache) and installs the launcher, the add-ons and the theme"
+    "instala el launcher (ya compilado, o compilándolo aquí), los complementos y el tema": (
+        "installs the launcher (ready-made, or built here), the add-ons and the theme"
     ),
     "compila sin tocar la tele": "builds without touching the TV",
     "recompila y reinstala aunque no haya cambios": "rebuilds and reinstalls even without changes",

@@ -94,6 +94,6 @@ def test_a_tv_that_locks_android_data_still_gets_the_theme(tmp_path: Path, monke
             return ""
 
     restarted: list[bool] = []
-    monkeypatch.setattr(theme, "restart_home", lambda *_args: restarted.append(True))
-    assert theme.apply(cast("Adb", LockedTv()), _theme(tmp_path), tmp_path, Log())
+    monkeypatch.setattr(theme, "restart", lambda _adb: restarted.append(True))
+    assert theme.apply(cast("Adb", LockedTv()), _theme(tmp_path), Log())
     assert restarted == [True]

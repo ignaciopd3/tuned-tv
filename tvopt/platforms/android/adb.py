@@ -186,6 +186,11 @@ class Adb:
         with _short_path(local) as path:
             return self._run(["-s", self.serial, "push", path.as_posix(), remote], timeout=timeout).returncode == 0
 
+    def pull(self, remote: str, local: Path, timeout: float = 600) -> bool:
+        """adb pull de un archivo; True si llegó."""
+        done = self._run(["-s", self.serial, "pull", remote, str(local)], timeout=timeout)
+        return done.returncode == 0 and local.is_file()
+
     def batch(self, sections: Mapping[str, str], timeout: float = 120) -> dict[str, str]:
         """Varias lecturas en una sola ida y vuelta: {nombre: orden} → {nombre: salida}."""
         return split_sections(self.shell(build_script(sections), timeout=timeout))

@@ -168,17 +168,15 @@ without it.
 
 ## The launcher
 
-`uv run run.py launcher --profile <profile>` builds the clean home screen and installs it, with its add-ons and the
-profile's theme (`profiles/<profile>/launcher/config.json`). It is cached, so it only rebuilds when the patches change,
-and it waits until the TV's home screen is in front before installing.
+`uv run run.py launcher --profile <profile>` installs the clean home screen, with its add-ons and the
+profile's theme (`profiles/<profile>/launcher/config.json`). It downloads the ready-made build pinned in
+`launcher/prebuilt.json`, if there is one for these sources, and checks its hash and signature. It waits until the TV's
+home screen is in front before installing.
 
-To build it you also need:
-
-- **JDK 17** (set `JAVA_HOME`) and the **Android SDK** with platform 34 (set `ANDROID_HOME`);
-- **a clone of cleanyourtv** next to this repo (`../cleanyourtv`, or set `CYT_DIR`), with its tools environment:
-  `python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt` inside that clone;
-- **a stable signing key** (`~/.android/debug.keystore` by default). Android only updates an app signed with the same
-  key, so keep a copy.
+It builds the launcher on this computer, with your own signing key, when there is no ready-made build, when you
+changed a patch, or when the launcher on the TV was signed with another key (Android only updates an app signed with
+the same one). That needs Git, JDK 17 and the Android SDK: [Building the clean home
+yourself](docs/guides/launcher-build.md).
 
 The patches live in [`launcher/patches/`](launcher/patches/), on top of the cleanyourtv version in
 [`launcher/patches/BASE`](launcher/patches/BASE). [How it works](docs/how-it-works.md#the-launcher) explains each piece.

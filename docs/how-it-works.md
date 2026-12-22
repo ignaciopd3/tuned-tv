@@ -90,17 +90,20 @@ home screen: a playing video makes numbers incomparable.
 
 `uv run run.py launcher --profile <tv> [--build-only] [--force]`
 
-1. **Source:** cleanyourtv at the commit in `launcher/patches/BASE`, plus `launcher/patches/*.patch` in order, plus
+1. **Ready-made build:** `launcher/prebuilt.json` pins the release of a set of sources: their fingerprint, the signing
+   certificate and the sha256 of each APK. It is used when those sources are the ones here and nothing of ours on the
+   TV has another signature. Otherwise, steps 2 and 3.
+2. **Source:** cleanyourtv at the commit in `launcher/patches/BASE`, plus `launcher/patches/*.patch` in order, plus
    the add-ons listed in `launcher/patches/ADDONS`. They are checked out in the cleanyourtv clone on a
    `tv-opt-<profile>` branch.
-2. **Build** with Gradle, with the launcher's unit tests. APKs are cached under `~/.tv-opt/cache`, keyed by a
+3. **Build** with Gradle, with the launcher's unit tests. APKs are cached under `~/.tv-opt/cache`, keyed by a
    fingerprint of the patches, the add-ons and the signing key, so an unchanged launcher is never rebuilt.
-3. **Install only what changed** (compared by hash with what the TV has), add-ons first and the launcher last. It
+4. **Install only what changed** (compared by hash with what the TV has), add-ons first and the launcher last. It
    waits until the TV's home screen is in front, because installing restarts the home screen and must not interrupt
    what is being watched.
-4. **Theme:** `config.json`, the wallpapers and their captions are pushed through the launcher's content provider,
+5. **Theme:** `config.json`, the wallpapers and their captions are pushed through the launcher's content provider,
    only if they changed. The home screen then restarts and its key helpers are bound again.
-5. **Fire OS extras:** Fire OS keeps Home to its own launcher, so the profile sets `stock_home_redirect`, and the
+6. **Fire OS extras:** Fire OS keeps Home to its own launcher, so the profile sets `stock_home_redirect`, and the
    launcher's accessibility service sends Amazon's home back to it. With `restore_key_services`, `run.py launcher`
    also grants the permissions that bring accessibility back after a force stop (GuardRevival).
 

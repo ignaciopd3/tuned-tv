@@ -49,3 +49,19 @@ if (-not (Test-Path "$HOME\.android\debug.keystore")) { New-Item -ItemType Direc
 
 Android solo actualiza una app firmada con la misma clave. Un inicio limpio compilado por ti solo se puede actualizar
 desde este ordenador, o desde otro que tenga una copia de `~/.android/debug.keystore`: guarda una copia.
+
+## Publicar una versión ya compilada (mantenedores)
+
+El workflow `launcher` compila los APK en GitHub y los deja en una Release. Se prepara una vez:
+
+1. En los ajustes del repositorio, crea el entorno `launcher` y permite solo la rama `main`.
+2. Añádele el secreto `LAUNCHER_KEYSTORE_B64`: el almacén de claves en base64. En PowerShell, esto lo deja copiado:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore")) | Set-Clipboard
+```
+
+Las teles que instalen esta versión se fían de esa clave para actualizarse. Guarda una copia: si se pierde, solo se
+podrán actualizar desinstalando el launcher, y eso borra sus ajustes.
+
+Tras cambiar un parche: Actions → launcher → Run workflow, y sube a `launcher/` el `prebuilt.json` de la Release.
