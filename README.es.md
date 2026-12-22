@@ -116,46 +116,57 @@ cuando vaya bien.
 
 ## Inicio rápido
 
-**Necesitas:** [uv](https://docs.astral.sh/uv/) (trae su propio Python), el
-[`adb`](https://developer.android.com/tools/releases/platform-tools) de Android en el PATH (o su ruta en `ADB`) y la
-tele en la misma red que el ordenador.
+**Necesitas:** un ordenador con Windows, macOS o Linux en la misma red que la tele. Nada más: el primer paso instala lo
+que falte ([uv](https://docs.astral.sh/uv/), que trae su propio Python, y el `adb` de Android), sin permisos de
+administrador.
 
 ```bash
 git clone https://github.com/ignaciopd3/tuned-tv.git
 cd tuned-tv
-uv sync
+sh setup.sh          # Windows: powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-O abre Claude Code en el repo y di «set up this TV» (o «haz todo para esta tele»): prepara el ordenador, pregunta todo
-de una vez, aplica el paquete completo y no da la tele por terminada hasta que `run.py comprobar` no encuentra nada
-pendiente. A mano:
+**Con Claude Code**, abre el repo y di «empezamos» (o «haz todo para esta tele»): busca la tele, pregunta todo en uno o
+dos formularios de hacer clic, enseña el plan, lo aplica y no da la tele por terminada hasta que `run.py comprobar` no
+encuentra nada pendiente después de un reinicio en frío.
 
-1. **Activa la depuración en la tele** con la [guía de tu sistema](#sistemas). La primera vez que se conecte el
-   ordenador, acepta el aviso «¿Permitir depuración?».
-2. **Dile a la herramienta cuál es la tele:**
+**A mano:**
+
+1. **Activa la depuración en la tele** con la [guía de tu sistema](#sistemas).
+2. **Búscala y conéctate.** Acepta en la tele el aviso «¿Permitir depuración?». Desde aquí, todas las órdenes saben qué
+   tele es y su perfil:
    ```bash
-   export TV_SERIAL=<ip-de-la-tele>:5555      # Windows PowerShell: $env:TV_SERIAL = "<ip-de-la-tele>:5555"
+   uv run run.py scan
+   uv run run.py detect --serial <ip-de-la-tele>
    ```
-3. **Mide primero**, con la tele quieta en su inicio:
+3. **Elige cuánto limpiar:** `safe` (anuncios y rastreo), `moderate` (también las apps de fábrica que no estén en tu
+   inicio) o `aggressive` (también el asistente de voz, duplicar la pantalla y los actualizadores de la marca):
    ```bash
-   uv run run.py medir --perfil <perfil>
+   uv run run.py choose --level moderate --clean-home yes --dns yes
    ```
-4. **Mira el plan.** Todavía no cambia nada:
+4. **Mide primero**, con la tele quieta en su inicio: `uv run run.py medir`
+5. **Mira el plan.** Todavía no cambia nada:
    ```bash
-   uv run run.py motor --profile <perfil> --action all --dry-run
+   uv run run.py motor --action all --dry-run
    ```
-5. **Aplícalo** si estás de acuerdo con el plan, y vuelve a medir:
+6. **Instala el inicio limpio, aplica el plan** y pasa el botón Inicio al nuevo:
    ```bash
-   uv run run.py motor --profile <perfil> --action all
-   uv run run.py medir --perfil <perfil>
+   uv run run.py launcher
+   uv run run.py motor --action all
+   uv run run.py stock-home off
+   uv run run.py comprobar
    ```
-6. **Deshazlo** cuando quieras:
+7. **Deshazlo** cuando quieras:
    ```bash
-   uv run run.py motor --profile <perfil> --action rollback --all
+   uv run run.py stock-home on
+   uv run run.py motor --action rollback --all
    ```
+
+Sin el inicio limpio: `--clean-home no`, y sáltate `launcher` y `stock-home`.
 
 Acciones: `audit` (solo lectura), `debloat`, `optimize` (ajustes, permisos de apps y niveles de registro), `remap`
-(botones del mando), `all` y `rollback`. Con `--include-caution` entran los paquetes opcionales de `packages.caution`.
+(botones del mando), `all` y `rollback`. [Costes y niveles](docs/how-it-works.es.md#costes-y-niveles) explica qué quita
+cada uno.
 
 Apps de terceros: `uv run run.py apps --perfil <perfil>` instala o actualiza las que pide el `apps.conf` del perfil, del
 [`apps/catalog.json`](apps/catalog.json): siempre en su última versión, solo si el paquete y la firma de su autor

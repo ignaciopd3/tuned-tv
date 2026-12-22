@@ -128,6 +128,8 @@ uv run python -m tvopt.core.privacy
 - **Python 3.12**, typed. `pyright` runs in strict mode on `tvopt/`.
 - **Test without a TV:** the engine scenarios run against a simulated TV (`tests/fake_adb.sh`, `tests/fake_device.sh`).
   Add a scenario when you change engine behaviour.
+- **Where each thing goes:** the table in [add-feature](.claude/skills/add-feature/SKILL.md). `tests/test_architecture.py`
+  checks the layers, the links and the commands the docs name.
 - **Keep changes small and focused**, one idea per pull request.
 - **Commit messages:** an imperative subject (`Add profile for Sony KD-55X85J`, `Engine: skip packages missing on the
   TV`), and a body that explains why.
