@@ -1,0 +1,11 @@
+{
+  "source": "1cc6ef92117431d9a8017bf1",
+  "url": "https://github.com/ignaciopd3/tuned-tv/releases/download/launcher-1cc6ef92117431d9a8017bf1",
+  "cert_sha256": "2beeb0c3b31f08e77abf530b2741453f1d798ebf524a95dd6364d2c94656bfa3",
+  "apks": {
+    "launcher": "86cec7a28e6b888ce4f0993dd94165128e81fdf35494affd69080a3a0cf5659d",
+    "weather": "55e986c7e073fc6a494e009d8048b67717ac6a4fb3de353cb8c8a1c7cb6ec4af",
+    "remote-access": "36934203913f992df1b6b9b86e6fd23e6ac84980bc94d00d1654d6b5be5c97ba",
+    "casa": "ca82cafaab1f6e4053568c4ce8b6c9d745e12b0b5ac7f4a81690bfbb7cdc1899"
+  }
+}
