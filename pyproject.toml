@@ -2,7 +2,7 @@
 name = "tvopt"
 version = "0.1.0"
 description = "Conectar, limpiar y optimizar teles (Android TV, Fire OS, webOS, Tizen) desde cualquier equipo"
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 dependencies = []
 
 [dependency-groups]
@@ -13,7 +13,7 @@ package = false
 
 [tool.ruff]
 line-length = 120
-target-version = "py312"
+target-version = "py315"
 include = ["run.py", "tvopt/**/*.py", "tests/**/*.py", "private/**/*.py"]
 
 [tool.ruff.lint]
@@ -24,7 +24,7 @@ allowed-confusables = ["−"]  # el signo menos de los resultados (run.py result
 include = ["run.py", "tvopt", "tests"]
 extraPaths = ["tools"]
 strict = ["tvopt"]
-pythonVersion = "3.12"
+pythonVersion = "3.15"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

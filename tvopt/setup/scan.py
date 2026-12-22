@@ -81,7 +81,7 @@ async def _ask(ip: str, port: int) -> str | None:
     """None si el puerto está cerrado; si no, el cuerpo de su respuesta HTTP («» en ADB)."""
     try:
         reader, writer = await asyncio.wait_for(asyncio.open_connection(ip, port), _CONNECT_SECS)
-    except (OSError, TimeoutError):
+    except OSError, TimeoutError:
         return None
     raw = b""
     try:
@@ -91,7 +91,7 @@ async def _ask(ip: str, port: int) -> str | None:
             async with asyncio.timeout(_READ_SECS):
                 while len(raw) < _MAX_BODY and (chunk := await reader.read(8192)):
                     raw += chunk
-    except (OSError, TimeoutError):
+    except OSError, TimeoutError:
         pass  # vale lo leído hasta aquí
     finally:
         writer.close()

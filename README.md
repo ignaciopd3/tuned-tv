@@ -9,7 +9,7 @@ Measure the difference, and undo everything whenever you want. No root, nothing 
 
 [![tests](https://github.com/ignaciopd3/tuned-tv/actions/workflows/tests.yml/badge.svg)](https://github.com/ignaciopd3/tuned-tv/actions/workflows/tests.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
-![python 3.12+](https://img.shields.io/badge/python-3.12%2B-informational)
+![python 3.15+](https://img.shields.io/badge/python-3.15%2B-informational)
 ![Android TV · Google TV · Fire TV](https://img.shields.io/badge/Android%20TV%20%C2%B7%20Google%20TV%20%C2%B7%20Fire%20TV-supported-success)
 ![webOS · Tizen](https://img.shields.io/badge/webOS%20%C2%B7%20Tizen-guides-lightgrey)
 

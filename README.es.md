@@ -9,7 +9,7 @@ Mide la diferencia y deshazlo todo cuando quieras. Sin root y sin desinstalar na
 
 [![pruebas](https://github.com/ignaciopd3/tuned-tv/actions/workflows/tests.yml/badge.svg)](https://github.com/ignaciopd3/tuned-tv/actions/workflows/tests.yml)
 [![licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
-![python 3.12+](https://img.shields.io/badge/python-3.12%2B-informational)
+![python 3.15+](https://img.shields.io/badge/python-3.15%2B-informational)
 ![Android TV · Google TV · Fire TV](https://img.shields.io/badge/Android%20TV%20%C2%B7%20Google%20TV%20%C2%B7%20Fire%20TV-funciona-success)
 ![webOS · Tizen](https://img.shields.io/badge/webOS%20%C2%B7%20Tizen-gu%C3%ADas-lightgrey)
 
