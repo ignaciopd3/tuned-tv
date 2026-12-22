@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
-from tvopt.android_tv import perf
-from tvopt.android_tv.perf import PerfReport
 from tvopt.core.i18n import tr
+from tvopt.platforms.android import perf
+from tvopt.platforms.android.perf import PerfReport
 
 MINUS = "−"  # el signo menos de verdad, más legible que el guion en una tabla
 _KINDS_ORDER = ("pkg", "set", "op", "prop")

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import subprocess
 
-from tvopt.adb.client import adb_command
 from tvopt.core import current
+from tvopt.platforms.android.adb import adb_command
 
 _NO_TV = {"connect", "devices", "disconnect", "kill-server", "mdns", "pair", "start-server", "version"}
 

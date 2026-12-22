@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tvopt.adb.client import Adb
-from tvopt.android_tv.launcher import device as launcher_device
 from tvopt.core.device import SERIAL_PROPS, Device, fingerprint
 from tvopt.core.profile import ProfileError, load_env
+from tvopt.features.launcher import device as launcher_device
+from tvopt.platforms.android.adb import Adb
 
 PROPS = {
     "brand": "ro.product.manufacturer",

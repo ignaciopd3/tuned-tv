@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from conftest import FakeTv
 
-from tvopt.adb import client
-from tvopt.adb.client import Adb, AdbError, build_script, split_sections
+from tvopt.platforms.android import adb as client
+from tvopt.platforms.android.adb import Adb, AdbError, build_script, split_sections
 
 
 def test_build_and_split_round_trip() -> None:

@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from tvopt.android_tv import engine, plan
+from tvopt.core.contracts import Snap
+from tvopt.platforms.android import engine, plan
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "tests" / "golden"
@@ -21,20 +22,8 @@ def _plan(profile: Path) -> str:
     """Todo lo del perfil instalado y activo, y ningún ajuste definido: sale cada cambio que el perfil sabe hacer."""
     w = engine.load_wants(profile, "all")
     pkgs = {*w.pkgs, *(op.split(" ")[0] for op in w.ops)}
-    p = plan.build(
-        w.pkgs,
-        w.sets,
-        w.set_order,
-        dict.fromkeys(pkgs, "enabled"),
-        {},
-        lambda _text: None,
-        w.ops,
-        w.op_order,
-        dict.fromkeys(w.ops, "default"),
-        w.props,
-        w.prop_order,
-        {},
-    )
+    snap = Snap(states=dict.fromkeys(pkgs, "enabled"), ops=dict.fromkeys(w.ops, "default"))
+    p = plan.build(w.by_kind(), snap, lambda _text: None)
     return "\n".join([*p.lines, "", "# apply", *p.forward, "", "# undo", *p.undo, ""])
 
 

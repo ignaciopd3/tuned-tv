@@ -13,16 +13,16 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from tvopt.adb.client import Adb, AdbError
-from tvopt.android_tv import audit, perf, plan, snapshot
 from tvopt.core import answers, current, output
 from tvopt.core.device import SERIAL_PROPS, Device, adopt_legacy, fingerprint
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.manifests import COSTS, load_appops, load_packages, load_props, load_protected, load_settings
-from tvopt.core.profile import PROFILE_ID_RE, ProfileError, load_env, profiles_dir
+from tvopt.core.profile import PROFILE_ID_RE, ROOT, ProfileError, load_env, profiles_dir
+from tvopt.features.changes import BY_NAME
+from tvopt.platforms.android import audit, perf, plan, snapshot
+from tvopt.platforms.android.adb import Adb, AdbError
 
-ROOT = Path(__file__).resolve().parent.parent.parent
 PROTECTED_LIST = ROOT / "lib" / "protected.list"
 RUN_RE = re.compile(r"^\d{8}-\d{6}(-\d+)?$")
 
@@ -50,14 +50,14 @@ REMOTE=/data/local/tmp/tvopt-rollback-$$.sh
 "$ADB" -s "$SERIAL" shell "sh $REMOTE; rc=\$?; rm -f $REMOTE; exit \$rc" | tr -d "\r"
 """
 
-# Qué carga cada acción: (paquetes, ajustes, mando, permisos por app, nivel del registro).
-_WANTS = {
-    "debloat": (True, False, False, False, False),
-    "optimize": (False, True, False, True, True),
-    "remap": (False, False, True, False, False),
-    "all": (True, True, True, True, True),
-    "audit": (False, False, False, False, False),
-    "rollback": (False, False, False, False, False),
+# Los archivos del perfil que carga cada acción.
+_ACTIONS: dict[str, tuple[str, ...]] = {
+    "debloat": ("packages",),
+    "optimize": ("settings", "appops", "props"),
+    "remap": ("remap",),
+    "all": ("packages", "settings", "remap", "appops", "props"),
+    "audit": (),
+    "rollback": (),
 }
 
 
@@ -137,27 +137,36 @@ class Wants:
     with_settings: bool = False  # la acción pone ajustes (settings.conf)
     optional: set[str] = field(default_factory=lambda: set())  # los de packages.caution
 
+    def by_kind(self) -> dict[str, dict[str, str]]:
+        """Para plan.build: cada tipo de cambio, en el orden del fichero (unos ajustes dependen de otros)."""
+        return {
+            "pkg": self.pkgs,
+            "set": {k: self.sets[k] for k in self.set_order},
+            "op": {k: self.ops[k] for k in self.op_order},
+            "prop": {k: self.props[k] for k in self.prop_order},
+        }
+
 
 def load_wants(pdir: Path, action: str) -> Wants:
     """Los manifiestos del perfil que usa la acción, enteros; Fail(2) si la acción no existe. select elige."""
-    if action not in _WANTS:
+    if action not in _ACTIONS:
         print(tr(USAGE), file=sys.stderr)
         raise Fail(2, tr("Acción desconocida: {action}", action=action))
-    with_pkgs, with_sets, with_remap, with_ops, with_props = _WANTS[action]
+    files = _ACTIONS[action]
     protected = load_protected(PROTECTED_LIST)
-    w = Wants(with_settings=with_sets)
-    if with_pkgs:
+    w = Wants(with_settings="settings" in files)
+    if "packages" in files:
         load_packages(pdir / "packages.remove", protected, w.pkgs, w.costs)
         always = set(w.pkgs)
         load_packages(pdir / "packages.caution", protected, w.pkgs, w.costs)
         w.optional = set(w.pkgs) - always
-    if with_sets:
+    if "settings" in files:
         load_settings(pdir / "settings.conf", w.sets, w.set_order)
-    if with_remap:  # los botones del mando son ajustes, con el mismo formato
+    if "remap" in files:  # los botones del mando son ajustes, con el mismo formato
         load_settings(pdir / "remap.conf", w.sets, w.set_order)
-    if with_ops:
+    if "appops" in files:
         load_appops(pdir / "appops.conf", protected, w.ops, w.op_order)
-    if with_props:
+    if "props" in files:
         load_props(pdir / "props.conf", w.props, w.prop_order)
     return w
 
@@ -231,7 +240,6 @@ def _main(argv: list[str], log: Log) -> int:
     # 1. Perfil y manifiestos, antes de tocar la red
     env = load_env(pdir)
     everything = load_wants(pdir, o.action)
-    with_pkgs, with_sets, with_remap, with_ops, with_props = _WANTS[o.action]
 
     # 2. Conectar y confirmar que la tele es la del perfil
     try:
@@ -243,11 +251,8 @@ def _main(argv: list[str], log: Log) -> int:
     device = device_of(adb, pdir, log)
     backups = device.backups
     wants = select(everything, o.include_caution, device.answers, o.level)
-    want_pkgs, want_sets, order = wants.pkgs, wants.sets, wants.set_order
-    want_ops, op_order = wants.ops, wants.op_order
-    want_props, prop_order = wants.props, wants.prop_order
-    if want_pkgs:
-        protect_active_keyboard(adb, want_pkgs)
+    if wants.pkgs:
+        protect_active_keyboard(adb, wants.pkgs)
     if o.action == "rollback":
         _rollback(o, adb, backups, log)
         return 0
@@ -266,7 +271,7 @@ def _main(argv: list[str], log: Log) -> int:
             dry=" (dry-run)" if o.dry_run else "",
         )
     )
-    snapshot.take(adb, run_dir / "before", log, tuple(op_order))
+    snapshot.take(adb, run_dir / "before", log, tuple(wants.op_order))
     original = backups / "ORIGINAL"
     if not original.is_file():
         original.write_text(run_dir.name + "\n", encoding="utf-8", newline="\n")
@@ -275,24 +280,10 @@ def _main(argv: list[str], log: Log) -> int:
         audit.run(adb, run_dir, env.get("PROFILE_NAME") or o.profile, env["MATCH_PROP"], log)
 
     # 4. Plan → deshacer → aplicar → comprobar
-    if with_pkgs or with_sets or with_remap or with_ops or with_props:
-        before = run_dir / "before"
-        states, settings = snapshot.load(before)
+    if _ACTIONS[o.action]:
         absent: list[str] = []
-        p = plan.build(
-            want_pkgs,
-            want_sets,
-            order,
-            states,
-            settings,
-            absent.append if o.json else log.warn,
-            want_ops,
-            op_order,
-            snapshot.load_appops(before),
-            want_props,
-            prop_order,
-            snapshot.load_props(before),
-        )
+        snap = snapshot.load_all(run_dir / "before")
+        p = plan.build(wants.by_kind(), snap, absent.append if o.json else log.warn)
         plan.write(p, run_dir)
         if o.json:
             output.emit(summary(p.lines, wants.costs, absent, run_dir, o.dry_run))
@@ -444,28 +435,18 @@ def _plan_ops(run_dir: Path) -> tuple[str, ...]:
 
 def verify(run_dir: Path, snap: str, mode: str, log: Log) -> int:
     """Compara la foto snap con lo esperado según plan.txt («apply» o «rollback»); devuelve las diferencias."""
-    states, settings = snapshot.load(run_dir / snap)
-    ops = snapshot.load_appops(run_dir / snap)
-    props = snapshot.load_props(run_dir / snap)
+    state = snapshot.load_all(run_dir / snap)
     bad = 0
-    for line in (run_dir / "plan.txt").read_text(encoding="utf-8").splitlines():
-        kind, a, b, c, d = plan.fields(line)
-        if kind == "pkg":
-            want = c if mode == "rollback" else ("disabled" if b == "disable" else "uninstalled")
-            got = states.get(a, "absent")
-        elif kind == "set":
-            want = d if mode == "rollback" else c
-            got = settings.get(f"{a} {b}", plan.UNSET)
-        elif kind == "op":
-            want = d if mode == "rollback" else c
-            got = ops.get(f"{a} {b}", "absent")
-        elif kind == "prop":
-            want = c if mode == "rollback" else b
-            got = props.get(a, plan.UNSET)
-        else:
+    for text in (run_dir / "plan.txt").read_text(encoding="utf-8").splitlines():
+        line = plan.fields(text)
+        kind = BY_NAME.get(line[0])
+        if kind is None:
             continue
-        if got != want:
-            log.error(tr("Verificación: {key} = '{got}' (esperado '{want}')", key=f"{a} {b}", got=got, want=want))
+        verdict = kind.verdict(line, state)
+        want = verdict.original if mode == "rollback" else verdict.applied
+        if verdict.got != want:
+            key = f"{line[1]} {line[2]}"
+            log.error(tr("Verificación: {key} = '{got}' (esperado '{want}')", key=key, got=verdict.got, want=want))
             bad += 1
     return bad
 

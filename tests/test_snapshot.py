@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 from conftest import FakeTv
 
-from tvopt.adb.client import Adb
-from tvopt.android_tv import snapshot
 from tvopt.core.log import Fail, Log
+from tvopt.platforms.android import snapshot
+from tvopt.platforms.android.adb import Adb
 
 
 def test_take_and_load(fake_tv: FakeTv) -> None:

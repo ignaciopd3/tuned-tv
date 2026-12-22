@@ -94,3 +94,7 @@ def ensure_adb(log: Log, get: Fetch = fetch) -> str:
     adb.chmod(0o755)
     log.ok(tr("adb: instalado en {path}", path=adb))
     return str(adb)
+
+
+# Lo que puede pedir un sistema en Platform.requires.
+ENSURE: dict[str, Callable[[Log], str]] = {"adb": ensure_adb}

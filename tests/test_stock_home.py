@@ -8,11 +8,11 @@ from typing import cast
 import pytest
 
 from tvopt import cli
-from tvopt.adb.client import Adb
-from tvopt.android_tv import stock_home
-from tvopt.android_tv.launcher.device import LAUNCHER
 from tvopt.commands import adb as passthrough
 from tvopt.core.log import Fail, Log
+from tvopt.features import stock_home
+from tvopt.features.launcher.device import LAUNCHER
+from tvopt.platforms.android.adb import Adb
 
 STOCK = "com.stock/.Home"
 WIZARD = "com.wizard/.Recovery"

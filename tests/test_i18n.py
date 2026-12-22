@@ -8,9 +8,9 @@ import sys
 import pytest
 
 from tests.i18n_scan import ROOT, placeholders, scan
-from tvopt.android_tv import perf
 from tvopt.core.i18n import language, tr
 from tvopt.core.i18n_en import EN
+from tvopt.platforms.android import perf
 
 
 def test_every_message_has_its_english_text() -> None:

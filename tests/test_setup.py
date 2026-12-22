@@ -16,11 +16,11 @@ import pytest
 from conftest import FakeTv
 
 from tvopt import cli
-from tvopt.adb.client import Adb
-from tvopt.android_tv import detect
 from tvopt.core import current
 from tvopt.core.log import Fail, Log
 from tvopt.core.tools import adb_name, tools_dir
+from tvopt.platforms.android import detect
+from tvopt.platforms.android.adb import Adb
 from tvopt.setup import deps, scan
 
 

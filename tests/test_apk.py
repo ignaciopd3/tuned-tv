@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from tests.apkfake import V2, V3, V31, axml, cd_gap, cert, der, pkcs7, v2_value, zip_with_block
-from tvopt.android_tv.apk import ApkError, cert_digests, package_name, signer_certs, v1_certs
+from tvopt.features.apk import ApkError, cert_digests, package_name, signer_certs, v1_certs
 
 SIGNED = {V2: v2_value([[b"CERT"]])}
 

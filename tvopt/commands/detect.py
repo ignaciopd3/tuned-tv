@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import argparse
 
-from tvopt.adb.client import Adb, AdbError
 from tvopt.commands import Subparsers
 from tvopt.core import current
 from tvopt.core.i18n import tr
 from tvopt.core.log import Log
 from tvopt.core.output import emit
 from tvopt.core.profile import profiles_dir
+from tvopt.platforms.android.adb import Adb, AdbError
 
 
 def add(sub: Subparsers) -> None:
@@ -21,7 +21,7 @@ def add(sub: Subparsers) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    from tvopt.android_tv import detect
+    from tvopt.platforms.android import detect
 
     log = Log()
     serial = current.serial(args.serial)

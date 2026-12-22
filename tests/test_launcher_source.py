@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from tvopt.android_tv.launcher import source
 from tvopt.core.log import Fail, Log
+from tvopt.features.launcher import source
 
 
 def _profile(tmp_path: Path, patch: str = "parche 1\n", addons: str = "weather io.x.weather\n") -> Path:

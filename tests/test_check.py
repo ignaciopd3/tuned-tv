@@ -7,9 +7,11 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
-from tvopt.adb.client import Adb, AdbError
-from tvopt.android_tv import apps, check, engine
-from tvopt.android_tv.launcher import device, source
+from tvopt.core.contracts import Snap
+from tvopt.features import apps
+from tvopt.features.launcher import device, source
+from tvopt.platforms.android import check, engine
+from tvopt.platforms.android.adb import Adb, AdbError
 
 HOME_OUT = "priority=0 isDefault=true\n{pkg}/.Main\n"
 
@@ -186,27 +188,27 @@ def _wants(**kw: Any) -> engine.Wants:
 
 def test_unreadable_appop_of_installed_package_is_failure() -> None:
     w = _wants(ops={"com.a RUN_ANY": "ignore"}, op_order=["com.a RUN_ANY"])
-    items = check.plan_items(w, {"com.a": "enabled"}, {}, {"com.a RUN_ANY": "absent"}, {})
+    items = check.plan_items(w, Snap(states={"com.a": "enabled"}, ops={"com.a RUN_ANY": "absent"}))
     assert any(i.ok is False and "com.a" in i.text for i in items)
     assert not any(i.ok is True for i in items), "nunca un ✓ si no se pudo leer"
 
 
 def test_no_packages_read_is_failure() -> None:
     w = _wants(pkgs={"com.a": "disable"})
-    assert any(i.ok is False for i in check.plan_items(w, {}, {}, {}, {}))
+    assert any(i.ok is False for i in check.plan_items(w, Snap()))
 
 
 def test_only_uninstalled_list_read_is_failure() -> None:
     """«pm list packages» vacío y «-u» bien: todo parece «uninstalled», el plan sale vacío; nunca un ✓."""
     w = _wants(pkgs={"com.a": "disable"})
-    items = check.plan_items(w, {"com.a": "uninstalled", "com.b": "uninstalled"}, {}, {}, {})
+    items = check.plan_items(w, Snap(states={"com.a": "uninstalled", "com.b": "uninstalled"}))
     assert any(i.ok is False and "paquetes" in i.text for i in items)
     assert not any(i.ok is True for i in items)
 
 
 def test_package_truly_absent_is_not_failure() -> None:
     w = _wants(pkgs={"com.gone": "disable"}, ops={"com.gone X": "ignore"}, op_order=["com.gone X"])
-    items = check.plan_items(w, {"com.other": "enabled"}, {}, {"com.gone X": "absent"}, {})
+    items = check.plan_items(w, Snap(states={"com.other": "enabled"}, ops={"com.gone X": "absent"}))
     assert not any(i.ok is False for i in items)
     assert any(i.ok is True for i in items) and any(i.ok is None and "com.gone" in i.text for i in items)
 
