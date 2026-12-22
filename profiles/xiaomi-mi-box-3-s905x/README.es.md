@@ -35,7 +35,8 @@ Prime Video. También `com.google.android.backdrop`: el firmware lo reactiva en 
 - **La pantalla se corta en algunos monitores.** En un monitor 21:9, HDCP 2.2 se volvía a autenticar sin parar (`logcat |
   grep hdcp_tx22` → `Receiver requested reauthentication`), a 1080p60 y a 1080p50 con color de 12 bits. Lo más estable
   medido fue 1080p50 con color de 8 bits: Ajustes → Pantalla → Resolución de pantalla, modo 1080p50 y profundidad de
-  color en «No». La causa no está confirmada; prueba también otro cable o puerto HDMI. ADB no tiene un ajuste para esto.
+  color en «No». Aguantó un arranque en frío, sin cortes en los primeros 18 minutos. La causa no está confirmada; prueba
+  también otro cable o puerto HDMI. ADB no tiene un ajuste para esto.
 - **Sin salida 21:9.** El aparato solo ofrece modos estándar, y cambiarlo exige root.
 - **`cmd package compile -m speed` no ayudó aquí:** Crunchyroll y YouTube abrían más despacio que con el
   `speed-profile` propio de Android.

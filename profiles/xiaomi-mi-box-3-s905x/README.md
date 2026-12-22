@@ -33,7 +33,8 @@ Kept on purpose: Chromecast, the firmware updater, `setupwraith` (it may own the
 - **The screen cuts out on some monitors.** On a 21:9 monitor the HDCP 2.2 link kept re-authenticating (`logcat | grep
   hdcp_tx22` → `Receiver requested reauthentication`), at 1080p60 and at 1080p50 with 12-bit colour. The calmest mode
   measured was 1080p50 with 8-bit colour: Settings → Display → Screen resolution, playback mode 1080p50 and colour depth
-  off. The cause is not confirmed; try another HDMI cable or port too. ADB has no setting for it.
+  off. It survived a cold boot, with no cuts in the first 18 minutes. The cause is not confirmed; try another HDMI cable
+  or port too. ADB has no setting for it.
 - **No 21:9 output.** The box offers only standard modes, and changing that needs root.
 - **`cmd package compile -m speed` did not help here:** Crunchyroll and YouTube opened more slowly than with Android's
   own `speed-profile`.
