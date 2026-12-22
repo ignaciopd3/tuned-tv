@@ -32,6 +32,50 @@ EN: dict[str, str] = {
     "conecta con la tele y dice qué modelo es y qué perfil le toca": (
         "connects to the TV and says which model it is and which profile fits"
     ),
+    # ---- respuestas de la casa (choose)
+    "answers.json: valor inválido en {field}": "answers.json: invalid value in {field}",
+    "guarda lo elegido para la tele actual (lo que no se nombra, no cambia)": (
+        "saves what was chosen for the current TV (what is not named does not change)"
+    ),
+    "cuánto se limpia": "how much is cleaned",
+    "cambiar el inicio de serie por el limpio": "replace the stock home with the clean one",
+    "yes (el del perfil), no (ninguno) o un servidor DNS privado": (
+        "yes (the profile's), no (none) or a private DNS server"
+    ),
+    "lo que se queda: paquetes o {costs}": "what stays: packages or {costs}",
+    "apps del catálogo que se instalan": "catalog apps to install",
+    "apps del inicio, en orden": "apps on the home screen, in order",
+    "apps que van solo a la biblioteca": "apps that only go to the library",
+    "No hay tele actual con perfil: ejecuta run.py detect": "There is no current TV with a profile: run run.py detect",
+    "Nivel desconocido: {level}": "Unknown level: {level}",
+    "En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)": (
+        "This TV was set to keep its stock home (run.py choose --clean-home yes)"
+    ),
+    # ---- inicio de serie y adb
+    "El inicio limpio no está instalado: antes, run.py launcher": (
+        "The clean home is not installed: run run.py launcher first"
+    ),
+    "El inicio ya es el limpio": "Home is already the clean one",
+    "No se pudo saber cuál es el inicio de serie: no se toca": (
+        "Could not tell which the stock home is: leaving it alone"
+    ),
+    "Home pasó a {home} y no al inicio limpio: se ha vuelto al de serie": (
+        "Home went to {home} instead of the clean home: back to the stock one"
+    ),
+    "Inicio de serie ({pkg}) deshabilitado: Home abre el limpio": (
+        "Stock home ({pkg}) disabled: Home opens the clean one"
+    ),
+    "No consta qué inicio de serie se deshabilitó: el README del perfil dice cómo volver": (
+        "There is no record of which stock home was disabled: the profile's README says how to go back"
+    ),
+    "Home sigue en {home}: elige el inicio de serie en los ajustes de la tele": (
+        "Home is still {home}: pick the stock home in the TV's settings"
+    ),
+    "Home vuelve a ser el inicio de serie ({pkg})": "Home is the stock one again ({pkg})",
+    "off: Home pasa al inicio limpio; on: vuelve al de serie": (
+        "off: Home goes to the clean home; on: back to the stock one"
+    ),
+    "adb sobre la tele actual (adb shell …)": "adb on the current TV (adb shell …)",
     # ---- carpeta de cada aparato
     "{path} tiene copias de otra tele del mismo modelo: no se usan con esta": (
         "{path} holds backups of another TV of the same model: not used with this one"
@@ -155,6 +199,8 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     "  --serial <ip:puerto>  TV destino (por defecto, variable TV_SERIAL)\n"
     "  --dry-run             calcula y guarda el plan sin tocar la TV\n"
     "  --include-caution     incluye packages.caution en debloat/all\n"
+    "  --level <nivel>       safe, moderate o aggressive (por defecto, lo elegido con run.py choose)\n"
+    "  --json                una línea con el resumen; el detalle queda en la carpeta del run\n"
     "  --from <run>          rollback de un run concreto (nombre de su carpeta en backups/)\n"
     "  --all                 rollback de todos los runs pendientes, del más reciente al más antiguo\n"
     "Salida: 0 ok · 1 error · 2 uso/perfil inválido · 3 TV distinta al perfil · 4 verificación fallida": (
@@ -162,6 +208,8 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
         "  --serial <ip:port>    target TV (default: the TV_SERIAL variable)\n"
         "  --dry-run             works out and saves the plan without touching the TV\n"
         "  --include-caution     includes packages.caution in debloat/all\n"
+        "  --level <level>       safe, moderate or aggressive (default: what run.py choose saved)\n"
+        "  --json                one line with the summary; the detail stays in the run's folder\n"
         "  --from <run>          rolls back one run (its folder name in backups/)\n"
         "  --all                 rolls back every pending run, newest first\n"
         "Exit: 0 ok · 1 error · 2 usage/invalid profile · 3 TV differs from the profile · 4 check failed"

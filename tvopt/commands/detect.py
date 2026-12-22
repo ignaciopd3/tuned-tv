@@ -35,8 +35,8 @@ def run(args: argparse.Namespace) -> int:
     except (AdbError, ValueError) as e:
         log.error(str(e))
         return 1
-    profile = info["profile"]
-    current.save(adb.serial, profile if isinstance(profile, str) else None)
+    profile, device = info["profile"], info["device"]
+    current.save(adb.serial, str(profile) if profile else None, str(device) if device else None)
     if args.json:
         emit(info)
         return 0

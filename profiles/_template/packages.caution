@@ -1,4 +1,5 @@
 # Nivel precaución: solo con --include-caution y con el OK explícito de quien usa la tele.
-# Formato: paquete [disable|uninstall]   # motivo
+# Formato: paquete [disable|uninstall] [coste]   # motivo
+# Coste, lo que se pierde: apps, home (solo sirve al inicio de serie), voice, cast, updates, remote o access.
 # Aquí van: actualizaciones (OTA), imagen y sonido, voz, casting y apps preinstaladas que alguien puede usar.
 # Lo que se decide conservar se deja comentado con «# KEEP paquete   # motivo».

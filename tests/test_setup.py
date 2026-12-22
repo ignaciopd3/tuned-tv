@@ -135,12 +135,11 @@ class _Tv:
 
     def __init__(self, props: Mapping[str, str]) -> None:
         self.props = props
+        self.apps = "1 activities found:\n  priority=0 isDefault=false\n  com.netflix.ninja/.MainActivity\n"
 
     def batch(self, sections: Mapping[str, str], timeout: float = 120) -> dict[str, str]:
-        return {
-            k: self.props.get(cmd.removeprefix("getprop "), "") if cmd.startswith("getprop ") else "package:com.b\n"
-            for k, cmd in sections.items()
-        }
+        got = {k: self.props.get(cmd.removeprefix("getprop "), "") for k, cmd in sections.items()}
+        return {**got, "apps": self.apps, "third": "package:com.b\n"}
 
     def shell(self, script: str, timeout: float = 120) -> str:
         return "priority=0\ncom.stock/.Home\n"
@@ -149,9 +148,12 @@ class _Tv:
 def test_detect_finds_the_profile_or_the_closest_ones(fake_tv: FakeTv) -> None:
     props = {"persist.tcl.client_type": "TEST-CLIENT", "ro.product.manufacturer": "TCL", "ro.serialno": "S"}
     got = detect.detect(cast("Adb", _Tv(props)), fake_tv.profiles)
-    assert (got["profile"], got["home"], got["user_apps"]) == ("test", "com.stock", ["com.b"])
+    assert (got["profile"], got["home"], got["apps"]) == ("test", "com.stock", ["com.netflix.ninja"])
     assert "S" not in got.values(), "el número de serie no sale"
     other = detect.detect(cast("Adb", _Tv({**props, "persist.tcl.client_type": "X"})), fake_tv.profiles)
+    old = _Tv(props)
+    old.apps = "Unknown command\n"  # Android antiguo: valen las instaladas por la persona
+    assert detect.detect(cast("Adb", old), fake_tv.profiles)["apps"] == ["com.b"]
     assert other["profile"] is None and other["similar"] == ["test"]
 
 

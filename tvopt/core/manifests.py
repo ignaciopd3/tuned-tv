@@ -37,6 +37,9 @@ LOG_LEVELS = frozenset(
         "SILENT",
     ]
 )
+METHODS = ("disable", "uninstall")
+# Lo que se pierde al quitar un paquete; decide en qué nivel de limpieza entra (tvopt/android_tv/engine.py, select).
+COSTS = ("apps", "home", "voice", "cast", "updates", "remote", "access")
 _SETTINGS_SKIP_RE = re.compile(r"^\s*(#|$)")
 _SETTINGS_COMMENT_RE = re.compile(r"\s#.*$")
 
@@ -51,8 +54,10 @@ def load_protected(path: Path) -> frozenset[str]:
     return frozenset(names)
 
 
-def load_packages(path: Path, protected: frozenset[str], into: dict[str, str]) -> None:
-    """«paquete [disable|uninstall]  # motivo» → into[paquete] = método. Sin el fichero, nada."""
+def load_packages(
+    path: Path, protected: frozenset[str], into: dict[str, str], costs: dict[str, str] | None = None
+) -> None:
+    """«paquete [disable|uninstall] [coste]  # motivo» → into[paquete] = método, costs[paquete] = coste."""
     if not path.is_file():
         return
     for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -60,12 +65,14 @@ def load_packages(path: Path, protected: frozenset[str], into: dict[str, str]) -
         if not fields:
             continue
         pkg = fields[0]
-        method = fields[1] if len(fields) > 1 else "disable"
-        if len(fields) > 2:
-            raise ProfileError(tr("{where}: sobran campos: {extra}", where=f"{path}:{n}", extra=" ".join(fields[2:])))
+        rest = fields[1:]
+        cost = rest.pop() if rest and rest[-1] in COSTS else ""
+        method = rest[0] if rest else "disable"
+        if len(rest) > 1:
+            raise ProfileError(tr("{where}: sobran campos: {extra}", where=f"{path}:{n}", extra=" ".join(rest[1:])))
         if not PKG_RE.match(pkg):
             raise ProfileError(tr("{where}: nombre de paquete inválido: {pkg}", where=f"{path}:{n}", pkg=pkg))
-        if method not in ("disable", "uninstall"):
+        if method not in METHODS:
             raise ProfileError(
                 tr("{where}: método inválido '{method}' (disable|uninstall)", where=f"{path}:{n}", method=method)
             )
@@ -74,6 +81,8 @@ def load_packages(path: Path, protected: frozenset[str], into: dict[str, str]) -
         if pkg in into:
             raise ProfileError(tr("{where}: {name} repetido", where=f"{path}:{n}", name=pkg))
         into[pkg] = method
+        if cost and costs is not None:
+            costs[pkg] = cost
 
 
 def load_settings(path: Path, into: dict[str, str], order: list[str]) -> None:

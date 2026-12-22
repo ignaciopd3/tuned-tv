@@ -5,18 +5,19 @@ Un ✗ es algo que falta (o que no se pudo leer: nunca un ✓ por no saber); «i
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
 import stat
 import tempfile
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from tvopt.adb.client import Adb, AdbError
 from tvopt.android_tv import apps, engine, plan, snapshot
 from tvopt.android_tv.launcher import device, source, theme
+from tvopt.core import output
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 from tvopt.core.profile import ProfileError, load_env
@@ -98,7 +99,7 @@ def _unreadable(e: AdbError) -> list[Item]:
     return [Item(False, tr("No se pudo leer la tele: {detail}", detail=e))]
 
 
-def launcher_items(adb: Adb, profile_dir: Path) -> list[Item]:
+def launcher_items(adb: Adb, profile_dir: Path, overrides: Mapping[str, object] | None = None) -> list[Item]:
     """El launcher limpio, que sea el inicio y sus complementos; solo si el perfil lo tiene (launcher/config.json)."""
     folder = profile_dir / "launcher"
     if not (folder / "config.json").is_file():
@@ -118,7 +119,7 @@ def launcher_items(adb: Adb, profile_dir: Path) -> list[Item]:
         else:
             items.append(Item(False, tr("{name}: sin instalar (run.py launcher)", name=name)))
     if installed.get(device.REMOTE_ACCESS, (False, None))[0]:
-        items += remote_access_items(adb, folder)
+        items += remote_access_items(adb, {**theme.config(folder), **(overrides or {})})
     if stock:
         items.append(Item(None, tr("Fire OS: el inicio de serie se redirige")))
     else:
@@ -130,7 +131,7 @@ def launcher_items(adb: Adb, profile_dir: Path) -> list[Item]:
     return items
 
 
-def remote_access_items(adb: Adb, folder: Path) -> list[Item]:
+def remote_access_items(adb: Adb, config: Mapping[str, object]) -> list[Item]:
     """Remote Access instalado no basta: sin WRITE_SECURE_SETTINGS sus dos OK solo abren Opciones para desarrolladores,
     y oculto en el inicio nadie lo encuentra delante de la tele."""
     perm = "android.permission.WRITE_SECURE_SETTINGS: granted=true"
@@ -143,8 +144,8 @@ def remote_access_items(adb: Adb, folder: Path) -> list[Item]:
         items.append(Item(True, tr("Remote Access: abre y cierra la depuración por red con dos OK")))
     else:
         items.append(Item(False, tr("Remote Access: sin permiso para abrir y cerrar la depuración (run.py launcher)")))
-    config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
-    if device.REMOTE_ACCESS in config.get("hidden_apps", []):
+    hidden = config.get("hidden_apps")
+    if isinstance(hidden, list) and device.REMOTE_ACCESS in hidden:
         items.append(Item(None, tr("Remote Access está oculto en el inicio (hidden_apps)")))
     return items
 
@@ -207,21 +208,43 @@ def _writable(func: object, path: str, _error: BaseException) -> None:
         os.unlink(path)
 
 
-def run(profile_id: str, serial: str, include_caution: bool, log: Log, http: apps.Http | None = None) -> int:
+def json_summary(items: list[Item]) -> dict[str, object]:
+    return {
+        "ok": not any(i.ok is False for i in items),
+        "done": sum(i.ok is True for i in items),
+        "missing": [i.text for i in items if i.ok is False],
+        "info": [i.text for i in items if i.ok is None],
+    }
+
+
+def run(
+    profile_id: str,
+    serial: str,
+    include_caution: bool,
+    log: Log,
+    http: apps.Http | None = None,
+    level: str = "",
+    as_json: bool = False,
+) -> int:
     """0 si todo está como pide el perfil, 1 si falta algo o no se pudo leer; 2 perfil inválido; 3 otra tele."""
     try:
         pdir = engine.profile_dir(profile_id)
         if not pdir.is_dir():
             raise Fail(2, tr("No existe el perfil: {path}", path=pdir))
         env = load_env(pdir)
-        wants = engine.load_wants(pdir, "all", include_caution)
-        wanted = apps.load_wanted(pdir, apps.load_catalog())
+        everything = engine.load_wants(pdir, "all")
+        catalog = apps.load_catalog()
+        wanted = apps.load_wanted(pdir, catalog)
         try:
             adb = Adb(serial, warn=log.warn, info=log.info)
         except ValueError as e:
             raise Fail(2, str(e)) from e
         engine.connect(adb, log)
         engine.check_device(adb, env, log)
+        device_folder = engine.device_of(adb, pdir, log)
+        answers = device_folder.answers
+        wants = engine.select(everything, include_caution, answers, level)
+        wanted = apps.chosen(wanted, answers, catalog)
         engine.protect_active_keyboard(adb, wants.pkgs)
         tmp = Path(tempfile.mkdtemp(prefix="tvopt-comprobar-"))  # la foto solo sirve para comparar: no va a backups/
         try:
@@ -232,7 +255,7 @@ def run(profile_id: str, serial: str, include_caution: bool, log: Log, http: app
         finally:
             shutil.rmtree(tmp, onexc=_writable)
         items += [
-            *launcher_items(adb, pdir),
+            *([] if answers.clean_home is False else launcher_items(adb, pdir, answers.launcher)),
             *apps_items(adb, wanted, (http or apps.UrllibHttp()) if wanted else None),
             adb_item(),
         ]
@@ -245,5 +268,8 @@ def run(profile_id: str, serial: str, include_caution: bool, log: Log, http: app
     except AdbError as e:
         log.error(str(e))
         return 1
-    print(render(items), end="", flush=True)
+    if as_json:
+        output.emit(json_summary(items))
+    else:
+        print(render(items), end="", flush=True)
     return 1 if any(i.ok is False for i in items) else 0

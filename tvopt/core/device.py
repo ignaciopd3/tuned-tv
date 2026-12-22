@@ -14,6 +14,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from tvopt.core import answers
+from tvopt.core.answers import Answers
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
 
@@ -43,6 +45,10 @@ class Device:
     @property
     def path(self) -> Path:
         return home() / "devices" / f"{self.profile_id}-{self.id}"
+
+    @property
+    def answers(self) -> Answers:
+        return answers.load(self.path / "answers.json")
 
     @property
     def backups(self) -> Path:

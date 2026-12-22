@@ -19,8 +19,8 @@ com.mstar.android.tv.disclaimercustomization    # pantalla de aviso legal del pr
 
 # Preinstalados sin uso
 com.google.android.videos               # tienda Google TV / Play Películas; también registra dos entradas de TV
-com.google.android.play.games           # Play Juegos
-com.google.android.marvin.talkback      # lector de pantalla
+com.google.android.play.games apps      # Play Juegos
+com.google.android.marvin.talkback access # lector de pantalla
 
 # Servicios de fondo que una tele no necesita
 com.google.android.syncadapters.calendar    # sincronización de Google Calendar

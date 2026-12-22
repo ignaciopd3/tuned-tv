@@ -18,7 +18,7 @@ archivo es que no hay nada de ese tipo.
 | Archivo | Qué lleva | Formato |
 |---|---|---|
 | `profile.env` | Nombre y la propiedad que identifica el modelo; el motor rechaza cualquier tele que no coincida | `PROFILE_NAME=…`, `MATCH_PROP=ro.…`, `MATCH_VALUE=…` |
-| `packages.remove` | Paquetes que se deshabilitan | `paquete [disable\|uninstall]   # motivo` |
+| `packages.remove` | Paquetes que se deshabilitan | `paquete [disable\|uninstall] [coste]   # motivo` |
 | `packages.caution` | Paquetes opcionales, solo con `--include-caution`; `# KEEP paquete` documenta lo que se queda a propósito | igual |
 | `settings.conf` | Ajustes de Android | `system\|secure\|global  clave  valor   # motivo` |
 | `appops.conf` | Permisos de apps, como el trabajo en segundo plano | `paquete OPERACIÓN modo   # motivo` (`allow`, `ignore`, `deny`, `default`, `foreground`) |
@@ -29,6 +29,24 @@ archivo es que no hay nada de ese tipo.
 
 `lib/protected.list` es la lista de paquetes que ningún perfil puede tocar: inicios, teclados, wifi, HDMI, DRM, la app
 de la tele y Prime Video en Fire OS. El motor protege además el teclado activo de cada tele.
+
+### Costes y niveles
+
+Un paquete que alguien puede echar de menos lleva su coste: `apps` (una app de fábrica), `home` (solo sirve al inicio
+de serie), `voice` (voz), `cast` (duplicar pantalla), `updates` (actualizadores), `remote` (emparejar mandos Bluetooth)
+o `access` (lector de pantalla). `--level`, o lo que guardó `run.py choose` para esa tele, decide qué se quita:
+
+| Nivel | Deshabilita |
+|---|---|
+| `safe` | `packages.remove`, menos lo que tiene un coste |
+| `moderate` | también lo que no tiene coste en `packages.caution` y las `apps` de fábrica que no están en el inicio |
+| `aggressive` | todo, como `--include-caution` |
+
+Lo marcado `home` se quita en cualquier nivel si se eligió el inicio limpio, y se queda si se rechazó. Sin nivel,
+`packages.remove` va entero y `packages.caution` solo con `--include-caution`, como siempre.
+
+`run.py choose` guarda lo que quiere cada casa (nivel, lo que se queda, apps, inicio, DNS) en
+`~/.tv-opt/devices/<perfil>-<id>/answers.json`. El perfil no se edita nunca para una casa.
 
 ## El motor
 

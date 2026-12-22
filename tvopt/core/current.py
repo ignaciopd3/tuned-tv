@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import cast
 
-from tvopt.core.device import home
+from tvopt.core.device import Device, home
 
 
 def _path() -> Path:
@@ -22,9 +22,9 @@ def _load() -> dict[str, str]:
     return {k: str(v) for k, v in cast("dict[str, object]", data).items() if v} if isinstance(data, dict) else {}
 
 
-def save(serial: str, profile: str | None) -> None:
+def save(serial: str, profile: str | None, device_id: str | None = None) -> None:
     _path().parent.mkdir(parents=True, exist_ok=True)
-    _path().write_text(json.dumps({"serial": serial, "profile": profile}), encoding="utf-8")
+    _path().write_text(json.dumps({"serial": serial, "profile": profile, "device": device_id}), encoding="utf-8")
 
 
 def serial(given: str | None = None) -> str:
@@ -34,3 +34,9 @@ def serial(given: str | None = None) -> str:
 
 def profile() -> str:
     return _load().get("profile", "")
+
+
+def device() -> Device | None:
+    """La carpeta de la última tele detectada, si tiene perfil."""
+    data = _load()
+    return Device(data["profile"], data["device"]) if data.get("profile") and data.get("device") else None

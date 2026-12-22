@@ -19,6 +19,7 @@ import re
 import subprocess
 import sys
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
@@ -63,13 +64,23 @@ def stock_home(theme_dir: Path) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-def files(theme_dir: Path, shared: Path | None = None) -> dict[str, Path]:
+def household(theme_dir: Path, overrides: Mapping[str, object], out: Path) -> Path:
+    """config.json con lo que cambia en esta casa, escrito en out; sin cambios, el del perfil."""
+    if not overrides:
+        return theme_dir / "config.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps({**config(theme_dir), **overrides}, ensure_ascii=False, indent=2) + "\n"
+    out.write_text(text, encoding="utf-8", newline="\n")
+    return out
+
+
+def files(theme_dir: Path, shared: Path | None = None, config_file: Path | None = None) -> dict[str, Path]:
     """Lo que se envía, por nombre en la tele: config.json, wallpaper.jpg, wallpapers/* y sus créditos.
 
     Los fondos son los del perfil si tiene wallpapers/; si no, los compartidos (shared/wallpapers).
     """
     config(theme_dir)
-    found: dict[str, Path] = {"config.json": theme_dir / "config.json"}
+    found: dict[str, Path] = {"config.json": config_file or theme_dir / "config.json"}
     if (theme_dir / "wallpaper.jpg").is_file():
         found["wallpaper.jpg"] = theme_dir / "wallpaper.jpg"
     walls = theme_dir / "wallpapers"
@@ -127,9 +138,17 @@ def delete(name: str) -> str:
     return f"rm -f {DIR}/{name} 2>/dev/null; content delete --uri {URI}/{name} 2>/dev/null"
 
 
-def apply(adb: Adb, theme_dir: Path, cyt: Path, log: Log, force: bool = False, shared: Path | None = None) -> bool:
+def apply(
+    adb: Adb,
+    theme_dir: Path,
+    cyt: Path,
+    log: Log,
+    force: bool = False,
+    shared: Path | None = None,
+    config_file: Path | None = None,
+) -> bool:
     """Pone el tema; devuelve si cambió algo (y por tanto se reinició el inicio). force: todo, aunque esté igual."""
-    local = files(theme_dir, shared)
+    local = files(theme_dir, shared, config_file)
     names = list(local)
     pending = names if force else changed(local, parse_remote(adb.batch(remote_sections(names)), names))
     if not pending:
