@@ -46,3 +46,11 @@ def test_readmes_do_not_name_catalog_apps() -> None:
         text = readme.read_text(encoding="utf-8").lower()
         named = sorted(word for word in banned if word in text)
         assert not named, f"{readme.relative_to(ROOT)} nombra apps del catálogo: {named}"
+
+
+def test_every_profile_is_in_the_tested_models() -> None:
+    root = Path(__file__).resolve().parent.parent
+    profiles = [p.name for p in (root / "profiles").iterdir() if (p / "results.md").is_file()]
+    for readme in ("README.md", "README.es.md"):
+        text = (root / readme).read_text(encoding="utf-8")
+        assert not [name for name in profiles if f"| [`profiles/{name}`]" not in text], readme

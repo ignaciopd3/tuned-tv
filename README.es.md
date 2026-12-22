@@ -101,15 +101,17 @@ Roku, Hisense VIDAA y lo que necesite root quedan fuera.
 
 ### Modelos probados
 
-| Modelo | Sistema | Perfil | Resultados, en reposo |
-|---|---|---|---|
-| TCL C845 (G05, MediaTek MT9615, EU) | Google TV 11 | [`profiles/tcl-c845-mt9615`](profiles/tcl-c845-mt9615/README.es.md) | [CPU −7,1 puntos · intercambio −46 MB · de 153 a 113 paquetes](profiles/tcl-c845-mt9615/results.md); parcial: medida tras la primera limpieza, la mejora real es mucho mayor |
-| Amazon Fire TV Stick 4K Max (1.ª gen., AFTKA) | Fire OS 7.7 | [`profiles/fire-tv-4k-max-aftka`](profiles/fire-tv-4k-max-aftka/README.es.md) | [CPU −5,1 puntos · intercambio −128 MB · 58 paquetes menos](profiles/fire-tv-4k-max-aftka/results.md) |
-| Amazon Fire TV Stick 4K (2.ª gen., AFTKM) | Fire OS 8.1 | [`profiles/fire-tv-4k-2-aftkm`](profiles/fire-tv-4k-2-aftkm/README.es.md) | [intercambio −81 MB · memoria disponible +45 MB · 63 paquetes menos](profiles/fire-tv-4k-2-aftkm/results.md), con el inicio limpio; una medida antes y tres después |
-| Xiaomi TV A 32 2025 (MiTV-MOSR4, MediaTek MT5867, EU) | Google TV 11 | [`profiles/xiaomi-mitv-mosr4-mt5867`](profiles/xiaomi-mitv-mosr4-mt5867/README.es.md) | [intercambio −326 MB · memoria disponible +170 MB · 34 paquetes menos](profiles/xiaomi-mitv-mosr4-mt5867/results.md), con el inicio limpio |
-| Xiaomi Mi Box 3 (MIBOX3, Amlogic S905X) | Android TV 9 | [`profiles/xiaomi-mi-box-3-s905x`](profiles/xiaomi-mi-box-3-s905x/README.es.md) | [CPU −2,3 puntos · memoria disponible +381 MB · 31 paquetes menos](profiles/xiaomi-mi-box-3-s905x/results.md), con el inicio limpio; una medida antes y otra después |
+| Marca | Modelo | Sistema | Perfil | Resultados, en reposo |
+|---|---|---|---|---|
+| Amazon | Fire TV Stick 4K Max (1.ª gen., AFTKA) | Fire OS 7.7 | [`profiles/fire-tv-4k-max-aftka`](profiles/fire-tv-4k-max-aftka/README.es.md) | [CPU −5,1 puntos · intercambio −128 MB · 58 paquetes menos](profiles/fire-tv-4k-max-aftka/results.md) |
+| Amazon | Fire TV Stick 4K (2.ª gen., AFTKM) | Fire OS 8.1 | [`profiles/fire-tv-4k-2-aftkm`](profiles/fire-tv-4k-2-aftkm/README.es.md) | [intercambio −81 MB · memoria disponible +45 MB · 63 paquetes menos](profiles/fire-tv-4k-2-aftkm/results.md), con el inicio limpio; una medida antes y tres después |
+| JVC | Vestel BODRUM (finch, MediaTek m7332) | Android TV 11 | [`profiles/jvc-bodrum-m7332`](profiles/jvc-bodrum-m7332/README.es.md) | [intercambio −181 MB · memoria disponible +93 MB · 32 paquetes menos](profiles/jvc-bodrum-m7332/results.md), pero CPU +2,4 puntos; medida con el inicio limpio y fondo liso |
+| LG | 49UH750V (firmware 05.70.45) | webOS 3.0 | [Guía](docs/guides/lg-webos.es.md#probado-en-webos-3), sin perfil | 5 apps borradas, y rastreo y permisos de datos apagados, con los menús de la tele; velocidad sin medir e inicio limpio sin instalar |
+| TCL | C845 (G05, MediaTek MT9615, EU) | Google TV 11 | [`profiles/tcl-c845-mt9615`](profiles/tcl-c845-mt9615/README.es.md) | [CPU −7,1 puntos · intercambio −46 MB · de 153 a 113 paquetes](profiles/tcl-c845-mt9615/results.md); parcial: medida tras la primera limpieza, la mejora real es mucho mayor |
+| Xiaomi | Mi Box 3 (MIBOX3, Amlogic S905X) | Android TV 9 | [`profiles/xiaomi-mi-box-3-s905x`](profiles/xiaomi-mi-box-3-s905x/README.es.md) | [CPU −2,3 puntos · memoria disponible +381 MB · 31 paquetes menos](profiles/xiaomi-mi-box-3-s905x/results.md), con el inicio limpio; una medida antes y otra después |
+| Xiaomi | TV A 32 2025 (MiTV-MOSR4, MediaTek MT5867, EU) | Google TV 11 | [`profiles/xiaomi-mitv-mosr4-mt5867`](profiles/xiaomi-mitv-mosr4-mt5867/README.es.md) | [intercambio −326 MB · memoria disponible +170 MB · 34 paquetes menos](profiles/xiaomi-mitv-mosr4-mt5867/results.md), con el inicio limpio |
 
-Cada perfil trae su `results.md`, hecho con `run.py resultados` a partir de sus medidas de antes y de después.
+Por marca y, dentro de cada una, por sistema. Cada perfil trae su `results.md`, hecho con `run.py resultados` a partir de sus medidas de antes y de después.
 
 ¿No está tu modelo? Puede funcionar igual: parte del perfil más parecido o de `profiles/_template`, y compártelo
 cuando vaya bien.

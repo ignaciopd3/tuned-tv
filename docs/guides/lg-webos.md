@@ -13,8 +13,9 @@ pinned version of it.
 - **Turn off tracking** in the TV's own settings. This is the biggest privacy win, and it needs nothing else.
 - **Install a clean home app** through LG's Developer Mode (free-my-tv), so you start on your apps instead of LG's
   shelves of suggestions.
-- **Not possible:** removing or disabling LG's preinstalled apps. webOS does not allow it without root, and rooting is
-  out of scope here.
+- **Delete the apps the TV lets you delete**, some of them preinstalled: hold OK on the app's tile to edit the bar.
+- **Not possible:** removing or disabling LG's system apps. webOS does not allow it without root, and rooting is out of
+  scope here.
 
 ## 1. Turn off tracking
 
@@ -27,6 +28,21 @@ Names and places change from year to year; look for these:
 - **Ad tracking:** under the same privacy menus, *Limit Ad Tracking* → On.
 - **Home promotion and auto-play:** in the home settings, turn off *Home Promotion*, *Content Recommendation* and
   auto-play where they appear.
+
+### Tested on webOS 3
+
+On a 49UH750V (webOS 3.0, firmware 05.70.45), with the remote and the TV's own menus, without Developer Mode:
+
+- **Apps deleted:** Rakuten TV, LG Channels, Berliner Philharmoniker, Disney+ and DAZN. They were still gone after a
+  restart.
+- **User agreements:** the four data consents (viewing, voice, interest-based advertising and data partners) unticked;
+  only the Terms of Use stay. The TV restarts to apply it, and voice search stops working.
+- **Limit Ad Tracking** on. **Energy saving** off: it lowered the brightness.
+- **Quick Start+** off: the TV really turns off, and takes a little longer to turn on.
+- **HbbTV** off (in the channel settings): no more "press the red button" boxes over the channels, and none of their
+  red-button extras either.
+
+Speed was not measured, and the clean home of section 3 has not been tried on this TV.
 
 ## 2. Turn on Developer Mode
 

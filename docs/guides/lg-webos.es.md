@@ -13,8 +13,9 @@ apoyará en una versión fija de esa herramienta.
 - **Apagar el rastreo** en los ajustes de la propia tele. Es lo que más mejora la privacidad, y no necesita nada más.
 - **Instalar un inicio limpio** con el modo desarrollador de LG (free-my-tv), para empezar en tus apps y no en las
   filas de sugerencias de LG.
-- **No se puede:** quitar ni deshabilitar las apps de LG que vienen de serie. webOS no lo deja sin root, y el root
-  queda fuera de este proyecto.
+- **Borrar las apps que la tele deja borrar**, algunas de las que trae: mantén OK sobre la app para editar la barra.
+- **No se puede:** quitar ni deshabilitar las apps del sistema de LG. webOS no lo deja sin root, y el root queda fuera
+  de este proyecto.
 
 ## 1. Apaga el rastreo
 
@@ -27,6 +28,21 @@ Los nombres y su sitio cambian de un año a otro; busca estos:
 - **Seguimiento publicitario:** en esos mismos menús de privacidad, *Limitar el seguimiento de anuncios* → Activado.
 - **Promoción en el inicio y reproducción automática:** en los ajustes del inicio, apaga *Promoción en el inicio*,
   *Recomendación de contenido* y la reproducción automática donde salgan.
+
+### Probado en webOS 3
+
+En una 49UH750V (webOS 3.0, firmware 05.70.45), con el mando y los menús de la tele, sin modo desarrollador:
+
+- **Apps borradas:** Rakuten TV, LG Channels, Berliner Philharmoniker, Disney+ y DAZN. Tras reiniciar no volvieron.
+- **Acuerdos de usuario:** desmarcados los cuatro permisos de datos (visionado, voz, publicidad basada en intereses y
+  socios de datos); solo quedan las Condiciones de uso. La tele se reinicia para aplicarlo, y la búsqueda por voz deja
+  de funcionar.
+- **Limitar el seguimiento de anuncios**, encendido. **Ahorro de energía**, apagado: bajaba el brillo.
+- **Inicio rápido+**, apagado: la tele se apaga de verdad, y tarda algo más en encender.
+- **HbbTV**, apagado (en los ajustes de canales): ya no salen los recuadros de «pulsa el botón rojo» sobre los canales,
+  ni funcionan sus extras.
+
+No se midió la velocidad, y el inicio limpio del apartado 3 no se ha probado en esta tele.
 
 ## 2. Activa el modo desarrollador
 

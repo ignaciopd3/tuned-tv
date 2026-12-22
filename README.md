@@ -103,15 +103,17 @@ Roku, Hisense VIDAA and anything that needs root are out of scope.
 
 ### Tested models
 
-| Model | System | Profile | Results, at idle |
-|---|---|---|---|
-| TCL C845 (G05, MediaTek MT9615, EU) | Google TV 11 | [`profiles/tcl-c845-mt9615`](profiles/tcl-c845-mt9615/README.md) | [CPU −7.1 points · swap −46 MB · 153 → 113 packages](profiles/tcl-c845-mt9615/results.md); partial: measured after the first clean-up, the real gain is much larger |
-| Amazon Fire TV Stick 4K Max (1st gen, AFTKA) | Fire OS 7.7 | [`profiles/fire-tv-4k-max-aftka`](profiles/fire-tv-4k-max-aftka/README.md) | [CPU −5.1 points · swap −128 MB · 58 fewer packages](profiles/fire-tv-4k-max-aftka/results.md) |
-| Amazon Fire TV Stick 4K (2nd gen, AFTKM) | Fire OS 8.1 | [`profiles/fire-tv-4k-2-aftkm`](profiles/fire-tv-4k-2-aftkm/README.md) | [swap −81 MB · available memory +45 MB · 63 fewer packages](profiles/fire-tv-4k-2-aftkm/results.md), with the clean home screen; one measurement before and three after |
-| Xiaomi TV A 32 2025 (MiTV-MOSR4, MediaTek MT5867, EU) | Google TV 11 | [`profiles/xiaomi-mitv-mosr4-mt5867`](profiles/xiaomi-mitv-mosr4-mt5867/README.md) | [swap −326 MB · available memory +170 MB · 34 fewer packages](profiles/xiaomi-mitv-mosr4-mt5867/results.md), with the clean home screen |
-| Xiaomi Mi Box 3 (MIBOX3, Amlogic S905X) | Android TV 9 | [`profiles/xiaomi-mi-box-3-s905x`](profiles/xiaomi-mi-box-3-s905x/README.md) | [CPU −2.3 points · available memory +381 MB · 31 fewer packages](profiles/xiaomi-mi-box-3-s905x/results.md), with the clean home screen; one measurement before and one after |
+| Brand | Model | System | Profile | Results, at idle |
+|---|---|---|---|---|
+| Amazon | Fire TV Stick 4K Max (1st gen, AFTKA) | Fire OS 7.7 | [`profiles/fire-tv-4k-max-aftka`](profiles/fire-tv-4k-max-aftka/README.md) | [CPU −5.1 points · swap −128 MB · 58 fewer packages](profiles/fire-tv-4k-max-aftka/results.md) |
+| Amazon | Fire TV Stick 4K (2nd gen, AFTKM) | Fire OS 8.1 | [`profiles/fire-tv-4k-2-aftkm`](profiles/fire-tv-4k-2-aftkm/README.md) | [swap −81 MB · available memory +45 MB · 63 fewer packages](profiles/fire-tv-4k-2-aftkm/results.md), with the clean home screen; one measurement before and three after |
+| JVC | Vestel BODRUM (finch, MediaTek m7332) | Android TV 11 | [`profiles/jvc-bodrum-m7332`](profiles/jvc-bodrum-m7332/README.md) | [swap −181 MB · available memory +93 MB · 32 fewer packages](profiles/jvc-bodrum-m7332/results.md), but CPU +2.4 points; measured with the clean home screen on a plain background |
+| LG | 49UH750V (firmware 05.70.45) | webOS 3.0 | [Guide](docs/guides/lg-webos.md#tested-on-webos-3), no profile | 5 apps deleted, tracking and data consents off, with the TV's own menus; speed not measured, clean home not installed |
+| TCL | C845 (G05, MediaTek MT9615, EU) | Google TV 11 | [`profiles/tcl-c845-mt9615`](profiles/tcl-c845-mt9615/README.md) | [CPU −7.1 points · swap −46 MB · 153 → 113 packages](profiles/tcl-c845-mt9615/results.md); partial: measured after the first clean-up, the real gain is much larger |
+| Xiaomi | Mi Box 3 (MIBOX3, Amlogic S905X) | Android TV 9 | [`profiles/xiaomi-mi-box-3-s905x`](profiles/xiaomi-mi-box-3-s905x/README.md) | [CPU −2.3 points · available memory +381 MB · 31 fewer packages](profiles/xiaomi-mi-box-3-s905x/results.md), with the clean home screen; one measurement before and one after |
+| Xiaomi | TV A 32 2025 (MiTV-MOSR4, MediaTek MT5867, EU) | Google TV 11 | [`profiles/xiaomi-mitv-mosr4-mt5867`](profiles/xiaomi-mitv-mosr4-mt5867/README.md) | [swap −326 MB · available memory +170 MB · 34 fewer packages](profiles/xiaomi-mitv-mosr4-mt5867/results.md), with the clean home screen |
 
-Every profile brings its `results.md`, made by `run.py results` from its measurements before and after.
+Sorted by brand, then system. Every profile brings its `results.md`, made by `run.py results` from its measurements before and after.
 
 Your model is not here? It can still work: start from the closest profile or from `profiles/_template`, and send it
 back when it runs well.
