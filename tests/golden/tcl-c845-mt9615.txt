@@ -1,0 +1,181 @@
+pkg android.autoinstalls.config.google.gtvpai disable enabled
+pkg com.android.printspooler disable enabled
+pkg com.google.android.apps.tv.dreamx disable enabled
+pkg com.google.android.feedback disable enabled
+pkg com.google.android.inputmethod.latin disable enabled
+pkg com.google.android.katniss disable enabled
+pkg com.google.android.marvin.talkback disable enabled
+pkg com.google.android.onetimeinitializer disable enabled
+pkg com.google.android.partnersetup disable enabled
+pkg com.google.android.play.games disable enabled
+pkg com.google.android.syncadapters.calendar disable enabled
+pkg com.google.android.tungsten.setupwraith disable enabled
+pkg com.google.android.tv.assistant disable enabled
+pkg com.google.android.videos disable enabled
+pkg com.google.android.youtube.tvmusic disable enabled
+pkg com.mediatek.AirplayAPK disable enabled
+pkg com.tcl.MultiScreenInteraction_TV disable enabled
+pkg com.tcl.UpdatePeripheral disable enabled
+pkg com.tcl.airplay2 disable enabled
+pkg com.tcl.android.webview disable enabled
+pkg com.tcl.browser disable enabled
+pkg com.tcl.channelplus disable enabled
+pkg com.tcl.dashboard disable enabled
+pkg com.tcl.esticker disable enabled
+pkg com.tcl.gallery disable enabled
+pkg com.tcl.guard uninstall enabled
+pkg com.tcl.logkit disable enabled
+pkg com.tcl.messagebox disable enabled
+pkg com.tcl.miracast disable enabled
+pkg com.tcl.notereminder disable enabled
+pkg com.tcl.ocean.instructions disable enabled
+pkg com.tcl.partnercustomizer disable enabled
+pkg com.tcl.smartalexa disable enabled
+pkg com.tcl.ttvs disable enabled
+pkg com.tcl.tv.tclhome_passive disable enabled
+pkg com.tcl.ui_mediaCenter disable enabled
+pkg com.tcl.useragreement disable enabled
+pkg com.tcl.usercenter disable enabled
+pkg com.tcl.waterfall.overseas disable enabled
+pkg tv.wuaki.apptv disable enabled
+set global window_animation_scale 0.25 __UNSET__
+set global transition_animation_scale 0.25 __UNSET__
+set global animator_duration_scale 0.25 __UNSET__
+set global wifi_scan_always_enabled 0 __UNSET__
+set global hdmi_control_enabled 1 __UNSET__
+set secure screensaver_components com.gathin.tvhome/.ClockDream __UNSET__
+set secure screensaver_default_component com.gathin.tvhome/.ClockDream __UNSET__
+set global private_dns_mode hostname __UNSET__
+set global private_dns_specifier p2.freedns.controld.com __UNSET__
+set secure enabled_accessibility_services com.gathin.tvhome/.HomeKeyService __UNSET__
+set secure accessibility_enabled 1 __UNSET__
+op com.s0und.s0undtv RUN_ANY_IN_BACKGROUND ignore default
+prop persist.log.tag.sita.soc.System W __UNSET__
+prop persist.log.tag.sita.soc.Dispout W __UNSET__
+prop persist.log.tag.sita.common W __UNSET__
+prop persist.log.tag.MI3 W __UNSET__
+prop persist.log.tag.sita.soc.PM W __UNSET__
+prop persist.log.tag.sita.signal F __UNSET__
+prop persist.log.tag.sita.soc.Extin E __UNSET__
+
+# apply
+tvopt_run pm disable-user --user 0 android.autoinstalls.config.google.gtvpai
+tvopt_run pm disable-user --user 0 com.android.printspooler
+tvopt_run pm disable-user --user 0 com.google.android.apps.tv.dreamx
+tvopt_run pm disable-user --user 0 com.google.android.feedback
+tvopt_run pm disable-user --user 0 com.google.android.inputmethod.latin
+tvopt_run pm disable-user --user 0 com.google.android.katniss
+tvopt_run pm disable-user --user 0 com.google.android.marvin.talkback
+tvopt_run pm disable-user --user 0 com.google.android.onetimeinitializer
+tvopt_run pm disable-user --user 0 com.google.android.partnersetup
+tvopt_run pm disable-user --user 0 com.google.android.play.games
+tvopt_run pm disable-user --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm disable-user --user 0 com.google.android.tungsten.setupwraith
+tvopt_run pm disable-user --user 0 com.google.android.tv.assistant
+tvopt_run pm disable-user --user 0 com.google.android.videos
+tvopt_run pm disable-user --user 0 com.google.android.youtube.tvmusic
+tvopt_run pm disable-user --user 0 com.mediatek.AirplayAPK
+tvopt_run pm disable-user --user 0 com.tcl.MultiScreenInteraction_TV
+tvopt_run pm disable-user --user 0 com.tcl.UpdatePeripheral
+tvopt_run pm disable-user --user 0 com.tcl.airplay2
+tvopt_run pm disable-user --user 0 com.tcl.android.webview
+tvopt_run pm disable-user --user 0 com.tcl.browser
+tvopt_run pm disable-user --user 0 com.tcl.channelplus
+tvopt_run pm disable-user --user 0 com.tcl.dashboard
+tvopt_run pm disable-user --user 0 com.tcl.esticker
+tvopt_run pm disable-user --user 0 com.tcl.gallery
+tvopt_run pm uninstall -k --user 0 com.tcl.guard
+tvopt_run pm disable-user --user 0 com.tcl.logkit
+tvopt_run pm disable-user --user 0 com.tcl.messagebox
+tvopt_run pm disable-user --user 0 com.tcl.miracast
+tvopt_run pm disable-user --user 0 com.tcl.notereminder
+tvopt_run pm disable-user --user 0 com.tcl.ocean.instructions
+tvopt_run pm disable-user --user 0 com.tcl.partnercustomizer
+tvopt_run pm disable-user --user 0 com.tcl.smartalexa
+tvopt_run pm disable-user --user 0 com.tcl.ttvs
+tvopt_run pm disable-user --user 0 com.tcl.tv.tclhome_passive
+tvopt_run pm disable-user --user 0 com.tcl.ui_mediaCenter
+tvopt_run pm disable-user --user 0 com.tcl.useragreement
+tvopt_run pm disable-user --user 0 com.tcl.usercenter
+tvopt_run pm disable-user --user 0 com.tcl.waterfall.overseas
+tvopt_run pm disable-user --user 0 tv.wuaki.apptv
+tvopt_run settings put global window_animation_scale '0.25'
+tvopt_run settings put global transition_animation_scale '0.25'
+tvopt_run settings put global animator_duration_scale '0.25'
+tvopt_run settings put global wifi_scan_always_enabled '0'
+tvopt_run settings put global hdmi_control_enabled '1'
+tvopt_run settings put secure screensaver_components 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put secure screensaver_default_component 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put global private_dns_mode 'hostname'
+tvopt_run settings put global private_dns_specifier 'p2.freedns.controld.com'
+tvopt_run settings put secure enabled_accessibility_services 'com.gathin.tvhome/.HomeKeyService'
+tvopt_run settings put secure accessibility_enabled '1'
+tvopt_run cmd appops set com.s0und.s0undtv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run setprop persist.log.tag.sita.soc.System W
+tvopt_run setprop persist.log.tag.sita.soc.Dispout W
+tvopt_run setprop persist.log.tag.sita.common W
+tvopt_run setprop persist.log.tag.MI3 W
+tvopt_run setprop persist.log.tag.sita.soc.PM W
+tvopt_run setprop persist.log.tag.sita.signal F
+tvopt_run setprop persist.log.tag.sita.soc.Extin E
+
+# undo
+tvopt_run setprop persist.log.tag.sita.soc.Extin ''
+tvopt_run setprop persist.log.tag.sita.signal ''
+tvopt_run setprop persist.log.tag.sita.soc.PM ''
+tvopt_run setprop persist.log.tag.MI3 ''
+tvopt_run setprop persist.log.tag.sita.common ''
+tvopt_run setprop persist.log.tag.sita.soc.Dispout ''
+tvopt_run setprop persist.log.tag.sita.soc.System ''
+tvopt_run cmd appops set com.s0und.s0undtv RUN_ANY_IN_BACKGROUND default
+tvopt_run settings delete secure accessibility_enabled
+tvopt_run settings delete secure enabled_accessibility_services
+tvopt_run settings delete global private_dns_specifier
+tvopt_run settings delete global private_dns_mode
+tvopt_run settings delete secure screensaver_default_component
+tvopt_run settings delete secure screensaver_components
+tvopt_run settings delete global hdmi_control_enabled
+tvopt_run settings delete global wifi_scan_always_enabled
+tvopt_run settings delete global animator_duration_scale
+tvopt_run settings delete global transition_animation_scale
+tvopt_run settings delete global window_animation_scale
+tvopt_run pm enable --user 0 tv.wuaki.apptv
+tvopt_run pm enable --user 0 com.tcl.waterfall.overseas
+tvopt_run pm enable --user 0 com.tcl.usercenter
+tvopt_run pm enable --user 0 com.tcl.useragreement
+tvopt_run pm enable --user 0 com.tcl.ui_mediaCenter
+tvopt_run pm enable --user 0 com.tcl.tv.tclhome_passive
+tvopt_run pm enable --user 0 com.tcl.ttvs
+tvopt_run pm enable --user 0 com.tcl.smartalexa
+tvopt_run pm enable --user 0 com.tcl.partnercustomizer
+tvopt_run pm enable --user 0 com.tcl.ocean.instructions
+tvopt_run pm enable --user 0 com.tcl.notereminder
+tvopt_run pm enable --user 0 com.tcl.miracast
+tvopt_run pm enable --user 0 com.tcl.messagebox
+tvopt_run pm enable --user 0 com.tcl.logkit
+tvopt_run cmd package install-existing --user 0 com.tcl.guard
+tvopt_run pm enable --user 0 com.tcl.gallery
+tvopt_run pm enable --user 0 com.tcl.esticker
+tvopt_run pm enable --user 0 com.tcl.dashboard
+tvopt_run pm enable --user 0 com.tcl.channelplus
+tvopt_run pm enable --user 0 com.tcl.browser
+tvopt_run pm enable --user 0 com.tcl.android.webview
+tvopt_run pm enable --user 0 com.tcl.airplay2
+tvopt_run pm enable --user 0 com.tcl.UpdatePeripheral
+tvopt_run pm enable --user 0 com.tcl.MultiScreenInteraction_TV
+tvopt_run pm enable --user 0 com.mediatek.AirplayAPK
+tvopt_run pm enable --user 0 com.google.android.youtube.tvmusic
+tvopt_run pm enable --user 0 com.google.android.videos
+tvopt_run pm enable --user 0 com.google.android.tv.assistant
+tvopt_run pm enable --user 0 com.google.android.tungsten.setupwraith
+tvopt_run pm enable --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm enable --user 0 com.google.android.play.games
+tvopt_run pm enable --user 0 com.google.android.partnersetup
+tvopt_run pm enable --user 0 com.google.android.onetimeinitializer
+tvopt_run pm enable --user 0 com.google.android.marvin.talkback
+tvopt_run pm enable --user 0 com.google.android.katniss
+tvopt_run pm enable --user 0 com.google.android.inputmethod.latin
+tvopt_run pm enable --user 0 com.google.android.feedback
+tvopt_run pm enable --user 0 com.google.android.apps.tv.dreamx
+tvopt_run pm enable --user 0 com.android.printspooler
+tvopt_run pm enable --user 0 android.autoinstalls.config.google.gtvpai

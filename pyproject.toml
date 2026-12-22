@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8", "pyright>=1.1.390"]
+dev = ["pytest>=8.3", "pytest-xdist>=3.6", "ruff>=0.8", "pyright>=1.1.390"]
 
 [tool.uv]
 package = false
@@ -29,4 +29,4 @@ pythonVersion = "3.12"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q"
+addopts = "-q -n auto --maxprocesses=4"

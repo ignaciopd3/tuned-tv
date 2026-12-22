@@ -1,0 +1,310 @@
+pkg com.amazon.aca disable enabled
+pkg com.amazon.aiondec disable enabled
+pkg com.amazon.ale disable enabled
+pkg com.amazon.alexa.datastore.app disable enabled
+pkg com.amazon.alexa.externalmediaplayer.fireos disable enabled
+pkg com.amazon.alexadirectivebrokerservice disable enabled
+pkg com.amazon.alexamediaplayer.runtime.ftv disable enabled
+pkg com.amazon.aria disable enabled
+pkg com.amazon.audiohome disable enabled
+pkg com.amazon.bueller.music disable enabled
+pkg com.amazon.bueller.photos disable enabled
+pkg com.amazon.ceviche disable enabled
+pkg com.amazon.client.metrics.api disable enabled
+pkg com.amazon.cloud9 disable enabled
+pkg com.amazon.connectivitydiag disable enabled
+pkg com.amazon.device.telemetry.emitter disable enabled
+pkg com.amazon.device_remote_config_sync_service disable enabled
+pkg com.amazon.dp.logger disable enabled
+pkg com.amazon.dummy.alarmclock disable enabled
+pkg com.amazon.dummy.calendar disable enabled
+pkg com.amazon.dummy.contacts disable enabled
+pkg com.amazon.dummy.gallery disable enabled
+pkg com.amazon.dummy.music disable enabled
+pkg com.amazon.dummy.settings disable enabled
+pkg com.amazon.firetv.androidskillconnectioncapability disable enabled
+pkg com.amazon.ftv.screensaver disable enabled
+pkg com.amazon.gamehub disable enabled
+pkg com.amazon.hedwig disable enabled
+pkg com.amazon.hybridadidservice disable enabled
+pkg com.amazon.kso.blackbird disable enabled
+pkg com.amazon.livedeviceservice disable enabled
+pkg com.amazon.media.recommendations disable enabled
+pkg com.amazon.minitv.android.app disable enabled
+pkg com.amazon.neo.minerva disable enabled
+pkg com.amazon.neo.minerva.logcat disable enabled
+pkg com.amazon.ods.kindleconnect disable enabled
+pkg com.amazon.perfc disable enabled
+pkg com.amazon.privacypassservice disable enabled
+pkg com.amazon.providers.contentsupport disable enabled
+pkg com.amazon.rtcsessioncontroller disable enabled
+pkg com.amazon.shoptv.client disable enabled
+pkg com.amazon.shoptv.firetv.client disable enabled
+pkg com.amazon.smarthomemapviewapp disable enabled
+pkg com.amazon.sneakpeek disable enabled
+pkg com.amazon.spiderpork disable enabled
+pkg com.amazon.spotify.mediabrowserservice disable enabled
+pkg com.amazon.systemnotices disable enabled
+pkg com.amazon.tahoe disable enabled
+pkg com.amazon.tmm.tutorial disable enabled
+pkg com.amazon.tv.acr disable enabled
+pkg com.amazon.tv.alexaalerts disable enabled
+pkg com.amazon.tv.alexanotifications disable enabled
+pkg com.amazon.tv.developer.dataservice disable enabled
+pkg com.amazon.tv.earlyaccess disable enabled
+pkg com.amazon.tv.easyupgrade disable enabled
+pkg com.amazon.tv.forcedotaupdater.v2 disable enabled
+pkg com.amazon.tv.ftvambient disable enabled
+pkg com.amazon.tv.mattercohost disable enabled
+pkg com.amazon.tv.releasenotes disable enabled
+pkg com.amazon.tv.website_launcher disable enabled
+pkg com.amazon.uxnotification disable enabled
+pkg com.amazon.whad disable enabled
+pkg com.amazon.whasettings disable enabled
+pkg com.amazon.wifilocker disable enabled
+pkg com.amazon.wirelessmetrics.service disable enabled
+pkg com.android.traceur disable enabled
+set secure amz_limit_ad_tracking 1 __UNSET__
+set secure limit_ad_tracking 1 __UNSET__
+set secure non_amz_limit_ad_tracking 1 __UNSET__
+set secure advertisingIdApp:interestBasedAds:value 0 __UNSET__
+set secure USAGE_METRICS_UPLOAD_ENABLED 0 __UNSET__
+set secure usage_metrics_marketing_enabled 0 __UNSET__
+set secure settingsApp:appUsageData:value 0 __UNSET__
+set secure settingsApp:deviceUsageData:value 0 __UNSET__
+set global heads_up_notifications_enabled 0 __UNSET__
+set global com.amazon.tv.settings.featured_item_video_enabled 0 __UNSET__
+set global com.amazon.tv.settings.featured_item_video_volume 0.0 __UNSET__
+set global window_animation_scale 0.5 __UNSET__
+set global transition_animation_scale 0.5 __UNSET__
+set global private_dns_mode hostname __UNSET__
+set global private_dns_specifier dns.adguard-dns.com __UNSET__
+set secure screensaver_enabled 0 __UNSET__
+set system screen_off_timeout 1200000 __UNSET__
+set secure enabled_accessibility_services com.gathin.tvhome/.HomeKeyService __UNSET__
+set secure accessibility_enabled 1 __UNSET__
+set global alarm_manager_constants min_futurity=0 __UNSET__
+op com.amazon.device.metrics RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.device.metrics RUN_IN_BACKGROUND ignore default
+op com.amazon.device.crashmanager RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.device.crashmanager RUN_IN_BACKGROUND ignore default
+op com.amazon.diode RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.diode RUN_IN_BACKGROUND ignore default
+op com.amazon.ftvads.deeplinking RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.ftvads.deeplinking RUN_IN_BACKGROUND ignore default
+op com.amazon.tv.csapp RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.tv.csapp RUN_IN_BACKGROUND ignore default
+op com.amazon.device.software.ota RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.device.software.ota RUN_IN_BACKGROUND ignore default
+op com.amazon.device.software.ota.override RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.device.software.ota.override RUN_IN_BACKGROUND ignore default
+op com.fireos.usagestats.proxy RUN_ANY_IN_BACKGROUND ignore default
+op com.fireos.usagestats.proxy RUN_IN_BACKGROUND ignore default
+
+# apply
+tvopt_run pm disable-user --user 0 com.amazon.aca
+tvopt_run pm disable-user --user 0 com.amazon.aiondec
+tvopt_run pm disable-user --user 0 com.amazon.ale
+tvopt_run pm disable-user --user 0 com.amazon.alexa.datastore.app
+tvopt_run pm disable-user --user 0 com.amazon.alexa.externalmediaplayer.fireos
+tvopt_run pm disable-user --user 0 com.amazon.alexadirectivebrokerservice
+tvopt_run pm disable-user --user 0 com.amazon.alexamediaplayer.runtime.ftv
+tvopt_run pm disable-user --user 0 com.amazon.aria
+tvopt_run pm disable-user --user 0 com.amazon.audiohome
+tvopt_run pm disable-user --user 0 com.amazon.bueller.music
+tvopt_run pm disable-user --user 0 com.amazon.bueller.photos
+tvopt_run pm disable-user --user 0 com.amazon.ceviche
+tvopt_run pm disable-user --user 0 com.amazon.client.metrics.api
+tvopt_run pm disable-user --user 0 com.amazon.cloud9
+tvopt_run pm disable-user --user 0 com.amazon.connectivitydiag
+tvopt_run pm disable-user --user 0 com.amazon.device.telemetry.emitter
+tvopt_run pm disable-user --user 0 com.amazon.device_remote_config_sync_service
+tvopt_run pm disable-user --user 0 com.amazon.dp.logger
+tvopt_run pm disable-user --user 0 com.amazon.dummy.alarmclock
+tvopt_run pm disable-user --user 0 com.amazon.dummy.calendar
+tvopt_run pm disable-user --user 0 com.amazon.dummy.contacts
+tvopt_run pm disable-user --user 0 com.amazon.dummy.gallery
+tvopt_run pm disable-user --user 0 com.amazon.dummy.music
+tvopt_run pm disable-user --user 0 com.amazon.dummy.settings
+tvopt_run pm disable-user --user 0 com.amazon.firetv.androidskillconnectioncapability
+tvopt_run pm disable-user --user 0 com.amazon.ftv.screensaver
+tvopt_run pm disable-user --user 0 com.amazon.gamehub
+tvopt_run pm disable-user --user 0 com.amazon.hedwig
+tvopt_run pm disable-user --user 0 com.amazon.hybridadidservice
+tvopt_run pm disable-user --user 0 com.amazon.kso.blackbird
+tvopt_run pm disable-user --user 0 com.amazon.livedeviceservice
+tvopt_run pm disable-user --user 0 com.amazon.media.recommendations
+tvopt_run pm disable-user --user 0 com.amazon.minitv.android.app
+tvopt_run pm disable-user --user 0 com.amazon.neo.minerva
+tvopt_run pm disable-user --user 0 com.amazon.neo.minerva.logcat
+tvopt_run pm disable-user --user 0 com.amazon.ods.kindleconnect
+tvopt_run pm disable-user --user 0 com.amazon.perfc
+tvopt_run pm disable-user --user 0 com.amazon.privacypassservice
+tvopt_run pm disable-user --user 0 com.amazon.providers.contentsupport
+tvopt_run pm disable-user --user 0 com.amazon.rtcsessioncontroller
+tvopt_run pm disable-user --user 0 com.amazon.shoptv.client
+tvopt_run pm disable-user --user 0 com.amazon.shoptv.firetv.client
+tvopt_run pm disable-user --user 0 com.amazon.smarthomemapviewapp
+tvopt_run pm disable-user --user 0 com.amazon.sneakpeek
+tvopt_run pm disable-user --user 0 com.amazon.spiderpork
+tvopt_run pm disable-user --user 0 com.amazon.spotify.mediabrowserservice
+tvopt_run pm disable-user --user 0 com.amazon.systemnotices
+tvopt_run pm disable-user --user 0 com.amazon.tahoe
+tvopt_run pm disable-user --user 0 com.amazon.tmm.tutorial
+tvopt_run pm disable-user --user 0 com.amazon.tv.acr
+tvopt_run pm disable-user --user 0 com.amazon.tv.alexaalerts
+tvopt_run pm disable-user --user 0 com.amazon.tv.alexanotifications
+tvopt_run pm disable-user --user 0 com.amazon.tv.developer.dataservice
+tvopt_run pm disable-user --user 0 com.amazon.tv.earlyaccess
+tvopt_run pm disable-user --user 0 com.amazon.tv.easyupgrade
+tvopt_run pm disable-user --user 0 com.amazon.tv.forcedotaupdater.v2
+tvopt_run pm disable-user --user 0 com.amazon.tv.ftvambient
+tvopt_run pm disable-user --user 0 com.amazon.tv.mattercohost
+tvopt_run pm disable-user --user 0 com.amazon.tv.releasenotes
+tvopt_run pm disable-user --user 0 com.amazon.tv.website_launcher
+tvopt_run pm disable-user --user 0 com.amazon.uxnotification
+tvopt_run pm disable-user --user 0 com.amazon.whad
+tvopt_run pm disable-user --user 0 com.amazon.whasettings
+tvopt_run pm disable-user --user 0 com.amazon.wifilocker
+tvopt_run pm disable-user --user 0 com.amazon.wirelessmetrics.service
+tvopt_run pm disable-user --user 0 com.android.traceur
+tvopt_run settings put secure amz_limit_ad_tracking '1'
+tvopt_run settings put secure limit_ad_tracking '1'
+tvopt_run settings put secure non_amz_limit_ad_tracking '1'
+tvopt_run settings put secure advertisingIdApp:interestBasedAds:value '0'
+tvopt_run settings put secure USAGE_METRICS_UPLOAD_ENABLED '0'
+tvopt_run settings put secure usage_metrics_marketing_enabled '0'
+tvopt_run settings put secure settingsApp:appUsageData:value '0'
+tvopt_run settings put secure settingsApp:deviceUsageData:value '0'
+tvopt_run settings put global heads_up_notifications_enabled '0'
+tvopt_run settings put global com.amazon.tv.settings.featured_item_video_enabled '0'
+tvopt_run settings put global com.amazon.tv.settings.featured_item_video_volume '0.0'
+tvopt_run settings put global window_animation_scale '0.5'
+tvopt_run settings put global transition_animation_scale '0.5'
+tvopt_run settings put global private_dns_mode 'hostname'
+tvopt_run settings put global private_dns_specifier 'dns.adguard-dns.com'
+tvopt_run settings put secure screensaver_enabled '0'
+tvopt_run settings put system screen_off_timeout '1200000'
+tvopt_run settings put secure enabled_accessibility_services 'com.gathin.tvhome/.HomeKeyService'
+tvopt_run settings put secure accessibility_enabled '1'
+tvopt_run settings put global alarm_manager_constants 'min_futurity=0'
+tvopt_run cmd appops set com.amazon.device.metrics RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.device.metrics RUN_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.device.crashmanager RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.device.crashmanager RUN_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.diode RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.diode RUN_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.ftvads.deeplinking RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.ftvads.deeplinking RUN_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.tv.csapp RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.tv.csapp RUN_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.device.software.ota RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.device.software.ota RUN_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.device.software.ota.override RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.device.software.ota.override RUN_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.fireos.usagestats.proxy RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.fireos.usagestats.proxy RUN_IN_BACKGROUND ignore
+
+# undo
+tvopt_run cmd appops set com.fireos.usagestats.proxy RUN_IN_BACKGROUND default
+tvopt_run cmd appops set com.fireos.usagestats.proxy RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.device.software.ota.override RUN_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.device.software.ota.override RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.device.software.ota RUN_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.device.software.ota RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.tv.csapp RUN_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.tv.csapp RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.ftvads.deeplinking RUN_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.ftvads.deeplinking RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.diode RUN_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.diode RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.device.crashmanager RUN_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.device.crashmanager RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.device.metrics RUN_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.device.metrics RUN_ANY_IN_BACKGROUND default
+tvopt_run settings delete global alarm_manager_constants
+tvopt_run settings delete secure accessibility_enabled
+tvopt_run settings delete secure enabled_accessibility_services
+tvopt_run settings delete system screen_off_timeout
+tvopt_run settings delete secure screensaver_enabled
+tvopt_run settings delete global private_dns_specifier
+tvopt_run settings delete global private_dns_mode
+tvopt_run settings delete global transition_animation_scale
+tvopt_run settings delete global window_animation_scale
+tvopt_run settings delete global com.amazon.tv.settings.featured_item_video_volume
+tvopt_run settings delete global com.amazon.tv.settings.featured_item_video_enabled
+tvopt_run settings delete global heads_up_notifications_enabled
+tvopt_run settings delete secure settingsApp:deviceUsageData:value
+tvopt_run settings delete secure settingsApp:appUsageData:value
+tvopt_run settings delete secure usage_metrics_marketing_enabled
+tvopt_run settings delete secure USAGE_METRICS_UPLOAD_ENABLED
+tvopt_run settings delete secure advertisingIdApp:interestBasedAds:value
+tvopt_run settings delete secure non_amz_limit_ad_tracking
+tvopt_run settings delete secure limit_ad_tracking
+tvopt_run settings delete secure amz_limit_ad_tracking
+tvopt_run pm enable --user 0 com.android.traceur
+tvopt_run pm enable --user 0 com.amazon.wirelessmetrics.service
+tvopt_run pm enable --user 0 com.amazon.wifilocker
+tvopt_run pm enable --user 0 com.amazon.whasettings
+tvopt_run pm enable --user 0 com.amazon.whad
+tvopt_run pm enable --user 0 com.amazon.uxnotification
+tvopt_run pm enable --user 0 com.amazon.tv.website_launcher
+tvopt_run pm enable --user 0 com.amazon.tv.releasenotes
+tvopt_run pm enable --user 0 com.amazon.tv.mattercohost
+tvopt_run pm enable --user 0 com.amazon.tv.ftvambient
+tvopt_run pm enable --user 0 com.amazon.tv.forcedotaupdater.v2
+tvopt_run pm enable --user 0 com.amazon.tv.easyupgrade
+tvopt_run pm enable --user 0 com.amazon.tv.earlyaccess
+tvopt_run pm enable --user 0 com.amazon.tv.developer.dataservice
+tvopt_run pm enable --user 0 com.amazon.tv.alexanotifications
+tvopt_run pm enable --user 0 com.amazon.tv.alexaalerts
+tvopt_run pm enable --user 0 com.amazon.tv.acr
+tvopt_run pm enable --user 0 com.amazon.tmm.tutorial
+tvopt_run pm enable --user 0 com.amazon.tahoe
+tvopt_run pm enable --user 0 com.amazon.systemnotices
+tvopt_run pm enable --user 0 com.amazon.spotify.mediabrowserservice
+tvopt_run pm enable --user 0 com.amazon.spiderpork
+tvopt_run pm enable --user 0 com.amazon.sneakpeek
+tvopt_run pm enable --user 0 com.amazon.smarthomemapviewapp
+tvopt_run pm enable --user 0 com.amazon.shoptv.firetv.client
+tvopt_run pm enable --user 0 com.amazon.shoptv.client
+tvopt_run pm enable --user 0 com.amazon.rtcsessioncontroller
+tvopt_run pm enable --user 0 com.amazon.providers.contentsupport
+tvopt_run pm enable --user 0 com.amazon.privacypassservice
+tvopt_run pm enable --user 0 com.amazon.perfc
+tvopt_run pm enable --user 0 com.amazon.ods.kindleconnect
+tvopt_run pm enable --user 0 com.amazon.neo.minerva.logcat
+tvopt_run pm enable --user 0 com.amazon.neo.minerva
+tvopt_run pm enable --user 0 com.amazon.minitv.android.app
+tvopt_run pm enable --user 0 com.amazon.media.recommendations
+tvopt_run pm enable --user 0 com.amazon.livedeviceservice
+tvopt_run pm enable --user 0 com.amazon.kso.blackbird
+tvopt_run pm enable --user 0 com.amazon.hybridadidservice
+tvopt_run pm enable --user 0 com.amazon.hedwig
+tvopt_run pm enable --user 0 com.amazon.gamehub
+tvopt_run pm enable --user 0 com.amazon.ftv.screensaver
+tvopt_run pm enable --user 0 com.amazon.firetv.androidskillconnectioncapability
+tvopt_run pm enable --user 0 com.amazon.dummy.settings
+tvopt_run pm enable --user 0 com.amazon.dummy.music
+tvopt_run pm enable --user 0 com.amazon.dummy.gallery
+tvopt_run pm enable --user 0 com.amazon.dummy.contacts
+tvopt_run pm enable --user 0 com.amazon.dummy.calendar
+tvopt_run pm enable --user 0 com.amazon.dummy.alarmclock
+tvopt_run pm enable --user 0 com.amazon.dp.logger
+tvopt_run pm enable --user 0 com.amazon.device_remote_config_sync_service
+tvopt_run pm enable --user 0 com.amazon.device.telemetry.emitter
+tvopt_run pm enable --user 0 com.amazon.connectivitydiag
+tvopt_run pm enable --user 0 com.amazon.cloud9
+tvopt_run pm enable --user 0 com.amazon.client.metrics.api
+tvopt_run pm enable --user 0 com.amazon.ceviche
+tvopt_run pm enable --user 0 com.amazon.bueller.photos
+tvopt_run pm enable --user 0 com.amazon.bueller.music
+tvopt_run pm enable --user 0 com.amazon.audiohome
+tvopt_run pm enable --user 0 com.amazon.aria
+tvopt_run pm enable --user 0 com.amazon.alexamediaplayer.runtime.ftv
+tvopt_run pm enable --user 0 com.amazon.alexadirectivebrokerservice
+tvopt_run pm enable --user 0 com.amazon.alexa.externalmediaplayer.fireos
+tvopt_run pm enable --user 0 com.amazon.alexa.datastore.app
+tvopt_run pm enable --user 0 com.amazon.ale
+tvopt_run pm enable --user 0 com.amazon.aiondec
+tvopt_run pm enable --user 0 com.amazon.aca
