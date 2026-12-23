@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
@@ -18,7 +17,7 @@ def test_take_and_load(fake_tv: FakeTv) -> None:
     snap = fake_tv.work / "snap"
     snapshot.take(adb, snap, Log())
     assert (snap / "packages.installed").read_text(encoding="utf-8").startswith("com.android.systemui\n")
-    assert not os.access(snap / "props.txt", os.W_OK), "la foto queda en solo lectura"
+    assert not (snap / "props.txt").stat().st_mode & 0o222, "la foto queda en solo lectura"  # vale también como root
     states, settings = snapshot.load(snap)
     assert states["com.tcl.already"] == "disabled"
     assert states["com.bloat.ads"] == "enabled"

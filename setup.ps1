@@ -6,7 +6,16 @@ $uv = (Get-Command uv -ErrorAction SilentlyContinue).Source
 if (-not $uv) {
     $uv = Join-Path $HOME '.local\bin\uv.exe'
     if (-not (Test-Path $uv)) {
-        powershell -NoProfile -ExecutionPolicy Bypass -Command 'irm https://astral.sh/uv/install.ps1 | iex'
+        # Un corte de red corto se reintenta. Los textos van sin tildes: Windows PowerShell lee mal este archivo sin BOM.
+        for ($try = 1; $try -le 4 -and -not (Test-Path $uv); $try++) {
+            if ($try -gt 1) { Start-Sleep -Seconds (5 * ($try - 1)) }
+            powershell -NoProfile -ExecutionPolicy Bypass -Command 'irm https://astral.sh/uv/install.ps1 | iex'
+        }
+        if (-not (Test-Path $uv)) {
+            Write-Host 'Could not download uv. Check the internet connection and run this again.'
+            Write-Host 'No se pudo descargar uv. Revisa la conexion a internet y vuelve a ejecutarlo.'
+            exit 1
+        }
     }
     $env:Path = (Split-Path $uv) + ';' + $env:Path
 }

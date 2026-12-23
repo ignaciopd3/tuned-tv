@@ -1,0 +1,17 @@
+# Lo mismo que new-computer, en un Mac. GitHub a veces no tiene Macs libres y cancela la espera, que cuenta como fallo y
+# manda un correo. Por eso no va en cada PR: solo cada semana, a mano, o cuando llega a main un cambio en la instalación.
+name: new-computer-mac
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [setup.sh, run.py, "tvopt/setup/**", pyproject.toml, uv.lock, .python-version, .github/workflows/new-computer-mac.yml]
+jobs:
+  new-computer-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: sh setup.sh
+      - run: PATH="$HOME/.local/bin:$PATH" uv run run.py adb version
