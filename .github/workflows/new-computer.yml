@@ -1,15 +1,16 @@
-# Un ordenador recién estrenado: sin uv ni adb. Va aparte de «tests»: GitHub tarda a veces en dar un Mac y, si cancela
-# la espera, no significa que las pruebas fallen.
+# Un ordenador recién estrenado: sin uv ni adb. El Mac va en new-computer-mac.yml.
 name: new-computer
 on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
   new-computer:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
