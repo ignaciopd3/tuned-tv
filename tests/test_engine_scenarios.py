@@ -65,6 +65,16 @@ def test_dry_run_changes_nothing(engine: Engine, fake_tv: FakeTv) -> None:
     fake_tv.assert_original()
 
 
+def test_appops_are_saved_to_disk(engine: Engine, fake_tv: FakeTv) -> None:
+    disk = fake_tv.tv / "appops.disk"
+    assert engine("--action", "all").returncode == 0
+    assert disk.read_text(encoding="utf-8") == "com.user.app RUN_ANY_IN_BACKGROUND ignore\n", (
+        "se perderían al reiniciar"
+    )
+    assert engine("--action", "rollback").returncode == 0
+    assert disk.read_text(encoding="utf-8") == "", "el rollback también se guarda"
+
+
 def test_apply_is_idempotent(engine: Engine, fake_tv: FakeTv) -> None:
     assert engine("--action", "all").returncode == 0
     assert fake_tv.pkg_state("com.bloat.ads") == "disabled"

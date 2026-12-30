@@ -11,6 +11,8 @@ from tvopt.core.i18n import tr
 from tvopt.features.changes import BY_NAME, KINDS
 
 REMOTE_HELPER = 'tvopt_run() { if o=$("$@" 2>&1); then echo "OK $*"; else echo "FAIL $* :: $o"; fi; }'
+# Android escribe los permisos (appops) con retraso: sin esto, un reinicio a los pocos minutos los pierde.
+SAVE_APPOPS = "cmd appops write-settings >/dev/null 2>&1 || true"
 
 
 @dataclass(frozen=True)
@@ -32,7 +34,8 @@ def build(wanted: Mapping[str, Mapping[str, str]], snap: Snap, skip: Callable[[s
 
 def remote_script(commands: tuple[str, ...]) -> str:
     """Script sh para la tele: cada línea informa OK/FAIL con tvopt_run (no «r»: en mksh es un alias de fc)."""
-    return "".join(f"{line}\n" for line in (REMOTE_HELPER, *commands))
+    save = (SAVE_APPOPS,) if any("cmd appops set " in c for c in commands) else ()
+    return "".join(f"{line}\n" for line in (REMOTE_HELPER, *commands, *save))
 
 
 def write(p: Plan, run_dir: Path) -> None:
