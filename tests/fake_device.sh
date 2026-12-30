@@ -81,6 +81,7 @@ Default mode: allow
       { awk -v p="$3" -v o="$4" '!($1 == p && $2 == o)' "$FAKE_TV/appops" 2>/dev/null
         [[ $5 == default ]] || echo "$3 $4 $5"; } | sort >"$FAKE_TV/appops.tmp"
       command mv "$FAKE_TV/appops.tmp" "$FAKE_TV/appops" ;;
+    "appops write-settings") command cp "$FAKE_TV/appops" "$FAKE_TV/appops.disk" ;; # lo que sobrevive a un reinicio
     *) echo "fake cmd: no soportado: $*" >&2; return 1 ;;
   esac
 }
