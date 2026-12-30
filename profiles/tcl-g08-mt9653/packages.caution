@@ -1,0 +1,29 @@
+# Nivel precaución: solo con --include-caution o con el nivel que toque.
+# Las líneas «# KEEP» se quedan activas en este perfil. Formato: paquete [disable|uninstall] [coste]   # motivo
+
+# Imprescindibles en esta placa, aunque en otras TCL se quiten (cleanyourtv, examples/tcl-g08-eu-android12)
+# KEEP com.tcl.ttvs                     # con interactive, lleva los paneles de la TV en directo; y el actualizador de firmware
+# KEEP com.tcl.interactive              # servicio TIAS que usa com.tcl.tv: sin él, errores a ~10 por segundo
+# KEEP com.mediatek.backgrounddetection # está en el camino del reposo: sin él, la tele no llega a dormirse del todo
+# KEEP com.tcl.UpdatePeripheral         # actualiza el firmware del mando
+# KEEP com.tcl.partnercustomizer        # atiende la tecla TCL; su ficha se oculta en launcher/config.json
+# KEEP com.tcl.gamebar                  # modo juego para consolas
+
+# Asistente de primer arranque: su RecoveryActivity reclama Home sin launcherx.
+com.google.android.tungsten.setupwraith home # asistente de primer arranque
+# com.google.android.apps.tv.launcherx  # inicio de Google TV: lo deshabilita run.py stock-home off
+
+# Voz: katniss es el botón del micro; tts es el reconocimiento de voz que tiene puesto el sistema (voice_recognition_service)
+com.google.android.katniss voice        # Asistente de Google y búsqueda por voz
+com.google.android.tts voice            # voz de Google y dictado de las apps
+
+# Envío de contenido desde el móvil
+# KEEP com.google.android.apps.mediashell   # Chromecast integrado
+com.tcl.airplay2 cast                   # AirPlay de TCL
+com.mediatek.AirplayAPK cast            # AirPlay, servicio de MediaTek
+com.mediatek.airplaydaemon cast         # AirPlay, proceso de fondo
+com.tcl.miracast cast                   # duplicar pantalla (Miracast)
+
+# Apps preinstaladas
+tv.wuaki.apptv apps                     # Rakuten TV
+com.google.android.youtube.tvmusic apps # YouTube Music

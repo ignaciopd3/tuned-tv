@@ -1,0 +1,49 @@
+# Nivel seguro: bloatware, telemetría y anuncios. Todo se DESHABILITA (reversible), nada se desinstala.
+# Formato: paquete [disable|uninstall] [coste]   # motivo   (disable por defecto)
+#
+# Fuente: cleanyourtv, examples/tcl-g08-au-android14 (dos teles con este mismo firmware, UTT2.250416.001 AU02),
+# examples/tcl-g08-us-google-tv y examples/tcl-g08-eu-android12; y el perfil tcl-c845-mt9615.
+# Cruzado con esta TV el 2026-12-30. Solo entra lo ajeno a imagen, sonido, mando, HDMI, TDT, DRM y actualizaciones.
+
+# Telemetría, diagnóstico y servicios de anuncios de Android 14
+com.tcl.logkit                          # captura y sube logs de diagnóstico a TCL
+com.tcl.guard                           # «Safety Guard»: rastreo y limpiador de apps
+com.google.android.feedback             # «Enviar comentarios» a Google
+com.android.tv.feedbackconsent          # permiso para enviar esos comentarios
+com.google.android.partnersetup         # atribución de apps de partners
+com.android.adservices.api              # Privacy Sandbox: temas y medición de anuncios
+com.android.ondevicepersonalization.services   # personalización de anuncios en el aparato
+com.android.federatedcompute.services   # aprendizaje federado para esa personalización
+
+# Anuncios, promos y contenido de TCL
+com.tcl.waterfall.overseas              # recomendaciones de contenido de TCL
+com.tcl.messagebox                      # mensajes y promos push de TCL
+com.tcl.usercenter                      # cuenta TCL y avisos para iniciar sesión
+com.tcl.dashboard                       # panel «TCL Home» y sus promos
+com.tcl.tv.tclhome_passive              # empuja contenido de TCL al inicio en cada arranque
+com.tcl.channelplus                     # TCL Live: canales FAST con anuncios
+com.tcl.esticker                        # pegatinas del modo demo de tienda
+com.tcl.exhibit                         # T-Exhibition: demo de tienda
+android.autoinstalls.config.google.gtvpai   # instala apps de partners sin preguntar
+
+# Preinstalados sin uso
+com.tcl.ocean.instructions              # manual electrónico
+com.tcl.repairguide                     # guía de averías
+com.tcl.smartalexa                      # Alexa
+com.tcl.hearaid                         # prueba de audición
+com.tcl.t_solo                          # «escuchar solo» por Bluetooth
+com.tcl.android.webview                 # WebView de TCL; el sistema usa com.google.android.webview
+com.mediatek.support.webview            # WebView de MediaTek, de repuesto
+com.tcl.ui_mediaCenter apps             # reproductor USB
+com.tcl.gallery apps                    # galería USB
+com.tcl.magiconnectfree apps            # MagiConnect: mando en el móvil de TCL
+com.google.android.play.games apps      # Play Juegos
+com.google.android.videos               # tienda Google TV / Play Películas (lo comprado se ve en YouTube)
+com.google.android.marvin.talkback access # lector de pantalla
+com.google.android.syncadapters.calendar    # sincronización de Google Calendar
+com.google.android.onetimeinitializer   # inicializador de un solo uso (ya ejecutado)
+com.android.printspooler                # cola de impresión
+com.google.android.inputmethod.latin    # Gboard: el teclado activo es el de TCL; el sistema la mataba sin parar por falta de memoria
+
+# Salvapantallas Ambient de Google (~38 MB), sustituido por el reloj del launcher (settings.conf)
+com.google.android.apps.tv.dreamx home  # fotos y contenido de Google
