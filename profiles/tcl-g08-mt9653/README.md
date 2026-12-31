@@ -59,8 +59,11 @@ the private one goes down.
 
 ## Results
 
-In [`results.md`](results.md): from 166 to 148 enabled packages, with voice, AirPlay, Miracast and Chromecast kept.
+In [`results.md`](results.md): from 166 to 148 enabled packages, at the `aggressive` level with `--keep voice cast`.
 
+> **Not a true before.** The TV already had another clean home (CleanYourTV) and ten packages disabled, Google's home
+> among them. From the factory, the drop is larger.
+>
 > **Memory and CPU do not compare.** The measurement before had music playing and 54 hours since boot; the ones after
 > were idle, half an hour after a reboot. The table shows +148 MB of available memory, −90 MB of swap and −3.7 points
 > of CPU, but the reboot and the music alone could explain part of it.

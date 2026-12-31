@@ -60,8 +60,11 @@ cae.
 
 ## Resultados
 
-En [`results.md`](results.md): de 166 a 148 paquetes activos, con la voz, AirPlay, Miracast y Chromecast conservados.
+En [`results.md`](results.md): de 166 a 148 paquetes activos, con el nivel `aggressive` y `--keep voice cast`.
 
+> **No es un antes de verdad.** La tele ya tenía otro inicio limpio (CleanYourTV) y diez paquetes deshabilitados, el
+> inicio de Google entre ellos. Desde fábrica, la bajada es mayor.
+>
 > **La memoria y la CPU no se pueden comparar.** La medida de antes tenía música puesta y 54 horas desde el arranque;
 > las de después, la tele quieta y media hora desde un reinicio. La tabla da +148 MB de memoria disponible, −90 MB de
 > intercambio y −3,7 puntos de CPU, pero el reinicio y la música por sí solos podrían explicar una parte.

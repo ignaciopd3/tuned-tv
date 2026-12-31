@@ -11,7 +11,8 @@ Follow the steps in order. Talk to the person in their language. Run everything 
 
 - **Every question is an `AskUserQuestion` form**, never a list to read and answer in text. At most 4 questions per
   form and 4 options per question; put the recommended option first; "Other" is always there for free text. Group the
-  questions: one form in Quick mode, up to three in Guided. Never ask what `scan` or `detect` already answered.
+  questions: one form in Quick mode (two with Aggressive), up to three in Guided. Never ask what `scan` or `detect`
+  already answered.
 - What only the person can do (accept a prompt on the TV, unplug it) goes in short numbered steps, then wait.
 - Use the scripts, with `--json` where they have it. Do not read package lists, plans or `backups/` unless a step
   fails. Use `uv run run.py adb …` instead of `adb`: it may not be on the PATH.
@@ -56,12 +57,16 @@ From here the other commands know the TV and its profile.
 
 ## 4. The form
 
+**Always send it, before any `choose`**: also when the person already said what they want, said "do everything", or the
+model is new. What they said decides which option goes first; it does not answer the form. "As clean as possible" is
+not a yes to losing the voice or AirPlay.
+
 One `AskUserQuestion` call:
 
 1. **Mode** — *Quick*: the recommended choice for the rest · *Guided*: decide each thing.
 2. **Clean-up** — *Moderate (recommended)*: ads, tracking and factory apps that are not on the home screen ·
-   *Safe*: only ads, tracking and what nobody misses · *Aggressive*: also voice assistant, screen mirroring and the
-   maker's updaters.
+   *Safe*: only ads, tracking and what nobody misses · *Aggressive*: also voice assistant, AirPlay, screen mirroring
+   and the maker's updaters. If they pick it, ask form 2 of [guided.md](guided.md) too, also in Quick mode.
 3. **Extras** (several) — *Clean home screen* · *Ad-blocking DNS* · *Catalog apps* · *Smart home*. Say in the question
    that the first two are recommended.
 

@@ -2,7 +2,8 @@
 
 Measured with `run.py measure` on 2026-12-30: 1 measurement before the first change and the median of 3 after the last
 one. Not like for like: the first one had music playing and 54 hours since boot; the others were idle on the home screen,
-half an hour after a reboot. Only the packages compare directly. AirPlay, Miracast, Chromecast and voice were kept.
+half an hour after a reboot. Only the packages compare, and not from the factory: ten were already disabled before the
+first measurement. AirPlay, Miracast, Chromecast and voice were kept.
 
 | | Before | After | Change |
 |---|---|---|---|
