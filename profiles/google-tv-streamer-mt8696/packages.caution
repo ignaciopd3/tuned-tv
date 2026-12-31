@@ -1,0 +1,16 @@
+# Nivel precaución: solo con --include-caution o con el nivel que toque.
+# Las líneas «# KEEP» se quedan activas en este perfil. Formato: paquete [disable|uninstall] [coste]   # motivo
+
+# Inicio de Google: aquí NO se quita, se tapa (stock_home_redirect en launcher/config.json, como en Fire OS).
+# No usar «run.py stock-home off» en este modelo.
+# KEEP com.google.android.apps.tv.launcherx       # sin él, setupwraith reclama Home y puede reiniciar el sistema en bucle; lleva el botón YouTube
+# KEEP com.google.android.tungsten.setupwraith    # guarda las credenciales de Chromecast y las actualizaciones del sistema
+# KEEP com.google.android.audioproxy              # altavoces Nest; solo falla si falta setupwraith
+# KEEP com.google.android.apps.mediashell         # Chromecast integrado
+# KEEP com.google.android.tv.remote.service       # mando del móvil
+# KEEP com.google.android.tv.axel                 # mando Bluetooth
+# KEEP com.google.android.tv.dfuservice           # actualiza el firmware del mando
+
+# Voz
+com.google.android.katniss voice        # Asistente de Google y búsqueda por voz (botón del micro)
+com.google.android.tts voice            # voz de Google y dictado de las apps

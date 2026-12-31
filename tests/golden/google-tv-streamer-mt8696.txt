@@ -1,0 +1,112 @@
+pkg android.autoinstalls.config.google.sabrina disable enabled
+pkg com.android.tv.feedbackconsent disable enabled
+pkg com.google.android.adservices.api disable enabled
+pkg com.google.android.apps.tv.dreamx disable enabled
+pkg com.google.android.ext.adservices.api disable enabled
+pkg com.google.android.federatedcompute disable enabled
+pkg com.google.android.feedback disable enabled
+pkg com.google.android.health.connect.backuprestore disable enabled
+pkg com.google.android.healthconnect.controller disable enabled
+pkg com.google.android.katniss disable enabled
+pkg com.google.android.marvin.talkback disable enabled
+pkg com.google.android.ondevicepersonalization.services disable enabled
+pkg com.google.android.partnersetup disable enabled
+pkg com.google.android.play.games disable enabled
+pkg com.google.android.syncadapters.calendar disable enabled
+pkg com.google.android.tts disable enabled
+pkg com.google.android.tv.remotecontrol.logging disable enabled
+pkg com.google.android.videos disable enabled
+set global window_animation_scale 0.25 __UNSET__
+set global transition_animation_scale 0.25 __UNSET__
+set global animator_duration_scale 0.25 __UNSET__
+set global wifi_scan_always_enabled 0 __UNSET__
+set secure send_action_app_error 0 __UNSET__
+set secure screensaver_components com.gathin.tvhome/.ClockDream __UNSET__
+set secure screensaver_default_component com.gathin.tvhome/.ClockDream __UNSET__
+set global private_dns_mode hostname __UNSET__
+set global private_dns_specifier x-hagezi-ultimate.freedns.controld.com __UNSET__
+set secure enabled_accessibility_services com.gathin.tvhome/.HomeKeyService __UNSET__
+set secure accessibility_enabled 1 __UNSET__
+op com.netflix.ninja RUN_ANY_IN_BACKGROUND ignore default
+op com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND ignore default
+op com.apple.atve.androidtv.appletv RUN_ANY_IN_BACKGROUND ignore default
+op com.cbs.ca RUN_ANY_IN_BACKGROUND ignore default
+op com.upst.hayu RUN_ANY_IN_BACKGROUND ignore default
+op com.onepeloton.callisto RUN_ANY_IN_BACKGROUND ignore default
+
+# apply
+tvopt_run pm disable-user --user 0 android.autoinstalls.config.google.sabrina
+tvopt_run pm disable-user --user 0 com.android.tv.feedbackconsent
+tvopt_run pm disable-user --user 0 com.google.android.adservices.api
+tvopt_run pm disable-user --user 0 com.google.android.apps.tv.dreamx
+tvopt_run pm disable-user --user 0 com.google.android.ext.adservices.api
+tvopt_run pm disable-user --user 0 com.google.android.federatedcompute
+tvopt_run pm disable-user --user 0 com.google.android.feedback
+tvopt_run pm disable-user --user 0 com.google.android.health.connect.backuprestore
+tvopt_run pm disable-user --user 0 com.google.android.healthconnect.controller
+tvopt_run pm disable-user --user 0 com.google.android.katniss
+tvopt_run pm disable-user --user 0 com.google.android.marvin.talkback
+tvopt_run pm disable-user --user 0 com.google.android.ondevicepersonalization.services
+tvopt_run pm disable-user --user 0 com.google.android.partnersetup
+tvopt_run pm disable-user --user 0 com.google.android.play.games
+tvopt_run pm disable-user --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm disable-user --user 0 com.google.android.tts
+tvopt_run pm disable-user --user 0 com.google.android.tv.remotecontrol.logging
+tvopt_run pm disable-user --user 0 com.google.android.videos
+tvopt_run settings put global window_animation_scale '0.25'
+tvopt_run settings put global transition_animation_scale '0.25'
+tvopt_run settings put global animator_duration_scale '0.25'
+tvopt_run settings put global wifi_scan_always_enabled '0'
+tvopt_run settings put secure send_action_app_error '0'
+tvopt_run settings put secure screensaver_components 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put secure screensaver_default_component 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put global private_dns_mode 'hostname'
+tvopt_run settings put global private_dns_specifier 'x-hagezi-ultimate.freedns.controld.com'
+tvopt_run settings put secure enabled_accessibility_services 'com.gathin.tvhome/.HomeKeyService'
+tvopt_run settings put secure accessibility_enabled '1'
+tvopt_run cmd appops set com.netflix.ninja RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.apple.atve.androidtv.appletv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.cbs.ca RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.upst.hayu RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.onepeloton.callisto RUN_ANY_IN_BACKGROUND ignore
+
+# undo
+tvopt_run cmd appops set com.onepeloton.callisto RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.upst.hayu RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.cbs.ca RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.apple.atve.androidtv.appletv RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.netflix.ninja RUN_ANY_IN_BACKGROUND default
+tvopt_run settings delete secure accessibility_enabled
+tvopt_run settings delete secure enabled_accessibility_services
+tvopt_run settings delete global private_dns_specifier
+tvopt_run settings delete global private_dns_mode
+tvopt_run settings delete secure screensaver_default_component
+tvopt_run settings delete secure screensaver_components
+tvopt_run settings delete secure send_action_app_error
+tvopt_run settings delete global wifi_scan_always_enabled
+tvopt_run settings delete global animator_duration_scale
+tvopt_run settings delete global transition_animation_scale
+tvopt_run settings delete global window_animation_scale
+tvopt_run pm enable --user 0 com.google.android.videos
+tvopt_run pm enable --user 0 com.google.android.tv.remotecontrol.logging
+tvopt_run pm enable --user 0 com.google.android.tts
+tvopt_run pm enable --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm enable --user 0 com.google.android.play.games
+tvopt_run pm enable --user 0 com.google.android.partnersetup
+tvopt_run pm enable --user 0 com.google.android.ondevicepersonalization.services
+tvopt_run pm enable --user 0 com.google.android.marvin.talkback
+tvopt_run pm enable --user 0 com.google.android.katniss
+tvopt_run pm enable --user 0 com.google.android.healthconnect.controller
+tvopt_run pm enable --user 0 com.google.android.health.connect.backuprestore
+tvopt_run pm enable --user 0 com.google.android.feedback
+tvopt_run pm enable --user 0 com.google.android.federatedcompute
+tvopt_run pm enable --user 0 com.google.android.ext.adservices.api
+tvopt_run pm enable --user 0 com.google.android.apps.tv.dreamx
+tvopt_run pm enable --user 0 com.google.android.adservices.api
+tvopt_run pm enable --user 0 com.android.tv.feedbackconsent
+tvopt_run pm enable --user 0 android.autoinstalls.config.google.sabrina
