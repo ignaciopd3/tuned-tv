@@ -54,9 +54,9 @@ Además:
    casa scan                  # los busca en la red de casa (IP local y versión del protocolo)
    ```
 2. **Di qué aparato es cada cosa** en `roles.json`, dentro de la carpeta de Casa, con el nombre que tienen en la app.
-   Quita las líneas de lo que no tengas:
+   Quita las líneas de lo que no tengas. Una segunda luz va como `lampara`, con su propio icono:
    ```json
-   {"luz": "Luz salón", "calefactor": "Calefactor", "puerta": "Puerta", "gas": "Sensor de gas", "clima": "Termómetro"}
+   {"luz": "Luz salón", "lampara": "Lámpara", "calefactor": "Calefactor", "puerta": "Puerta", "gas": "Sensor de gas", "clima": "Termómetro"}
    ```
    **Varias puertas** (hasta 6, también de casas distintas): en vez de `puerta`, una lista con la casa y el nombre
    que dirá el aviso. Por ejemplo, «Casa de la playa: puerta abierta» y debajo «Puerta de detrás». El círculo del
@@ -78,7 +78,8 @@ Además:
    "casa_row": "io.github.ignaciopd3.casa",
    "app_keys": ["KEYCODE_PROG_YELLOW:io.github.ignaciopd3.casa/.LuzActivity"]
    ```
-   `app_keys` es opcional: aquí el botón amarillo enciende y apaga la luz. Para el calefactor, `.CalefactorActivity`.
+   `app_keys` es opcional: aquí el botón amarillo enciende y apaga la luz. Para la segunda luz,
+   `.LamparaActivity`; para el calefactor, `.CalefactorActivity`. El inicio enseña solo los botones de lo que tengas.
    Después, `uv run run.py launcher --perfil <perfil>`.
 5. **Prueba los avisos** sin abrir la puerta de verdad:
    ```bash
@@ -99,6 +100,8 @@ Además:
 
 ## Límites
 
+- **¿Los enchufes están en otra casa?** Sáltate `casa scan`: `casa push` los manda sin dirección y la tele los busca en
+  su wifi la primera vez que pulses el botón (hasta 10 segundos).
 - Aquí, Smart Life / Tuya. **Con Home Assistant**, cualquier marca, y además una ventana del timbre con vídeo en
   directo y botones para abrir el portal o la puerta: ver la [guía de Home Assistant](home-assistant.es.md).
 - Los avisos necesitan la tele encendida.

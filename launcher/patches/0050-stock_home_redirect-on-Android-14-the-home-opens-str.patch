@@ -1,0 +1,119 @@
+From d5b0c695395e8489de02eea709705037151c4737 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 22:21:13 +0100
+Subject: [PATCH] stock_home_redirect on Android 14: the home opens straight
+ from the service
+
+The exact alarm needs an exemption there and min_futurity does not last: once
+it was cleared, Home left the Google TV Streamer's stock home and its ads up.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .../com/gathin/tvhome/HomeKeyService.java     | 32 +++++++++++--------
+ .../com/gathin/tvhome/HomeKeyServiceTest.java |  6 ++++
+ 2 files changed, 25 insertions(+), 13 deletions(-)
+
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+index 4335052c..810f2d9d 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java
+@@ -95,8 +95,6 @@ public class HomeKeyService extends AccessibilityService {
+     private static final long FRONT_LOOKAHEAD_MS = 10 * 60 * 1000L;
+     /** The launch goes out anyway if the cover hasn't drawn by then. */
+     private static final long LAUNCH_FALLBACK_MS = 150;
+-    /** Android 14 counts the cover as visible only once its surface is shown, a frame or more after the draw. */
+-    private static final long COVER_SHOWN_MS = Build.VERSION.SDK_INT >= 34 ? 300 : 0;
+     /** power_on_home: the Live TV package to send back to Home, empty when off; armed until this uptime or a key. */
+     private String powerOnLiveTv = "";
+     private long powerOnUntil;
+@@ -439,19 +437,20 @@ public class HomeKeyService extends AccessibilityService {
+      *  stock home. A wakeup alarm, because Fire OS brings its home up with the screen already off on the way to
+      *  standby. Technique from dumbtv's Guard (github.com/humblemuzzu/dumbtv, MIT).
+      *  Android 11+ also refuses the start while no window of ours is visible ("Background activity start ...
+-     *  callingUidHasAnyVisibleWindow: false", seen at boot on Fire OS 8), so it waits for the cover's first draw. */
++     *  callingUidHasAnyVisibleWindow: false", seen at boot on Fire OS 8), so it waits for the cover's first draw.
++     *  Android 14 needs no alarm: see startsDirectly. */
+     private void redirectStockHome() {
+         relaunches = 0;
+         clearPendingLaunch();
+         boolean covered = cover == null || cover.getVisibility() == View.VISIBLE;
+         showCover();
+         if (covered) {
+-            launchOverStockHome(0);
++            launchOverStockHome();
+             return;
+         }
+         pendingDraw = () -> {
+             clearPendingLaunch();
+-            launchOverStockHome(COVER_SHOWN_MS);
++            launchOverStockHome();
+             return true;
+         };
+         cover.getViewTreeObserver().addOnPreDrawListener(pendingDraw);
+@@ -511,7 +510,7 @@ public class HomeKeyService extends AccessibilityService {
+         if (!relaunch(onStockHome, relaunches)) return;
+         relaunches++;
+         showCover();
+-        launchOverStockHome(0);
++        launchOverStockHome();
+     };
+ 
+     static boolean relaunch(boolean stockHomeInFront, int done) {
+@@ -521,7 +520,7 @@ public class HomeKeyService extends AccessibilityService {
+     private ViewTreeObserver.OnPreDrawListener pendingDraw;
+     private final Runnable launchFallback = () -> {
+         clearPendingLaunch();
+-        launchOverStockHome(0);
++        launchOverStockHome();
+     };
+ 
+     private void clearPendingLaunch() {
+@@ -531,15 +530,22 @@ public class HomeKeyService extends AccessibilityService {
+         pendingDraw = null;
+     }
+ 
+-    private void launchOverStockHome(long delayMs) {
++    private void launchOverStockHome() {
+         AlarmManager alarms = getSystemService(AlarmManager.class);
+-        if (alarms == null) {
+-            openHome();
+-            return;
++        if (alarms == null || startsDirectly(Build.VERSION.SDK_INT)) {
++            startActivity(homeIntent(), ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle());
++        } else {
++            alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime(), homePending());
+         }
+-        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + delayMs, homePending());
+         handler.removeCallbacks(relaunch);
+-        handler.postDelayed(relaunch, delayMs + RELAUNCH_MS);
++        handler.postDelayed(relaunch, RELAUNCH_MS);
++    }
++
++    /** Android 14 lets an accessibility service start activities at any time (BAL_ALLOW_PERMISSION on a Google TV
++     *  Streamer, UTTK.260317.003), and there the alarm fails: it needs an exemption from the exact alarm permission,
++     *  and min_futurity does not last (cleared within the hour there), which left the stock home and its ads up. */
++    static boolean startsDirectly(int sdk) {
++        return sdk >= 34;
+     }
+ 
+     /** Another app came up: drop a launch still queued (an update can reset min_futurity) so it can't pull it back. */
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java b/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
+index 8d346ed6..b8d70827 100644
+--- a/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
++++ b/launcher/app/src/test/java/com/gathin/tvhome/HomeKeyServiceTest.java
+@@ -82,6 +82,12 @@ public class HomeKeyServiceTest {
+         assertFalse(HomeKeyService.relaunch(false, 0));   // ours, or another app, is in front
+     }
+ 
++    @Test public void onlyAndroid14StartsTheHomeWithoutAnAlarm() {
++        assertTrue(HomeKeyService.startsDirectly(34));
++        assertFalse(HomeKeyService.startsDirectly(30));   // Fire OS 8 holds a plain start back after Home
++        assertFalse(HomeKeyService.startsDirectly(28));   // Fire OS 7
++    }
++
+     @Test public void bootKeepsCheckingUntilSomethingElseIsInFront() {
+         java.util.Set<String> stock = java.util.Collections.singleton("com.amazon.tv.launcher.ui.HomeActivity_vNext");
+         assertTrue(HomeKeyService.keepCheckingAtBoot(null, stock));   // nothing on screen yet
+-- 
+2.56.1.windows.2
+

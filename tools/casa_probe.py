@@ -73,6 +73,7 @@ ROLES = HOME / "roles.json"
 CASA_PKG = "io.github.ignaciopd3.casa"
 CASA_IMPORT = CASA_PKG + "/.ImportActivity"
 CLOUD_ONLY = ("clima", "puerta")   # sensores a pilas: solo hablan con la nube, Casa solo necesita su id
+PLUGS = ("luz", "lampara", "calefactor")   # sin IP ni versión, Casa los busca en su red la primera vez
 
 
 MAX_DOORS = 6   # Casa acepta hasta 6 puertas con nombre
@@ -115,6 +116,9 @@ def push_payload(devs, roles=PUSH_ROLES):
         rec = find_device(devs, name)
         if rec and role in CLOUD_ONLY:
             out[role] = {"id": rec["id"]}
+            continue
+        if rec and role in PLUGS and rec.get("local_key") and not rec.get("lan_ip"):
+            out[role] = {"id": rec["id"], "key": rec["local_key"]}
             continue
         if not rec or not all(rec.get(k) for k in ("local_key", "lan_ip", "version")):
             raise ValueError(tr("Falta «{name}» con clave, IP y versión: ejecuta devices y scan antes", name=name))

@@ -1,0 +1,817 @@
+From 57abb57f9059d14bf35e4083f33bdf6fc375b9e0 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 22:48:34 +0100
+Subject: [PATCH] Casa: a second light with its own icon, and plugs in a home
+ the PC never visited
+
+The row under the top bar shows a lamp beside the bulb (role "lampara"), and only the buttons and readings of the
+devices this home has. A plug may be sent without address and protocol: the first press finds both from its own
+announcement. Protocol 3.4 plugs are spoken to as well.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ addons/casa/app/src/main/AndroidManifest.xml  |  8 ++
+ .../github/ignaciopd3/casa/CasaProvider.java  | 18 ++++-
+ .../github/ignaciopd3/casa/CasaService.java   |  7 +-
+ .../io/github/ignaciopd3/casa/Devices.java    | 29 ++++---
+ .../io/github/ignaciopd3/casa/Discovery.java  | 27 +++++--
+ .../io/github/ignaciopd3/casa/Frames.java     |  7 +-
+ .../ignaciopd3/casa/LamparaActivity.java      |  9 +++
+ .../java/io/github/ignaciopd3/casa/Roles.java |  1 +
+ .../java/io/github/ignaciopd3/casa/State.java |  2 +-
+ .../github/ignaciopd3/casa/ToggleService.java | 13 ++--
+ .../io/github/ignaciopd3/casa/TuyaLocal.java  | 28 ++++---
+ .../app/src/main/res/values-es/strings.xml    |  1 +
+ .../casa/app/src/main/res/values/strings.xml  |  1 +
+ .../github/ignaciopd3/casa/DiscoveryTest.java | 20 +++--
+ .../io/github/ignaciopd3/casa/LogicTest.java  |  1 +
+ .../github/ignaciopd3/casa/TuyaLocalTest.java | 77 +++++++++++++++++++
+ .../main/java/com/gathin/tvhome/CasaRow.java  | 72 ++++++++++++++---
+ .../src/main/res/drawable/ic_casa_lamp.xml    |  7 ++
+ .../app/src/main/res/values-es/strings.xml    |  1 +
+ launcher/app/src/main/res/values/strings.xml  |  1 +
+ 20 files changed, 270 insertions(+), 60 deletions(-)
+ create mode 100644 addons/casa/app/src/main/java/io/github/ignaciopd3/casa/LamparaActivity.java
+ create mode 100644 launcher/app/src/main/res/drawable/ic_casa_lamp.xml
+
+diff --git a/addons/casa/app/src/main/AndroidManifest.xml b/addons/casa/app/src/main/AndroidManifest.xml
+index b2907f3e..dbc6f633 100644
+--- a/addons/casa/app/src/main/AndroidManifest.xml
++++ b/addons/casa/app/src/main/AndroidManifest.xml
+@@ -44,6 +44,14 @@
+             android:noHistory="true"
+             android:taskAffinity="" />
+ 
++        <activity
++            android:name=".LamparaActivity"
++            android:exported="true"
++            android:permission="io.github.ignaciopd3.casa.permission.CONTROL"
++            android:excludeFromRecents="true"
++            android:noHistory="true"
++            android:taskAffinity="" />
++
+         <activity
+             android:name=".CalefactorActivity"
+             android:exported="true"
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaProvider.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaProvider.java
+index 1708c8dd..d4ff1545 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaProvider.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaProvider.java
+@@ -5,15 +5,18 @@ import android.content.ContentValues;
+ import android.database.Cursor;
+ import android.database.MatrixCursor;
+ import android.net.Uri;
++import java.util.LinkedHashSet;
++import java.util.Set;
+ 
+ /**
+- * The launcher row's data (content://io.github.ignaciopd3.casa.now/now), one row: luz and calefactor (1 on, 0 off,
+- * -1 unknown), temperature and humidity as shown ("20.3°", "66%", "—" in English), whether the cloud is connected, and whether
++ * The launcher row's data (content://io.github.ignaciopd3.casa.now/now), one row: luz, lampara and calefactor (1 on,
++ * 0 off, -1 unknown), the roles set up here or in Home Assistant ("luz,lampara": the row shows only their buttons), temperature and humidity as shown ("20.3°", "66%", "—" in English), whether the cloud is connected, and whether
+  * Smart Life has to be signed in again (the row then offers ConectarActivity). Read only, and only by apps holding
+  * Casa's signature permission (the launcher). Notifies on every change.
+  */
+ public class CasaProvider extends ContentProvider {
+-    static final String[] COLUMNS = {"luz", "calefactor", "temperature", "humidity", "cloud", "session_over"};
++    static final String[] COLUMNS = {"luz", "calefactor", "temperature", "humidity", "cloud", "session_over",
++            "lampara", "roles"};
+ 
+     @Override
+     public boolean onCreate() {
+@@ -25,11 +28,18 @@ public class CasaProvider extends ContentProvider {
+         State s = CasaService.state;
+         MatrixCursor c = new MatrixCursor(COLUMNS, 1);
+         c.addRow(new Object[] {tri(s.luz), tri(s.calefactor), State.temperature(s.temperatureTenths),
+-                State.humidity(s.humidity), s.cloudConnected ? 1 : 0, s.sessionOver ? 1 : 0});
++                State.humidity(s.humidity), s.cloudConnected ? 1 : 0, s.sessionOver ? 1 : 0, tri(s.lampara), roles()});
+         c.setNotificationUri(getContext().getContentResolver(), CasaService.NOW);
+         return c;
+     }
+ 
++    private String roles() {
++        Set<String> all = new LinkedHashSet<>(Devices.roles(getContext()));
++        HaConfig ha = Devices.loadHa(getContext());
++        if (ha != null) all.addAll(ha.roles.keySet());
++        return String.join(",", all);
++    }
++
+     private static int tri(Boolean b) {
+         return b == null ? -1 : b ? 1 : 0;
+     }
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+index 2e525a36..4059bee2 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/CasaService.java
+@@ -118,7 +118,10 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+ 
+     /** New configuration from the PC (ImportActivity): reconnect with it. */
+     void reload() {
+-        main.post(this::startWatchers);
++        main.post(() -> {
++            startWatchers();
++            publish(copy());   // the row shows the buttons of the devices there are now
++        });
+     }
+ 
+     /** ADB-only tests of the messages. */
+@@ -430,6 +433,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+         switch (f) {
+             case ON:
+                 if (Devices.LUZ.equals(role)) s.luz = asBool(value);
++                else if (Devices.LAMPARA.equals(role)) s.lampara = asBool(value);
+                 else s.calefactor = asBool(value);
+                 break;
+             case TEMPERATURE:
+@@ -577,6 +581,7 @@ public class CasaService extends Service implements MqttWatch.Listener, GasWatch
+     private State copy() {
+         State o = state, s = new State();
+         s.luz = o.luz;
++        s.lampara = o.lampara;
+         s.calefactor = o.calefactor;
+         s.doorOpen = o.doorOpen;
+         s.temperatureTenths = o.temperatureTenths;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
+index 7665c596..c1dad0d9 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Devices.java
+@@ -14,14 +14,14 @@ import org.json.JSONObject;
+ 
+ /**
+  * The devices Casa knows, by role, handed over once from the PC (ImportActivity) and kept in Casa's private
+- * preferences only: the plugs ("luz", "calefactor") and the gas sensor with what the home network needs (id, local
++ * preferences only: the plugs ("luz", "lampara", "calefactor") and the gas sensor with what the home network needs (id, local
+  * key, address, protocol); the climate sensor and the doors ("clima", "puerta" or "puerta.1"...) by id only, as they
+  * speak to the cloud alone, each door with its home and name. The TV's cloud session and Home Assistant's
+  * configuration live beside them.
+  */
+ final class Devices {
+-    static final String LUZ = "luz", CALEFACTOR = "calefactor";
+-    static final String[] ROLES = {LUZ, CALEFACTOR, Roles.GAS, Roles.CLIMA, Roles.PUERTA};
++    static final String LUZ = "luz", LAMPARA = "lampara", CALEFACTOR = "calefactor";
++    static final String[] ROLES = {LUZ, LAMPARA, CALEFACTOR, Roles.GAS, Roles.CLIMA, Roles.PUERTA};
+     private static final Pattern ID = Pattern.compile("[A-Za-z0-9]{10,32}");
+     private static final Pattern KEY = Pattern.compile("[\\x21-\\x7e]{16}");
+     private static final Pattern IPV4 = Pattern.compile("((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)");
+@@ -49,6 +49,10 @@ final class Devices {
+             this.name = name;
+         }
+ 
++        boolean is34() {
++            return "3.4".equals(version);
++        }
++
+         boolean is35() {
+             return "3.5".equals(version);
+         }
+@@ -63,7 +67,8 @@ final class Devices {
+ 
+     /**
+      * The PC's JSON ({"luz": {"id", "key", "ip", "version"}, "clima": {"id"}, ...}), checked: odd ids, keys that are not
+-     * 16 printable characters, addresses that are not IPv4 and protocols the role does not speak are refused. Several
++     * 16 printable characters, addresses that are not IPv4 and protocols the role does not speak are refused. A plug may
++     * come without address and protocol (the PC was never on its network): Casa finds both at the first press. Several
+      * doors come as "puertas": [{"id", "casa", "nombre"}, ...], each kept as role "puerta.1", "puerta.2"...
+      */
+     static Map<String, Device> parse(String json) throws JSONException {
+@@ -90,8 +95,13 @@ final class Devices {
+         if (!ID.matcher(id).matches()) throw new JSONException("invalid id for " + role);
+         if (Roles.isDoor(role)) return new Device(id, null, null, null, label(d, "casa"), label(d, "nombre"));
+         if (Roles.CLIMA.equals(role)) return new Device(id, null, null, null);
+-        String key = d.getString("key"), ip = d.getString("ip"), version = d.getString("version");
+-        boolean versionOk = Roles.GAS.equals(role) ? "3.4".equals(version) : "3.3".equals(version) || "3.5".equals(version);
++        String key = d.getString("key");
++        if (!Roles.GAS.equals(role) && !d.has("ip") && !d.has("version") && KEY.matcher(key).matches()) {
++            return new Device(id, key, null, null);
++        }
++        String ip = d.getString("ip"), version = d.getString("version");
++        boolean versionOk = "3.4".equals(version)
++                || !Roles.GAS.equals(role) && ("3.3".equals(version) || "3.5".equals(version));
+         if (!KEY.matcher(key).matches() || !IPV4.matcher(ip).matches() || !versionOk) {
+             throw new JSONException("invalid device for " + role);
+         }
+@@ -144,12 +154,13 @@ final class Devices {
+         }
+     }
+ 
+-    /** Moves a configured device to the address it now announces (Discovery); the device there, or null if refused. */
+-    static Device moveTo(Context ctx, String role, String ip) {
++    /** Moves a configured device to where it now announces itself (Discovery); the device there, or null if refused. */
++    static Device moveTo(Context ctx, String role, Discovery.Found found) {
+         String s = prefs(ctx).getString(role, null);
+         if (s == null) return null;
+         try {
+-            JSONObject moved = new JSONObject(s).put("ip", ip);
++            JSONObject moved = new JSONObject(s).put("ip", found.ip);
++            if (!found.version.isEmpty()) moved.put("version", found.version);
+             Device d = parseOne(role, moved);   // checks the address too
+             prefs(ctx).edit().putString(role, moved.toString()).apply();
+             return d;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Discovery.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Discovery.java
+index 58f42a77..bbe12a5a 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Discovery.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Discovery.java
+@@ -16,7 +16,7 @@ import org.json.JSONObject;
+ 
+ /**
+  * Where a plug is now. Tuya devices announce themselves on UDP 6667 every 5 to 6 s ({"ip", "gwId", "version", ...}):
+- * 3.3 in a 55AA frame, 3.5 in a 6699 one, both under a key every Tuya firmware shares (tinytuya's udpkey). When the
++ * 3.3 and 3.4 in a 55AA frame, 3.5 in a 6699 one, both under a key every Tuya firmware shares (tinytuya's udpkey). When the
+  * router hands a plug another address, after a power cut for instance, Casa finds it there instead of failing until
+  * the PC pushes the configuration again.
+  */
+@@ -28,20 +28,31 @@ final class Discovery {
+     private Discovery() {
+     }
+ 
+-    /** The address one announcement gives for this device id, or null when it is another device's or not Tuya's. */
+-    static String announcedIp(byte[] packet, String id) {
++    /** Where a device says it is, and the protocol it speaks ("" when it does not say). */
++    static final class Found {
++        final String ip, version;
++
++        Found(String ip, String version) {
++            this.ip = ip;
++            this.version = version;
++        }
++    }
++
++    /** What one announcement says about this device id, or null when it is another device's or not Tuya's. */
++    static Found announced(byte[] packet, String id) {
+         try {
+             boolean v35 = packet.length > 3 && packet[3] == (byte) 0x99;   // 00006699 (3.5) or 000055AA (3.3)
+             Frames.Message m = v35 ? Frames.decode6699(packet, UDP_KEY) : Frames.decode55aa(packet, UDP_KEY);
+             JSONObject j = new JSONObject(new String(m.payload, StandardCharsets.UTF_8));
+-            return id.equals(j.optString("gwId")) ? j.optString("ip", null) : null;
++            String ip = j.optString("ip");
++            return id.equals(j.optString("gwId")) && !ip.isEmpty() ? new Found(ip, j.optString("version")) : null;
+         } catch (IOException | JSONException e) {
+             return null;
+         }
+     }
+ 
+-    /** Listens until the device announces itself or LISTEN_MS pass; its address, or null when it was not heard. */
+-    static String find(Context ctx, String id) {
++    /** Listens until the device announces itself or LISTEN_MS pass; where it is, or null when it was not heard. */
++    static Found find(Context ctx, String id) {
+         WifiManager wifi = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+         WifiManager.MulticastLock lock = wifi == null ? null : wifi.createMulticastLock("casa-discovery");
+         if (lock != null) lock.acquire();   // on Wi-Fi, Android may drop broadcasts without it
+@@ -54,8 +65,8 @@ final class Discovery {
+                 socket.setSoTimeout((int) left);
+                 DatagramPacket p = new DatagramPacket(buf, buf.length);
+                 socket.receive(p);
+-                String ip = announcedIp(Arrays.copyOf(buf, p.getLength()), id);
+-                if (ip != null && ip.equals(p.getAddress().getHostAddress())) return ip;   // said by the plug itself
++                Found f = announced(Arrays.copyOf(buf, p.getLength()), id);
++                if (f != null && f.ip.equals(p.getAddress().getHostAddress())) return f;   // said by the plug itself
+             }
+         } catch (IOException e) {   // SocketTimeoutException too: not heard in time
+             return null;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Frames.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Frames.java
+index c460b646..49a4a70b 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Frames.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Frames.java
+@@ -82,7 +82,7 @@ final class Frames {
+         }
+     }
+ 
+-    // ---- 3.4 (the gas sensor) ----
++    // ---- 3.4 (the gas sensor and some plugs) ----
+ 
+     /** "3.4" and 12 zero bytes in front of a command that carries the protocol header (CONTROL_NEW does). */
+     static byte[] withVersion34(byte[] json) {
+@@ -111,8 +111,9 @@ final class Frames {
+                 Arrays.copyOfRange(frame, end - 36, end - 4))) {
+             throw new IOException("bad 3.4 hmac");
+         }
+-        int retcode = b.getInt(16);
+-        byte[] enc = Arrays.copyOfRange(frame, 20, end - 36);
++        boolean bare = (len - 36) % 16 == 0;   // whole ECB blocks: a frame without a return code
++        int retcode = bare ? 0 : b.getInt(16);
++        byte[] enc = Arrays.copyOfRange(frame, bare ? 16 : 20, end - 36);
+         byte[] payload;
+         try {
+             payload = enc.length == 0 ? enc : aesEcb(Cipher.DECRYPT_MODE, key, enc);
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/LamparaActivity.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/LamparaActivity.java
+new file mode 100644
+index 00000000..35133169
+--- /dev/null
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/LamparaActivity.java
+@@ -0,0 +1,9 @@
++package io.github.ignaciopd3.casa;
++
++/** Switches the second light, the lamp. */
++public class LamparaActivity extends ToggleActivity {
++    @Override
++    String role() {
++        return Devices.LAMPARA;
++    }
++}
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
+index e45ca46d..cdfcb04d 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/Roles.java
+@@ -34,6 +34,7 @@ final class Roles {
+         if (isDoor(role)) role = PUERTA;
+         switch (role) {
+             case Devices.LUZ:
++            case Devices.LAMPARA:
+             case Devices.CALEFACTOR:
+                 return "1".equals(dp) || "switch_1".equals(dp) ? Field.ON : null;
+             case CLIMA:
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
+index dc91bd7e..ee28643c 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/State.java
+@@ -9,7 +9,7 @@ import java.util.Locale;
+  * English, "20,3°" and "66 %" in Spanish). Unknown readings show as "—".
+  */
+ final class State {
+-    Boolean luz, calefactor, doorOpen;
++    Boolean luz, lampara, calefactor, doorOpen;
+     Integer temperatureTenths, humidity;
+     String gas;
+     boolean cloudConnected;
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ToggleService.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ToggleService.java
+index 99197eba..f20fedbb 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ToggleService.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/ToggleService.java
+@@ -38,12 +38,15 @@ public class ToggleService extends Service {
+         if (role != null && casa != null && casa.haHas(role)) return casa.haToggle(role) ? 0 : R.string.ha_failed;
+         Devices.Device d = role == null ? null : Devices.load(this, role);
+         if (d == null) return R.string.not_configured;
+-        if (flip(role, d)) return 0;
+-        // The router may have given the plug another address (after a power cut, say): find it and try there, once.
+-        String ip = Discovery.find(this, d.id);
+-        Devices.Device moved = ip == null || ip.equals(d.ip) ? null : Devices.moveTo(this, role, ip);
++        if (d.local() && flip(role, d)) return 0;
++        if (!d.local()) main.post(() -> Toast.makeText(this, R.string.looking_for_plug, Toast.LENGTH_LONG).show());
++        // The router may have given the plug another address (after a power cut, say), or the PC never saw it on its
++        // network: find it and try there, once.
++        Discovery.Found f = Discovery.find(this, d.id);
++        boolean same = f == null || f.ip.equals(d.ip) && (f.version.isEmpty() || f.version.equals(d.version));
++        Devices.Device moved = same ? null : Devices.moveTo(this, role, f);
+         if (moved != null && flip(role, moved)) return 0;
+-        return Devices.LUZ.equals(role) ? R.string.light_failed : R.string.heater_failed;
++        return Devices.CALEFACTOR.equals(role) ? R.string.heater_failed : R.string.light_failed;
+     }
+ 
+     private static boolean flip(String role, Devices.Device d) {
+diff --git a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/TuyaLocal.java b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/TuyaLocal.java
+index 2eacb3ed..1934f371 100644
+--- a/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/TuyaLocal.java
++++ b/addons/casa/app/src/main/java/io/github/ignaciopd3/casa/TuyaLocal.java
+@@ -16,8 +16,8 @@ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ 
+ /**
+- * One conversation with a Tuya plug on the home network (port 6668): 3.3 straight away, 3.5 after negotiating a
+- * session key. Reads and switches data point 1 (the relay). Never logs keys.
++ * One conversation with a Tuya plug on the home network (port 6668): 3.3 straight away, 3.4 and 3.5 after negotiating
++ * a session key. Reads and switches data point 1 (the relay). Never logs keys.
+  */
+ final class TuyaLocal implements Closeable {
+     static final int PORT = 6668;
+@@ -62,7 +62,7 @@ final class TuyaLocal implements Closeable {
+ 
+     /** Data point 1 (the relay): on or off. */
+     boolean getDp1() throws IOException {
+-        if (device.is35()) {
++        if (device.is34() || device.is35()) {
+             negotiate();
+             send(Frames.DP_QUERY_NEW, "{}".getBytes(StandardCharsets.UTF_8));
+         } else {
+@@ -79,10 +79,11 @@ final class TuyaLocal implements Closeable {
+ 
+     /** Switches data point 1 and waits for the plug to acknowledge. */
+     void setDp1(boolean on) throws IOException {
+-        if (device.is35()) {
++        if (device.is34() || device.is35()) {
+             negotiate();
+-            String json = "{\"protocol\":5,\"t\":" + seconds.getAsLong() + ",\"data\":{\"dps\":{\"1\":" + on + "}}}";
+-            send(Frames.CONTROL_NEW, Frames.withVersion35(json.getBytes(StandardCharsets.UTF_8)));
++            byte[] json = ("{\"protocol\":5,\"t\":" + seconds.getAsLong() + ",\"data\":{\"dps\":{\"1\":" + on + "}}}")
++                    .getBytes(StandardCharsets.UTF_8);
++            send(Frames.CONTROL_NEW, device.is34() ? Frames.withVersion34(json) : Frames.withVersion35(json));
+         } else {
+             String id = device.id;
+             String json = "{\"devId\":\"" + id + "\",\"uid\":\"" + id + "\",\"t\":\"" + seconds.getAsLong()
+@@ -100,9 +101,14 @@ final class TuyaLocal implements Closeable {
+         return next;
+     }
+ 
+-    /** The 3.5 handshake (tinytuya _negotiate_session_key): nonces, HMACs, then the session key. Once per connection. */
++    /** The handshake (tinytuya _negotiate_session_key): nonces, HMACs, then the session key. Once per connection. */
+     private void negotiate() throws IOException {
+         if (sessionKey != null) return;
++        if (device.is34()) {
++            sessionKey = GasWatch.negotiate34(io, device.key, random);
++            seq = 3;   // after its two frames
++            return;
++        }
+         byte[] local = random.bytes(16);
+         io.write(Frames.encode6699(seq++, Frames.SESS_KEY_NEG_START, local, device.key, random.bytes(12)));
+         Frames.Message answer = Frames.decode6699(io.readFrame(), device.key);
+@@ -117,13 +123,15 @@ final class TuyaLocal implements Closeable {
+     }
+ 
+     private void send(int cmd, byte[] payload) throws IOException {
+-        io.write(device.is35() ? Frames.encode6699(seq++, cmd, payload, sessionKey, random.bytes(12))
+-                : Frames.encode33(seq++, cmd, payload, device.key));
++        if (device.is35()) io.write(Frames.encode6699(seq++, cmd, payload, sessionKey, random.bytes(12)));
++        else if (device.is34()) io.write(Frames.encode34(seq++, cmd, payload, sessionKey));
++        else io.write(Frames.encode33(seq++, cmd, payload, device.key));
+     }
+ 
+     private Frames.Message receive() throws IOException {
+         byte[] f = io.readFrame();
+-        return device.is35() ? Frames.decode6699(f, sessionKey) : Frames.decode55aa(f, device.key);
++        if (device.is35()) return Frames.decode6699(f, sessionKey);
++        return device.is34() ? Frames.decode34(f, sessionKey) : Frames.decode55aa(f, device.key);
+     }
+ 
+     /** The relay's state in a status payload ({"dps":{...}} or {"data":{"dps":{...}}}), or null if it is not there. */
+diff --git a/addons/casa/app/src/main/res/values-es/strings.xml b/addons/casa/app/src/main/res/values-es/strings.xml
+index 557f87a0..daf6fb11 100644
+--- a/addons/casa/app/src/main/res/values-es/strings.xml
++++ b/addons/casa/app/src/main/res/values-es/strings.xml
+@@ -8,6 +8,7 @@
+     <string name="import_failed">Casa: configuración no válida</string>
+     <string name="not_configured">Casa: falta configurar este aparato desde el PC</string>
+     <string name="light_failed">No se pudo cambiar la luz: no responde en la red</string>
++    <string name="looking_for_plug">Buscándola en la red de casa…</string>
+     <string name="heater_failed">No se pudo cambiar el calefactor: no responde en la red</string>
+     <string name="session_saved">Casa: conectada con la nube</string>
+     <string name="not_running">Casa no está en marcha: abre el inicio</string>
+diff --git a/addons/casa/app/src/main/res/values/strings.xml b/addons/casa/app/src/main/res/values/strings.xml
+index 1bfe1fb9..8d157ddb 100644
+--- a/addons/casa/app/src/main/res/values/strings.xml
++++ b/addons/casa/app/src/main/res/values/strings.xml
+@@ -10,6 +10,7 @@
+     <string name="import_failed">Casa: invalid configuration</string>
+     <string name="not_configured">Casa: this device still has to be set up from the PC</string>
+     <string name="light_failed">Couldn\'t switch the light: it doesn\'t answer on the network</string>
++    <string name="looking_for_plug">Looking for it on the home network…</string>
+     <string name="heater_failed">Couldn\'t switch the heater: it doesn\'t answer on the network</string>
+     <string name="session_saved">Casa: connected to the cloud</string>
+     <string name="not_running">Casa isn\'t running: open the home screen</string>
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DiscoveryTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DiscoveryTest.java
+index 9d4d9018..a8c48694 100644
+--- a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DiscoveryTest.java
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/DiscoveryTest.java
+@@ -19,24 +19,28 @@ public class DiscoveryTest {
+ 
+     @Test
+     public void finds_the_address_in_a_35_announcement() {
+-        assertEquals("192.168.0.42", Discovery.announcedIp(announce35(JSON), ID));
++        Discovery.Found f = Discovery.announced(announce35(JSON), ID);
++        assertEquals("192.168.0.42", f.ip);
++        assertEquals("3.5", f.version);
+     }
+ 
+     @Test
+     public void finds_the_address_in_a_33_announcement() {
+-        assertEquals("192.168.0.42", Discovery.announcedIp(announce33(JSON), ID));
++        Discovery.Found f = Discovery.announced(announce33(JSON.replace("3.5", "3.4")), ID);
++        assertEquals("192.168.0.42", f.ip);
++        assertEquals("3.4", f.version);
+     }
+ 
+     @Test
+     public void ignores_other_devices_and_noise() {
+-        assertNull(Discovery.announcedIp(announce35(JSON), "otherdevice00001"));
+-        assertNull(Discovery.announcedIp(announce33(JSON), "otherdevice00001"));
+-        assertNull(Discovery.announcedIp(announce33("{\"ip\":\"192.168.0.42\"}"), ID));
+-        assertNull(Discovery.announcedIp("not a tuya frame".getBytes(StandardCharsets.US_ASCII), ID));
++        assertNull(Discovery.announced(announce35(JSON), "otherdevice00001"));
++        assertNull(Discovery.announced(announce33(JSON), "otherdevice00001"));
++        assertNull(Discovery.announced(announce33("{\"ip\":\"192.168.0.42\"}"), ID));
++        assertNull(Discovery.announced("not a tuya frame".getBytes(StandardCharsets.US_ASCII), ID));
+         byte[] tampered = announce35(JSON);
+         tampered[40] ^= 1;
+-        assertNull(Discovery.announcedIp(tampered, ID));
+-        assertNull(Discovery.announcedIp(new byte[0], ID));
++        assertNull(Discovery.announced(tampered, ID));
++        assertNull(Discovery.announced(new byte[0], ID));
+     }
+ 
+     /** 6699, command 19, a zero return code in front of the JSON, all sealed with the shared UDP key. */
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
+index 22ee3a02..1e06d959 100644
+--- a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/LogicTest.java
+@@ -216,6 +216,7 @@ public class LogicTest {
+     @Test
+     public void rolesTranslateDataPointsAndCodes() {
+         assertEquals(Roles.Field.ON, Roles.field(Devices.LUZ, "1"));
++        assertEquals(Roles.Field.ON, Roles.field(Devices.LAMPARA, "switch_1"));
+         assertEquals(Roles.Field.ON, Roles.field(Devices.CALEFACTOR, "switch_1"));
+         assertEquals(Roles.Field.TEMPERATURE, Roles.field(Roles.CLIMA, "1"));
+         assertEquals(Roles.Field.HUMIDITY, Roles.field(Roles.CLIMA, "humidity_value"));
+diff --git a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/TuyaLocalTest.java b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/TuyaLocalTest.java
+index e909f6b7..91d60b00 100644
+--- a/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/TuyaLocalTest.java
++++ b/addons/casa/app/src/test/java/io/github/ignaciopd3/casa/TuyaLocalTest.java
+@@ -178,6 +178,71 @@ public class TuyaLocalTest {
+         assertFalse(plug.relay);
+     }
+ 
++    /** A 3.4 plug: the handshake and every frame in AES-ECB with an HMAC; its spontaneous status has no return code. */
++    static final class FakePlug34 implements TuyaLocal.Transport {
++        final byte[] key = KEY.getBytes(StandardCharsets.US_ASCII);
++        final Deque<byte[]> replies = new ArrayDeque<>();
++        final byte[] remoteNonce = new byte[16];
++        boolean relay;
++        byte[] session, localNonce;
++
++        @Override
++        public void write(byte[] frame) throws IOException {
++            Frames.Message m = Frames.decode34(frame, session != null ? session : key);   // client frames are bare
++            switch (m.cmd) {
++                case Frames.SESS_KEY_NEG_START:
++                    localNonce = m.payload;
++                    reply(Frames.SESS_KEY_NEG_RESP, concat(remoteNonce, Frames.hmac(key, localNonce)), key);
++                    break;
++                case Frames.SESS_KEY_NEG_FINISH:
++                    if (!Arrays.equals(m.payload, Frames.hmac(key, remoteNonce))) throw new IOException("bad finish HMAC");
++                    session = Frames.sessionKey34(key, localNonce, remoteNonce);
++                    break;
++                case Frames.DP_QUERY_NEW:
++                    replies.add(Frames.encode34(50, Frames.STATUS, Frames.withVersion34("{\"dps\":{\"9\":0}}"
++                            .getBytes(StandardCharsets.UTF_8)), session));
++                    reply(Frames.DP_QUERY_NEW, ("{\"dps\":{\"1\":" + relay + "}}").getBytes(StandardCharsets.UTF_8), session);
++                    break;
++                case Frames.CONTROL_NEW:
++                    relay = new String(m.payload, StandardCharsets.UTF_8).contains("\"1\":true");
++                    reply(Frames.CONTROL_NEW, new byte[0], session);
++                    break;
++                default:
++                    throw new IOException("unexpected command " + m.cmd);
++            }
++        }
++
++        /** As encode34, with the return code devices put in front of the encrypted payload. */
++        private void reply(int cmd, byte[] raw, byte[] k) {
++            byte[] bare = Frames.encode34(60, cmd, raw, k);
++            byte[] enc = Arrays.copyOfRange(bare, 16, bare.length - 36);
++            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(20 + enc.length + 36);
++            b.putInt(0x000055AA).putInt(60).putInt(cmd).putInt(4 + enc.length + 36).putInt(0).put(enc);
++            b.put(Frames.hmac(k, Arrays.copyOf(b.array(), 20 + enc.length))).putInt(0x0000AA55);
++            replies.add(b.array());
++        }
++
++        @Override
++        public byte[] readFrame() throws IOException {
++            if (replies.isEmpty()) throw new IOException("timeout");
++            return replies.poll();
++        }
++
++        @Override
++        public void close() {
++        }
++    }
++
++    @Test
++    public void v34ReadsAndTogglesTheRelay() throws Exception {
++        FakePlug34 plug = new FakePlug34();
++        try (TuyaLocal t = new TuyaLocal(new Devices.Device(ID, KEY, "192.168.1.2", "3.4"), plug, n -> new byte[n], () -> 1L)) {
++            assertFalse(t.getDp1());
++            assertTrue(t.toggle());
++        }
++        assertTrue(plug.relay);
++    }
++
+     @Test
+     public void aWrongKeyFailsTheHandshake() {
+         FakePlug plug = new FakePlug(true, false);
+@@ -192,6 +257,18 @@ public class TuyaLocalTest {
+         assertNull(TuyaLocal.dp1("{\"dps\":{\"9\":0}}".getBytes(StandardCharsets.UTF_8)));
+     }
+ 
++    @Test
++    public void aPlugMayComeWithoutItsAddress() throws Exception {
++        String lamp = "{\"lampara\":{\"id\":\"" + ID + "\",\"key\":\"" + KEY + "\"}}";
++        Devices.Device d = Devices.parse(lamp).get(Devices.LAMPARA);
++        assertNull(d.ip);
++        assertFalse(d.local());
++        for (String bad : new String[] {
++            lamp.replace(KEY, "short"), lamp.replace("lampara", "gas"), lamp.replace("\"}}", "\",\"ip\":\"192.168.1.20\"}}")}) {
++            assertThrows(bad, JSONException.class, () -> Devices.parse(bad));
++        }
++    }
++
+     @Test
+     public void theConfigurationIsChecked() throws Exception {
+         String ok = "{\"luz\":{\"id\":\"" + ID + "\",\"key\":\"" + KEY + "\",\"ip\":\"192.168.1.20\",\"version\":\"3.5\"}}";
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+index 87ef5375..a377eda0 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/CasaRow.java
+@@ -21,12 +21,14 @@ import android.widget.ImageView;
+ import android.widget.LinearLayout;
+ import android.widget.RelativeLayout;
+ import android.widget.TextView;
++import java.util.Arrays;
++import java.util.List;
+ import java.util.concurrent.ExecutorService;
+ import java.util.concurrent.Executors;
+ 
+ /**
+  * casa_row: a second row under the top-bar capsule, inside the same dark glass, for the Casa add-on (tv-opt): the
+- * living-room light and the heater (OK switches them; the icon turns amber or orange while on) and the room's
++ * light, the lamp and the heater there are (OK switches them; the icon turns amber or orange while on) and the room's
+  * temperature and humidity, read from Casa's provider and kept current with a ContentObserver. The top bar moves up
+  * to the header capsule's top so both rows fit in the header's height and nothing below moves.
+  */
+@@ -39,8 +41,12 @@ final class CasaRow {
+     private final float density;
+     private final Handler main = new Handler(Looper.getMainLooper());
+     private final ExecutorService io = Executors.newSingleThreadExecutor();
+-    private TextView light, heater, temperature, humidity, connect;
+-    private View climate;
++    private TextView light, lamp, heater, temperature, humidity, connect;
++    private View climate, readings;
++    private LinearLayout row, bar;
++    private boolean hasClimate = true;
++    /** The roles Casa last said it has, kept so Home does not start with another home's buttons. */
++    private String roles;
+     private final ProviderWatch watch;
+ 
+     private CasaRow(MainActivity activity, String pkg) {
+@@ -118,13 +124,14 @@ final class CasaRow {
+     }
+ 
+     private void build(LinearLayout bar, int leftBlockId) {
++        this.bar = bar;
+         RelativeLayout.LayoutParams blp = (RelativeLayout.LayoutParams) bar.getLayoutParams();
+         blp.removeRule(RelativeLayout.CENTER_VERTICAL);
+         blp.addRule(RelativeLayout.ALIGN_TOP, leftBlockId);
+         bar.setLayoutParams(blp);
+         bar.setBackground(glass(true));
+ 
+-        LinearLayout row = new LinearLayout(activity);
++        row = new LinearLayout(activity);
+         row.setId(View.generateViewId());
+         row.setOrientation(LinearLayout.HORIZONTAL);
+         row.setGravity(Gravity.CENTER_VERTICAL);
+@@ -134,8 +141,10 @@ final class CasaRow {
+         row.setClipChildren(false);
+ 
+         light = button(R.drawable.ic_casa_bulb, R.string.casa_light, "LuzActivity", bar);
++        lamp = button(R.drawable.ic_casa_lamp, R.string.casa_lamp, "LamparaActivity", bar);
+         heater = button(R.drawable.ic_casa_heat, R.string.casa_heater, "CalefactorActivity", bar);
+         row.addView(light);
++        row.addView(lamp);
+         row.addView(heater);
+         LinearLayout climate = new LinearLayout(activity);
+         climate.setOrientation(LinearLayout.HORIZONTAL);
+@@ -153,6 +162,7 @@ final class CasaRow {
+         connect = connect();
+         FrameLayout readings = new FrameLayout(activity);   // the button takes the readings' place and width
+         readings.addView(climate, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, px(42)));
++        this.readings = readings;
+         readings.addView(connect, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, px(34), Gravity.CENTER));
+         row.addView(readings, clp);
+ 
+@@ -165,9 +175,37 @@ final class CasaRow {
+         // The row takes the top bar's width, so where the bar has few buttons (a Fire TV: no inputs pill, no VPN app)
+         // the humidity was cut off. The bar is now at least as wide as the row; the header beside it fills what the
+         // bar leaves, so it gives up that space, and the top buttons sit centred over the wider row.
++        bar.setGravity(Gravity.CENTER_HORIZONTAL);
++        show(activity.getSharedPreferences("casa_row", Context.MODE_PRIVATE).getString("roles", ""));
++    }
++
++    /** Only the buttons and readings of the roles this home has ("luz,lampara"). An older Casa does not say (""): the
++     *  light, the heater and the climate, as before there was a lamp. */
++    private void show(String now) {
++        if (now.equals(roles)) return;
++        roles = now;
++        List<String> has = Arrays.asList(now.split(","));
++        boolean unsaid = now.isEmpty();
++        hasClimate = unsaid || has.contains("clima") || has.contains("temperatura") || has.contains("humedad");
++        shown(lamp, has.contains("lampara"));
++        shown(heater, unsaid || has.contains("calefactor"));
++        offerConnect(connect.getVisibility() == View.VISIBLE);
++    }
++
++    private void shown(TextView button, boolean show) {
++        if (!show && button.isFocused()) light.requestFocus();   // hiding it would send the focus anywhere
++        button.setVisibility(show ? View.VISIBLE : View.GONE);
++    }
++
++    private void fit() {
++        row.setGravity(hasClimate ? Gravity.CENTER_VERTICAL : Gravity.CENTER);   // two buttons alone sit centred
+         row.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+         bar.setMinimumWidth(row.getMeasuredWidth());
+-        bar.setGravity(Gravity.CENTER_HORIZONTAL);
++    }
++
++    private TextView last() {
++        for (TextView b : new TextView[] {connect, heater, lamp}) if (b.getVisibility() == View.VISIBLE) return b;
++        return light;
+     }
+ 
+     /** An icon-only top button, the same style and size as the ones above it. */
+@@ -267,9 +305,10 @@ final class CasaRow {
+                 return true;
+             }
+             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return v == light;
+-            return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v == (connect.getVisibility() == View.VISIBLE ? connect : heater);
++            return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v == last();
+         };
+         light.setOnKeyListener(keys);
++        lamp.setOnKeyListener(keys);
+         heater.setOnKeyListener(keys);
+         connect.setOnKeyListener(keys);
+     }
+@@ -284,7 +323,8 @@ final class CasaRow {
+ 
+     private void refresh() {
+         io.execute(() -> {
+-            Integer l = null, h = null;
++            Integer l = null, la = null, h = null;
++            String has = null;
+             Boolean over = null;
+             String t = "—", hu = "—";
+             try (Cursor c = activity.getContentResolver().query(now, null, null, null, null)) {
+@@ -295,15 +335,23 @@ final class CasaRow {
+                     hu = c.getString(c.getColumnIndexOrThrow("humidity"));
+                     int signedOut = c.getColumnIndex("session_over");   // an older Casa does not say
+                     over = signedOut >= 0 && c.getInt(signedOut) == 1;
++                    int second = c.getColumnIndex("lampara"), said = c.getColumnIndex("roles");
++                    if (second >= 0) la = c.getInt(second);
++                    if (said >= 0) has = c.getString(said);
+                 }
+             } catch (RuntimeException unavailable) {
+                 // Casa is busy starting or gone: keep the dashes.
+             }
+-            Integer fl = l, fh = h;
+-            String ft = t, fhu = hu;
++            Integer fl = l, fla = la, fh = h;
++            String ft = t, fhu = hu, fhas = has;
+             Boolean signIn = over;
+             main.post(() -> {
++                if (fhas != null && !fhas.equals(roles)) {
++                    show(fhas);
++                    activity.getSharedPreferences("casa_row", Context.MODE_PRIVATE).edit().putString("roles", fhas).apply();
++                }
+                 if (signIn != null) offerConnect(signIn);
++                tint(lamp, fla == null || fla < 0 ? null : fla == 1, AMBER);
+                 tint(light, fl == null || fl < 0 ? null : fl == 1, AMBER);
+                 tint(heater, fh == null || fh < 0 ? null : fh == 1, ORANGE);
+                 temperature.setText(ft);
+@@ -313,9 +361,11 @@ final class CasaRow {
+     }
+ 
+     private void offerConnect(boolean offer) {
+-        if (!offer && connect.isFocused()) heater.requestFocus();   // hiding it would send the focus anywhere
++        if (!offer && connect.isFocused()) light.requestFocus();   // hiding it would send the focus anywhere
+         connect.setVisibility(offer ? View.VISIBLE : View.GONE);
+-        climate.setVisibility(offer ? View.INVISIBLE : View.VISIBLE);
++        climate.setVisibility(!hasClimate ? View.GONE : offer ? View.INVISIBLE : View.VISIBLE);
++        readings.setVisibility(offer || hasClimate ? View.VISIBLE : View.GONE);
++        fit();
+     }
+ 
+     private int px(float dp) {
+diff --git a/launcher/app/src/main/res/drawable/ic_casa_lamp.xml b/launcher/app/src/main/res/drawable/ic_casa_lamp.xml
+new file mode 100644
+index 00000000..1d0ae65f
+--- /dev/null
++++ b/launcher/app/src/main/res/drawable/ic_casa_lamp.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- casa_row: the second light, a table lamp so it is not mistaken for the bulb; a 1.5 stroke like the top bar. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="22dp" android:height="22dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5" android:strokeLineCap="round"
++        android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M8.8,4h6.4l3,8h-12.4zM12,12v8M8.2,20h7.6M15.5,12v2.8" />
++</vector>
+diff --git a/launcher/app/src/main/res/values-es/strings.xml b/launcher/app/src/main/res/values-es/strings.xml
+index fecc0516..39f5b346 100644
+--- a/launcher/app/src/main/res/values-es/strings.xml
++++ b/launcher/app/src/main/res/values-es/strings.xml
+@@ -156,6 +156,7 @@
+     <string name="clock_format_24">24 horas</string>
+     <string name="casa_light">Luz</string>
+     <string name="casa_connect">Conectar</string>
++    <string name="casa_lamp">Lámpara</string>
+     <string name="casa_heater">Calefactor</string>
+     <string name="stock_home_visit">Pulsa Inicio para volver aquí</string>
+     <string name="update_warning_title">Actualizar puede deshacer la limpieza</string>
+diff --git a/launcher/app/src/main/res/values/strings.xml b/launcher/app/src/main/res/values/strings.xml
+index 80b762be..6ec8e094 100644
+--- a/launcher/app/src/main/res/values/strings.xml
++++ b/launcher/app/src/main/res/values/strings.xml
+@@ -165,6 +165,7 @@
+     <string name="clock_format_24">24-hour</string>
+     <string name="casa_light">Light</string>
+     <string name="casa_connect">Connect</string>
++    <string name="casa_lamp">Lamp</string>
+     <string name="casa_heater">Heater</string>
+     <string name="stock_home_visit">Press Home to come back here</string>
+     <string name="update_warning_title">Updating can undo the clean-up</string>
+-- 
+2.56.1.windows.2
+
