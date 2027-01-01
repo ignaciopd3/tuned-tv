@@ -278,6 +278,12 @@ def _main(argv: list[str], log: Log) -> int:
     if wants.pkgs and not to_factory:
         protect_active_keyboard(adb, wants.pkgs)
     if o.action == "rollback":
+        if o.dry_run:
+            for run_dir in _to_undo(o, backups):
+                lines = tuple((run_dir / "plan.txt").read_text(encoding="utf-8").splitlines())
+                print(tr("Se desharía el run {run}:", run=run_dir.name) + plan.describe(lines), end="", flush=True)
+            log.info(tr("Dry-run: la TV no se ha tocado"))
+            return 0
         try:
             _rollback(o, adb, backups, log)
         finally:
@@ -496,20 +502,22 @@ def pending(backups: Path) -> list[Path]:
     return [d for d in runs if (d / "rollback.sh").is_file() and not (d / "ROLLED_BACK").exists()]
 
 
-def _rollback(o: Options, adb: Adb, backups: Path, log: Log) -> None:
-    """Deshace la última ejecución pendiente (o --from, o --all) y comprueba que la tele vuelve a como estaba."""
+def _to_undo(o: Options, backups: Path) -> list[Path]:
+    """Lo que se va a deshacer: la última ejecución pendiente, la de --from o, con --all, todas."""
     if o.rb_from:
         target = backups / o.rb_from
         if not RUN_RE.match(o.rb_from) or not (target / "rollback.sh").is_file():
             raise Fail(2, tr("No hay rollback para el run '{run}' en {path}", run=o.rb_from, path=backups))
-        runs = [target]
-    else:
-        runs = pending(backups)
-        if not runs:
-            raise Fail(1, tr("No hay runs pendientes de revertir en {path}", path=backups))
-        if not o.rb_all:
-            runs = runs[:1]
-    for run_dir in runs:
+        return [target]
+    runs = pending(backups)
+    if not runs:
+        raise Fail(1, tr("No hay runs pendientes de revertir en {path}", path=backups))
+    return runs if o.rb_all else runs[:1]
+
+
+def _rollback(o: Options, adb: Adb, backups: Path, log: Log) -> None:
+    """Deshace las ejecuciones que tocan y comprueba que la tele vuelve a como estaba."""
+    for run_dir in _to_undo(o, backups):
         log.file = run_dir / "run.log"
         log.info(tr("Revirtiendo run {run}…", run=run_dir.name))
         rc, out = _run_script(adb, run_dir / "rollback.remote.sh")

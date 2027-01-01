@@ -9,7 +9,7 @@ from tvopt.commands import Subparsers, names, profile_option
 from tvopt.core import current
 from tvopt.core.i18n import tr
 from tvopt.core.log import Fail, Log
-from tvopt.core.profile import PROFILE_ID_RE, ROOT, profiles_dir
+from tvopt.core.profile import PROFILE_ID_RE, ROOT, ProfileError, load_env, profiles_dir
 
 SHARED_LAUNCHER = ROOT / "launcher"  # parches, complementos y fondos comunes a todas las teles
 
@@ -67,6 +67,7 @@ def run(args: argparse.Namespace) -> int:
             raise Fail(2, tr("Define TV_SERIAL (ip:puerto)"))
         adb = Adb(serial, warn=log.warn, info=log.info)
         adb.connect()
+        engine.check_device(adb, load_env(launcher_dir.parent), log)  # con dos teles, el perfil puede ser el de la otra
         device_folder = engine.device_of(adb, launcher_dir.parent, log)
         if args.quitar:
             device.remove(adb, [device.LAUNCHER, *(pkg for _name, pkg in src.addons)], log)
@@ -100,6 +101,9 @@ def run(args: argparse.Namespace) -> int:
     except Fail as e:
         log.error(str(e))
         return e.code
+    except ProfileError as e:
+        log.error(str(e))
+        return e.exit_code
     except AdbError as e:
         log.error(str(e))
         return 1

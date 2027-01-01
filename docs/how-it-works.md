@@ -76,7 +76,7 @@ undo what another did.
 | `optimize` | `settings.conf`, `appops.conf` and `props.conf` |
 | `remap` | `remap.conf` |
 | `all` | All of the above |
-| `rollback` | Undo the latest run, a given one (`--from <run>`) or all pending runs (`--all`), newest first |
+| `rollback` | Undo the latest run, a given one (`--from <run>`) or all pending runs (`--all`), newest first. With `--dry-run` it only shows what would be undone |
 | `factory` | With no backups to undo: brings back what the profile removes or changes, except `remap.conf` |
 
 ## Measuring
@@ -86,7 +86,9 @@ undo what another did.
 - busy CPU over a sampling window, plus the busiest processes;
 - available memory and swap;
 - the processes using the most memory;
-- the number of enabled packages.
+- the number of enabled packages;
+- how many of 20 well-known tracking and ad servers the TV can still find (one ping each), which is what an ad-blocking
+  DNS cuts.
 
 The report is saved as JSON and Markdown and compared with the previous measurement. Measure with the TV idle at its
 home screen: a playing video makes numbers incomparable.

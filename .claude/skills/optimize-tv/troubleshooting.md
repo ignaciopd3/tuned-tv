@@ -6,7 +6,7 @@
 | `unauthorized` | The person accepts the prompt on the TV (it comes back after days without use). |
 | `connection refused` | Debugging is off, the IP changed, or the TV rebooted with wireless debugging, which changes port (`run.py adb mdns services` shows it). |
 | Only pairing with a code | `run.py adb pair <ip>:<pairing port> <code>`, then `run.py detect --serial <ip>:<port>`. |
-| Engine exit 3 | The profile is not for this TV: run `detect` again. |
+| Engine or `launcher` exit 3 | The profile is not for this TV, or is the one of the last TV: run `detect` again. |
 | Engine exit 4 | The TV does not hold some values: each `Verificación:` line names the key, what it has and what was expected. The rest is applied, with its backup. Usually the firmware writes the value another way or refuses it: copy the TV's exact value into the profile or take the line out, and run again. Roll back only if the TV misbehaves. |
 | `launcher` or `apps` keeps waiting | Something is in front: press Home and leave the remote alone. |
 | `launcher` says it has to compile | [docs/guides/launcher-build.md](../../../docs/guides/launcher-build.md). |

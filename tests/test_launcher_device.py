@@ -6,9 +6,11 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from conftest import FakeTv as FakeTvFiles
 
+from tvopt import cli
 from tvopt.core.log import Fail, Log
-from tvopt.features.launcher import device
+from tvopt.features.launcher import device, prebuilt
 from tvopt.platforms.android.adb import Adb
 
 
@@ -178,3 +180,21 @@ def test_incompatible_signature_is_explained_not_uninstalled(tmp_path: Path) -> 
     with pytest.raises(Fail, match="se borrarían sus datos"):
         device.install(cast(Adb, tv), {"io.a": apk}, set(), Log(), homes=homes)
     assert not any("uninstall" in s for s in tv.sent)
+
+
+def test_the_profile_must_be_the_one_of_the_tv_in_front(
+    fake_tv: FakeTvFiles, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Con dos teles, TV_SERIAL puede apuntar a una y el perfil guardado ser el de la otra: no se instala nada."""
+    (fake_tv.profile / "launcher").mkdir()
+    (fake_tv.profile / "launcher" / "config.json").write_text("{}", encoding="utf-8")
+    env = fake_tv.profile / "profile.env"
+    env.write_text(env.read_text(encoding="utf-8").replace("TEST-CLIENT", "OTRA-TV"), encoding="utf-8")
+
+    def too_late(*_args: object) -> None:
+        raise Fail(9, "ya estaba preparando la instalación")
+
+    monkeypatch.setattr(prebuilt, "load", too_late)
+    assert cli.main(["launcher", "--perfil", "test"]) == 3
+    assert "no coincide con el perfil" in capsys.readouterr().err
+    assert not (fake_tv.tv / "files").exists(), "no se ha enviado nada"

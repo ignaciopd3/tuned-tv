@@ -50,7 +50,8 @@ A first `README.md` with the model table, and `uv run pytest tests/test_profiles
 
 ## 3. Test it
 
-Follow the skill `optimize-tv` from its step 4. A package reported as not on this TV is a typo in the profile: fix it.
+Follow the skill `optimize-tv` from its step 4, the form included: a new model does not skip it. A package reported as
+not on this TV is a typo in the profile: fix it.
 
 ## 4. Write it up
 

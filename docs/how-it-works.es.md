@@ -77,7 +77,7 @@ puede cambiar o deshacer lo que hizo otro.
 | `optimize` | `settings.conf`, `appops.conf` y `props.conf` |
 | `remap` | `remap.conf` |
 | `all` | Todo lo anterior |
-| `rollback` | Deshace la última ejecución, una concreta (`--from <run>`) o todas las pendientes (`--all`), de la más reciente a la más antigua |
+| `rollback` | Deshace la última ejecución, una concreta (`--from <run>`) o todas las pendientes (`--all`), de la más reciente a la más antigua. Con `--dry-run` solo enseña lo que desharía |
 | `factory` | Sin copias que deshacer: devuelve lo que el perfil quita o cambia, menos `remap.conf` |
 
 ## Medir
@@ -87,7 +87,9 @@ puede cambiar o deshacer lo que hizo otro.
 - la CPU ocupada durante un rato, y los procesos que más gastan;
 - la memoria disponible y el intercambio;
 - los procesos que más memoria usan;
-- el número de paquetes activos.
+- el número de paquetes activos;
+- cuántos de 20 servidores conocidos de rastreo y anuncios sigue encontrando la tele (un ping a cada uno), que es lo que
+  corta un DNS que bloquea anuncios.
 
 El informe se guarda en JSON y en Markdown y se compara con la medida anterior. Mide con la tele quieta en su inicio:
 con un vídeo puesto las cifras no se pueden comparar.

@@ -131,5 +131,12 @@ grep() { local -a a=(); mapfile -t a < <(_proc_args "$@"); command grep "${a[@]}
 sleep() {
   if [[ -f $FAKE_TV/perf/stat.after ]]; then command cp "$FAKE_TV/perf/stat.after" "$FAKE_TV/perf/stat"; fi
 }
+ping() { # responde cualquier nombre, salvo los de rastreo y anuncios si la tele tiene DNS privado
+  local host=${*: -1}
+  if [[ $host != www.google.com ]] && command grep -q '^private_dns_mode=hostname' "$FAKE_TV/settings.global"; then
+    echo "ping: unknown host $host" >&2; return 2
+  fi
+  echo "PING $host (192.0.2.1) 56(84) bytes of data."
+}
 top() { command cat "$FAKE_TV/perf/top.txt"; }
 df() { command cat "$FAKE_TV/perf/df.txt"; }

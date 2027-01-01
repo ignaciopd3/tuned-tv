@@ -259,6 +259,8 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     ),
     "Falta el valor de {arg}": "Missing value for {arg}",
     "Dry-run: plan en {path}; la TV no se ha tocado": "Dry run: plan in {path}; the TV was not touched",
+    "Dry-run: la TV no se ha tocado": "Dry run: the TV was not touched",
+    "Se desharía el run {run}:": "Run {run} would be undone:",
     "Opción desconocida: {arg}": "Unknown option: {arg}",
     # ---- launcher
     "El launcher vuelve solo tras un cierre forzado (GuardRevival, permisos de ajustes e historial de uso)": (
@@ -372,6 +374,12 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     ),
     "| Almacenamiento usado | {pct} % |": "| Storage used | {pct}% |",
     "| Encendida desde hace | {hours} h |": "| Up for | {hours} h |",
+    "| Rastreadores y anuncios que pasan | {open} de {total} |": (
+        "| Trackers and ads that get through | {open} of {total} |"
+    ),
+    "Rastreadores y anuncios que pasan: {before} → {after} de {total}": (
+        "Trackers and ads that get through: {before} → {after} of {total}"
+    ),
     "## Lo que más CPU usa": "## Busiest CPU users",
     "| Proceso | CPU |": "| Process | CPU |",
     "## Lo que más memoria usa": "## Biggest memory users",
