@@ -148,6 +148,22 @@ def test_an_unknown_brand_uses_what_all_tvs_share(
     assert config["dock_apps"] == ["com.tcl.tv", "com.netflix.ninja"]
 
 
+@pytest.mark.parametrize(
+    ("tuner", "kept"),
+    [("com.tcl.tvinput/.TunerInputService/HW2", True), ("com.tcl.tvinput/.TDTVInputService/HW1413742848", False)],
+)
+def test_the_live_tv_tile_only_points_at_a_tuner_this_tv_has(
+    fake_tv: FakeTv, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tuner: str, kept: bool
+) -> None:
+    # La misma placa con otro chip puede numerar la antena de otra forma: la casilla de la TDT no abriría nada.
+    root = _is(fake_tv, TCL, monkeypatch)
+    (fake_tv.tv / "inputs").write_text(f"  TvInputInfo{{id={tuner}, pkg=com.tcl.tvinput}}\n", encoding="utf-8")
+    said = _run(capsys, "draft")
+    config = json.loads((root / str(said["profile"]) / "launcher" / "config.json").read_text(encoding="utf-8"))
+    assert config["live_tv_package"] == "com.tcl.tv" and config["dock_apps"][0] == "com.tcl.tv"
+    assert ("live_tv_input_id" in config, "launch_actions" in config) == (kept, kept)
+
+
 def test_a_newer_board_brings_its_remote_buttons(
     fake_tv: FakeTv, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
