@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -94,3 +95,14 @@ def test_checkout_works_without_a_git_identity(tmp_path: Path, monkeypatch: pyte
         ["git", "-C", str(cyt), "log", "-1", "--format=%an|%cn"], capture_output=True, text=True, check=True
     ).stdout.strip()
     assert who == "Autor|tuned-tv", "el autor del parche se conserva; el committer es el fijo, sin tocar la config"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="en Windows se usa gradlew.bat")
+def test_builds_when_gradlew_cannot_be_executed(tmp_path: Path) -> None:
+    # Un parche hecho en Windows crea gradlew sin permiso de ejecución: así llegó el de Casa.
+    module = tmp_path / "addons" / "casa"
+    module.mkdir(parents=True)
+    out = "app/build/outputs/apk/release"
+    (module / "gradlew").write_text(f"#!/bin/sh\nmkdir -p {out} && : > {out}/app-release.apk\n", encoding="utf-8")
+    (module / "gradlew").chmod(0o644)
+    assert source.build(tmp_path, "addons/casa", Log()).is_file()

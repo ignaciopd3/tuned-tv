@@ -151,9 +151,10 @@ def build(cyt: Path, module_dir: str, log: Log) -> Path:
     sdk = os.environ.get("ANDROID_HOME", "")
     if not props.is_file() and sdk:
         props.write_text(f"sdk.dir={sdk.replace(chr(92), '/')}\n", encoding="utf-8")
-    gradlew = folder / ("gradlew.bat" if sys.platform == "win32" else "gradlew")
+    # Con sh: un parche hecho en Windows crea gradlew sin permiso de ejecución.
+    gradlew = [str(folder / "gradlew.bat")] if sys.platform == "win32" else ["sh", str(folder / "gradlew")]
     result = subprocess.run(
-        [str(gradlew), "-q", "--console=plain", "testReleaseUnitTest", "assembleRelease"],
+        [*gradlew, "-q", "--console=plain", "testReleaseUnitTest", "assembleRelease"],
         cwd=folder,
         check=False,
     )
