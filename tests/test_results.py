@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -108,6 +109,24 @@ def test_medians_before_the_first_change_and_after_the_last(backups: Path) -> No
     assert r.after == results.Figures(1345, 269, 4.5, 373, 114)
     assert not r.baseline_is_first
     assert (r.first_change, r.last_change) == ("2026-11-01", "2026-11-02")
+
+
+def test_trackers_before_and_after(backups: Path) -> None:
+    m = backups / "medidas"
+    _measure(m, "20261101-100000", replace(_report(1270, 290, 12.0, 380, 118), trackers_open=20))
+    _run(backups, "20261101-140000")
+    _measure(m, "20261102-100000", replace(_report(1300, 275, 6.0, 376, 115), trackers_open=1))
+    r = results.compute(backups)
+    assert "| Trackers and ads that get through | 20 of 20 | 1 of 20 | −19 |" in results.to_markdown(r, "x", True)
+    assert "| Rastreadores y anuncios que pasan | 20 de 20 | 1 de 20 | −19 |" in results.to_markdown(r, "x", False)
+
+
+def test_without_trackers_in_one_side_there_is_no_row(backups: Path) -> None:
+    m = backups / "medidas"
+    _measure(m, "20261101-100000", _report(1270, 290, 12.0, 380, 118))
+    _run(backups, "20261101-140000")
+    _measure(m, "20261102-100000", replace(_report(1300, 275, 6.0, 376, 115), trackers_open=1))
+    assert "Trackers" not in results.to_markdown(results.compute(backups), "x", True)
 
 
 def test_without_a_measurement_before_the_first_change_the_first_one_is_the_baseline(backups: Path) -> None:

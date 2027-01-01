@@ -28,9 +28,28 @@ Each block is one `AskUserQuestion` call. Leave out what this TV does not have. 
 ## Form 4: the end
 
 1. **Smart home** — *None* · *Smart Life / Tuya* → `docs/guides/home-automation.md` · *Home Assistant* →
-   `docs/guides/home-assistant.md`.
+   `docs/guides/home-assistant.md`. Then which devices get a button, and whether they are on this same Wi-Fi: if the TV
+   will live in another house, the devices found here are not theirs, and the buttons can only be tried there.
 2. **When we finish** — *Close ADB* (nothing stops working) · *Close it and leave Remote Access in the library*, so
    someone at the TV can reopen it with two OK presses.
+
+## Privacy switches and weather city
+
+The engine does not undo these, so say how each one goes back. `<user>` is 0, and every other one in
+`uv run run.py adb shell pm list users`.
+
+| Switch | Off | Back |
+|---|---|---|
+| Microphone, Android 12 or later | `uv run run.py adb shell cmd sensor_privacy enable <user> microphone` | the same with `disable` |
+| Microphone, older | nothing to run: it goes with the voice assistant in Aggressive. With another level, say that it stays on | |
+| Location | `uv run run.py adb shell settings put secure location_mode 0` | the value that `settings get` gave before |
+| Personalised ads | `uv run run.py adb shell am start -a com.google.android.gms.settings.ADS_PRIVACY`, and *Delete advertising ID* there | the same screen |
+| Usage and error reports | the TV's settings → Device preferences → Usage and diagnostics, and the maker's own equivalent | the same screen |
+
+Read each one back before calling it done.
+
+**Weather city:** open the weather app, *Change city*, `uv run run.py adb shell input text <city>` and Enter. Pick the
+one in the right country, and check it on the home screen.
 
 ## Remote buttons
 

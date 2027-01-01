@@ -19,6 +19,9 @@ Follow the steps in order. Talk to the person in their language. Run everything 
 - Nothing changes on the TV before the person clicks Apply (step 5). One go covers the whole package.
 - The household's choices go in `run.py choose`, never in `profiles/`: a profile describes a model and is public.
 - Never call a TV done with a ✗ you did not explain, or before the check after the cold reboot.
+- Something asked for halfway (a city, an app, the lights) goes into its own step. Say when it will be done, and do not
+  leave the step you are on.
+- More than one TV: `detect` again every time you change TV, so that no command uses the other one's profile.
 - If something fails, read [troubleshooting.md](troubleshooting.md). Only then.
 
 ## 1. This computer
@@ -53,7 +56,7 @@ From here the other commands know the TV and its profile.
 - `profile` null: the model is new. Do the skill `add-tv-model` up to its step 3, run `detect` again and come back.
 - `seen_before` true: this TV was already set up, here or on another computer: it carries its backups and choices, and
   `detect` has just brought them. Say so and ask with a form: **Change something** (step 4; what is not named stays) ·
-  **Check and repair** (step 6.6) · **Leave it as it came** ([undo.md](undo.md)).
+  **Check and repair** (step 6.7) · **Leave it as it came** ([undo.md](undo.md)).
 
 ## 4. The form
 
@@ -69,8 +72,11 @@ One `AskUserQuestion` call:
    and the maker's updaters. If they pick it, ask form 2 of [guided.md](guided.md) too, also in Quick mode.
 3. **Extras** (several) — *Clean home screen* · *Ad-blocking DNS* · *Catalog apps* · *Smart home*. Say in the question
    that the first two are recommended.
+4. **Privacy** (several) — *Microphone off* · *Location off* · *Personalised ads off* · *Usage and error reports off*.
+   Say in the question that all four are recommended, and that the microphone off also silences the remote's.
 
-Guided: go on with [guided.md](guided.md). Catalog apps or smart home: its forms 3 and 4, also in Quick mode.
+Guided: go on with [guided.md](guided.md). Catalog apps or smart home: its forms 3 and 4, also in Quick mode. Clean home
+screen: ask the weather city too, in the next form. It is where the TV will live, which may not be this house.
 
 Save it all with one command (what is not named keeps its value):
 
@@ -101,7 +107,8 @@ The TV idle at its home screen, nothing playing.
 3. `uv run run.py engine --action all --json`
 4. `uv run run.py stock-home off` — Home goes to the clean one; if it does not, it undoes itself and says why.
 5. `uv run run.py apps`, if any were chosen.
-6. `uv run run.py check --json` — fix each entry of `missing` by running its step again.
+6. The privacy switches they picked and the weather city: [guided.md](guided.md#privacy-switches-and-weather-city).
+7. `uv run run.py check --json` — fix each entry of `missing` by running its step again.
 
 If the model's README gives another order, it wins.
 

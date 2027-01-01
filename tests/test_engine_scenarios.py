@@ -103,6 +103,19 @@ def test_rollback_all_restores_original(engine: Engine, fake_tv: FakeTv) -> None
     assert len(list(fake_tv.backups.glob("*/ROLLED_BACK"))) == 2, "runs revertidos"
 
 
+def test_rollback_dry_run_changes_nothing(engine: Engine, fake_tv: FakeTv) -> None:
+    assert engine("--action", "all").returncode == 0
+    files = ("pkgs", "settings.global", "settings.secure", "settings.system", "appops", "props")
+    applied = {name: (fake_tv.tv / name).read_bytes() for name in files}
+    r = engine("--action", "rollback", "--all", "--dry-run")
+    assert r.returncode == 0, r.stderr
+    assert "com.bloat.ads" in r.stdout, "el ensayo enseña lo que se desharía"
+    assert {name: (fake_tv.tv / name).read_bytes() for name in files} == applied, "un ensayo no toca la tele"
+    assert not list(fake_tv.backups.glob("*/ROLLED_BACK")), "ni la da por deshecha"
+    assert engine("--action", "rollback", "--all").returncode == 0
+    fake_tv.assert_original()
+
+
 def test_connection_drop_is_recoverable(engine: Engine, fake_tv: FakeTv) -> None:
     (fake_tv.tv / "die_after").write_text("1\n", encoding="utf-8", newline="\n")
     assert engine("--action", "all").returncode == 4, "verificación tras el corte"

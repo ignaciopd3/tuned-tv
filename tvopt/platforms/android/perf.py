@@ -19,6 +19,34 @@ from tvopt.core.i18n import N_, language, tr
 if TYPE_CHECKING:
     from tvopt.platforms.android.adb import Adb
 
+# Servidores de rastreo (los 12 primeros) y de anuncios que usan las apps de tele. Se mira si la tele llega a saber su
+# dirección, que es lo que corta un DNS que bloquea; el testigo dice si había internet.
+TRACKERS = (
+    "app-measurement.com",
+    "www.google-analytics.com",
+    "ssl.google-analytics.com",
+    "firebaselogging-pa.googleapis.com",
+    "crashlyticsreports-pa.googleapis.com",
+    "app-analytics-services.com",
+    "api.mixpanel.com",
+    "api2.branch.io",
+    "app.adjust.com",
+    "t.appsflyer.com",
+    "graph.facebook.com",
+    "sb.scorecardresearch.com",
+    "googleads.g.doubleclick.net",
+    "pagead2.googlesyndication.com",
+    "www.googleadservices.com",
+    "pubads.g.doubleclick.net",
+    "ads.youtube.com",
+    "aax.amazon-adsystem.com",
+    "ib.adnxs.com",
+    "secure.adnxs.com",
+)
+_WITNESS = "www.google.com"
+_PING_RE = re.compile(r"^ping ([\w.-]+) ?\((.*)", re.IGNORECASE | re.MULTILINE)
+_NOWHERE_RE = re.compile(r"(?:^|\()(?:0\.0\.0\.0|127\.[\d.]+|::1?)\)")  # lo que responde un DNS que bloquea
+
 PERF_SECTIONS: dict[str, str] = {
     "stat1": "head -1 /proc/stat",
     "nap": "sleep 1",
@@ -33,10 +61,12 @@ PERF_SECTIONS: dict[str, str] = {
     "pkgs": "pm list packages | wc -l",
     "pkgs_enabled": "pm list packages -e | wc -l",
     "pkgs_third": "pm list packages -3 | wc -l",
+    # Lo último, para que no cuente en la CPU. Todos a la vez: unos 2 s.
+    "trackers": f"for h in {' '.join((_WITNESS, *TRACKERS))}; do ping -c 1 -W 1 $h 2>/dev/null | head -1 & done; wait",
 }
 
 # Nuestras propias órdenes de medida, que no son de la tele.
-_OURS = frozenset({"top", "sh", "dumpsys", "grep", "cat", "head", "sleep", "wc"})
+_OURS = frozenset({"top", "sh", "dumpsys", "grep", "cat", "head", "sleep", "wc", "ping"})
 
 _KINDS = {
     "native": N_("nativo"),
@@ -87,6 +117,7 @@ class PerfReport:
     packages_enabled: int
     packages_third: int
     data_used_pct: int
+    trackers_open: int | None = None  # None: sin internet, o una medida anterior a esta cuenta
 
 
 def _int(text: str) -> int:
@@ -161,6 +192,12 @@ def parse_pss(text: str, limit: int = 10) -> list[ProcMem]:
     return sorted(mem.values(), key=lambda p: p.pss_kb, reverse=True)[:limit]
 
 
+def trackers_open(pings: str) -> int | None:
+    """Cuántos de TRACKERS encuentra la tele; None si tampoco encontró al testigo."""
+    found = {host for host, address in _PING_RE.findall(pings) if not _NOWHERE_RE.search(address)}
+    return len(found.intersection(TRACKERS)) if _WITNESS in found else None
+
+
 def parse(sections: dict[str, str], taken_at: str, seconds: float) -> PerfReport:
     """El informe a partir de la salida de PERF_SECTIONS."""
     meminfo = sections.get("meminfo", "")
@@ -187,11 +224,12 @@ def parse(sections: dict[str, str], taken_at: str, seconds: float) -> PerfReport
         packages_enabled=_int(sections.get("pkgs_enabled", "")),
         packages_third=_int(sections.get("pkgs_third", "")),
         data_used_pct=int(used.group(1)) if used else 0,
+        trackers_open=trackers_open(sections.get("trackers", "")),
     )
 
 
 def measure(adb: Adb) -> PerfReport:
-    """Una medida de la tele, solo leyendo (unos 7 s)."""
+    """Una medida de la tele, solo leyendo (unos 10 s)."""
     start = time.perf_counter()
     sections = adb.batch(PERF_SECTIONS, timeout=180)
     seconds = round(time.perf_counter() - start, 1)
@@ -239,6 +277,11 @@ def to_markdown(r: PerfReport, profile_name: str) -> str:
         ),
         tr("| Almacenamiento usado | {pct} % |", pct=r.data_used_pct),
         tr("| Encendida desde hace | {hours} h |", hours=r.uptime_h),
+        *(
+            [tr("| Rastreadores y anuncios que pasan | {open} de {total} |", open=r.trackers_open, total=len(TRACKERS))]
+            if r.trackers_open is not None
+            else []
+        ),
         "",
         tr("## Lo que más CPU usa"),
         "",
@@ -303,5 +346,17 @@ def compare(before: PerfReport, after: PerfReport) -> list[str]:
             before=before.packages_enabled,
             after=after.packages_enabled,
             diff=signed(after.packages_enabled - before.packages_enabled),
+        ),
+        *(
+            [
+                tr(
+                    "Rastreadores y anuncios que pasan: {before} → {after} de {total}",
+                    before=before.trackers_open,
+                    after=after.trackers_open,
+                    total=len(TRACKERS),
+                )
+            ]
+            if before.trackers_open is not None and after.trackers_open is not None
+            else []
         ),
     ]

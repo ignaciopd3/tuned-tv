@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -76,6 +77,31 @@ def test_real_tcl_report() -> None:
     assert "Memoria disponible" in md and "Lo que más memoria usa" in md
 
 
+def _pings(*lines: str) -> str:
+    return "\n".join(["PING www.google.com (192.0.2.9) 56(84) bytes of data.", *lines])
+
+
+def test_trackers_that_get_through() -> None:
+    a, b, c, d = perf.TRACKERS[:4]
+    out = _pings(
+        f"PING {a} (192.0.2.1) 56(84) bytes of data.",
+        f"PING {b}(server.example (2001:db8::1)) 56 data bytes",  # por IPv6
+        f"PING {c} (0.0.0.0) 56(84) bytes of data.",  # bloqueado: resuelve a la nada
+        f"PING {d}(localhost (::1)) 56 data bytes",
+    )
+    assert perf.trackers_open(out) == 2
+    assert perf.trackers_open(_pings()) == 0
+    assert perf.trackers_open("") is None, "sin internet no se sabe: no es un cero"
+
+
+def test_an_old_measurement_without_trackers_still_reads() -> None:
+    old = json.loads(perf.to_json(perf.parse(_sections(), taken_at="2026-11-22T23:40:00", seconds=6.8)))
+    del old["trackers_open"]
+    r = perf.from_json(json.dumps(old))
+    assert r.trackers_open is None
+    assert "Rastreadores" not in perf.to_markdown(r, "TCL") + "".join(perf.compare(r, r))
+
+
 def test_json_round_trip_and_comparison() -> None:
     r = perf.parse(_sections(), taken_at="2026-11-22T23:40:00", seconds=6.8)
     back = perf.from_json(perf.to_json(r))
@@ -86,3 +112,5 @@ def test_json_round_trip_and_comparison() -> None:
     lines = perf.compare(back, better)
     assert any("Memoria disponible" in line and "+100 MB" in line for line in lines)
     assert any("Paquetes activos" in line and "-10" in line for line in lines)
+    lines = perf.compare(replace(r, trackers_open=20), replace(r, trackers_open=1))
+    assert any("Rastreadores y anuncios que pasan: 20 → 1 de 20" in line for line in lines)
