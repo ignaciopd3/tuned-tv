@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import platform
 import shutil
 import sys
 import urllib.error
@@ -83,6 +84,9 @@ def ensure_adb(log: Log, get: Fetch = fetch) -> str:
     if found:
         log.ok(tr("adb: ya está ({path})", path=found))
         return found
+    if sys.platform == "linux" and platform.machine().lower() not in ("x86_64", "amd64"):
+        # Google solo lo publica para PC: en un móvil o una Raspberry se descargaría uno que no arranca.
+        raise Fail(1, tr("Falta adb, y Google no lo publica para este procesador. Instálalo con: sudo apt install adb"))
     archive = platform_tools(get(INDEX))
     log.info(tr("Descargo adb {version} de Google (licencia: {url})", version=archive.version, url=LICENSE))
     data = get(archive.url)

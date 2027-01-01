@@ -30,6 +30,27 @@ archivo es que no hay nada de ese tipo.
 `lib/protected.list` es la lista de paquetes que ningún perfil puede tocar: inicios, teclados, wifi, HDMI, DRM, la app
 de la tele y Prime Video en Fire OS. El motor protege además el teclado activo de cada tele.
 
+### Un modelo sin perfil
+
+`uv run run.py draft` escribe su perfil, sin cambiar nada en la tele. Lee el modelo y sus paquetes y busca quién ha
+pasado antes por ahí. De cada paquete decide el primero que lo nombra:
+
+1. un perfil de aquí con la misma placa (`G08`, `MiTV-MOSR4`…);
+2. uno de la misma marca;
+3. los demás perfiles, por mayoría;
+4. la comunidad: [`lib/community.json`](../lib/community.json) resume las listas de unas 490 teles probadas para
+   cleanyourtv, primero las de la misma placa, luego las de la marca y luego todas.
+
+Un `# KEEP` de un perfil de la placa o de la marca gana a cualquier lista. A la comunidad se le pide un motivo escrito y
+bastantes más teles que quitaran el paquete que teles que lo dejaran. Lo que no tiene pruebas bastantes se queda como
+está, apuntado al final de `packages.caution`; el núcleo de Android, los teclados, las entradas, el DRM y la TV en
+directo no entran nunca en un borrador, ni tampoco las apps que instaló la casa. Los ajustes, los permisos y el inicio
+limpio salen del perfil más cercano, sin las entradas de otra placa. Los botones de apps del mando, que en algunas teles
+dejan de ir sin el inicio de serie, salen de dueños de la misma placa o de tres de la misma marca que coincidan.
+
+`tests/test_draft.py` esconde cada perfil probado, uno a uno, y comprueba que el borrador sigue encontrando al menos el
+80 % de lo que quita.
+
 ### Costes y niveles
 
 Un paquete que alguien puede echar de menos lleva su coste: `apps` (una app de fábrica), `home` (solo sirve al inicio
@@ -58,6 +79,9 @@ Lo marcado `home` se quita en cualquier nivel si se eligió el inicio limpio, y 
    de apps y las propiedades de registro, en una sola ida y vuelta.
 3. **Auditoría y plan:** compara el perfil con la foto. Al plan solo van las diferencias, así que lanzar un perfil dos
    veces no cambia nada la segunda. Los paquetes que no existen en esa tele se saltan con un aviso.
+   El asistente de primer arranque (`setupwraith`) se queda mientras el wifi guardado sea suyo: al deshabilitar una app,
+   Android borra sus redes, y la tele se quedaría sin conexión a medias. El motor lo avisa, y se va cuando se olvida el
+   wifi y se vuelve a conectar en los ajustes de la tele, o si va por cable.
 4. **Aplicar** (sin `--dry-run`): `rollback.sh` se escribe *antes* de cambiar nada, y después el plan entero va en un
    solo lote a la tele.
 5. **Comprobar:** una segunda foto (`after/`) verifica cada cambio. Salida 4 si algo no se aplicó.

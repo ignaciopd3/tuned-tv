@@ -13,15 +13,14 @@ Follow the steps in order. Talk to the person in their language. Run everything 
   form and 4 options per question; put the recommended option first; "Other" is always there for free text. Group the
   questions: one form in Quick mode (two with Aggressive), up to three in Guided. Never ask what `scan` or `detect`
   already answered.
-- What only the person can do (accept a prompt on the TV, unplug it) goes in short numbered steps, then wait.
+- What only the person can do goes in short numbered steps, then wait.
 - Use the scripts, with `--json` where they have it. Do not read package lists, plans or `backups/` unless a step
-  fails. Use `uv run run.py adb …` instead of `adb`: it may not be on the PATH.
+  fails. `uv run run.py adb …`, not `adb`.
 - Nothing changes on the TV before the person clicks Apply (step 5). One go covers the whole package.
 - The household's choices go in `run.py choose`, never in `profiles/`: a profile describes a model and is public.
-- Never call a TV done with a ✗ you did not explain, or before the check after the cold reboot.
-- Something asked for halfway (a city, an app, the lights) goes into its own step. Say when it will be done, and do not
-  leave the step you are on.
-- More than one TV: `detect` again every time you change TV, so that no command uses the other one's profile.
+- Never call a TV done with an unexplained ✗, or before the check after the cold reboot.
+- Something asked for halfway goes into its own step: say when, and do not leave the one you are on.
+- More than one TV: `detect` again every time you change TV.
 - If something fails, read [troubleshooting.md](troubleshooting.md). Only then.
 
 ## 1. This computer
@@ -33,7 +32,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1     # Windows
 sh setup.sh                                            # macOS, Linux
 ```
 
-It installs only what is missing, without administrator rights. If `uv` is not found afterwards, open a new shell.
+If `uv` is not found afterwards, open a new shell.
 
 ## 2. Find the TV
 
@@ -42,9 +41,11 @@ It installs only what is missing, without administrator rights. If `uv` is not f
 
 - **One TV, ready:** go on to step 3.
 - **Several:** a form with them, one option each.
+- **None, and debugging is on or this is a [phone](../../../docs/guides/phone.md):** ask for the IP in the TV's network
+  settings; step 3.
 - **None:** a form with the brand: Android TV or Google TV (TCL, Xiaomi, Sony, Philips…), Fire TV, LG, Samsung.
-- **Not ready:** read only its `guide` (Fire TV: `docs/guides/fire-tv.md`; `.es.md` in Spanish), give its steps to turn on debugging in five lines or fewer, and scan again
-  when the person says it is done.
+- **Not ready:** read only its `guide` (`.es.md` in Spanish), give its steps in five lines or fewer, and scan again when
+  the person says it is done.
 - **`engine` false (LG, Samsung):** go on with [lg-samsung.md](lg-samsung.md) instead of steps 3 to 7.
 
 ## 3. Detect it
@@ -53,16 +54,17 @@ It installs only what is missing, without administrator rights. If `uv` is not f
 From here the other commands know the TV and its profile.
 
 - `profile` set: read the "Good to know" part of `profiles/<profile>/README.md`, nothing else.
-- `profile` null: the model is new. Do the skill `add-tv-model` up to its step 3, run `detect` again and come back.
-- `seen_before` true: this TV was already set up, here or on another computer: it carries its backups and choices, and
-  `detect` has just brought them. Say so and ask with a form: **Change something** (step 4; what is not named stays) ·
+- `profile` null: a new model, the usual case. `uv run run.py draft --json` writes its profile from earlier cases, the
+  same board first. Say in one line what it started from (`based_on`) and go on: look nothing up, ask nothing.
+- `seen_before` true (also from `draft`): this TV was already set up, here or on another computer, and has just handed
+  over its backups and choices. Ask with a form: **Change something** (step 4; what is not named stays) ·
   **Check and repair** (step 6.7) · **Leave it as it came** ([undo.md](undo.md)).
 
 ## 4. The form
 
-**Always send it, before any `choose`**: also when the person already said what they want, said "do everything", or the
-model is new. What they said decides which option goes first; it does not answer the form. "As clean as possible" is
-not a yes to losing the voice or AirPlay.
+**Always send it, before any `choose`**, also when they said "do everything" or the model is new. What they already
+said decides which option goes first; it does not answer the form. "As clean as possible" is not a yes to losing the
+voice or AirPlay.
 
 One `AskUserQuestion` call:
 
@@ -94,12 +96,14 @@ uv run run.py choose --level moderate --clean-home yes --dns yes --dock <pkg> <p
 `voice`, `cast`, `updates`, `apps`, `remote` (pairing Bluetooth remotes), `access` (screen reader), `home` (parts of
 the stock home).
 
+`rejoin_wifi`: first, the person forgets the Wi-Fi in the TV's settings and joins it again; then `detect` and this step.
+
 Say in three lines: what will be done, what will stop working, which apps go on the dock. Then a form: **Apply** ·
 **See the detail** (show the `plan` file and ask again) · **Change something** (back to step 4) · **Cancel**.
 
 ## 6. Do it
 
-The TV idle at its home screen, nothing playing.
+The TV idle at its home screen.
 
 1. `uv run run.py measure`
 2. `uv run run.py launcher` — the clean home goes first: the engine's settings point at it. It waits until the stock

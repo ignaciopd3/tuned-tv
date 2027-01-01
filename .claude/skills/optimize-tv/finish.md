@@ -53,4 +53,5 @@ turns debugging off in Developer options.
   home can only be updated by uninstalling it. Say where it is
   ([the signing key](../../../docs/guides/launcher-build.md#the-signing-key)) and that they have to keep a copy before
   leaving this computer.
-- New model, or a real fix to a profile: offer to publish it (skill `add-tv-model`, step 5).
+- New model, or a real fix to a profile: offer to publish it (skill `add-tv-model`, from step 4). Write first as a
+  `# KEEP` line each package that had to come back: the next drafts learn from it.

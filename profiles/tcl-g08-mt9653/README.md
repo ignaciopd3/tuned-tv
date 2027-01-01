@@ -96,6 +96,8 @@ The launcher replaces Google TV's home (`launcherx`). Its settings are in `launc
 
 - `com.tcl.ttvs`, `com.tcl.interactive` and `com.mediatek.backgrounddetection` stay on, unlike on other TCL sets: they
   carry the live TV panels and standby on this board. `com.tcl.ttvs` also holds the firmware updater.
+- By Wi-Fi, the saved network may belong to the first-boot wizard (`setupwraith`), and disabling it would delete the
+  network. The engine checks it and says what to do. This TV was on a cable.
 - Voice needs both `com.google.android.katniss` (the mic button) and `com.google.android.tts` (dictation inside apps):
   keep them with `--keep voice`.
 - With the key helper on, holding a volume button moves one step at first; after a tap it repeats as usual.

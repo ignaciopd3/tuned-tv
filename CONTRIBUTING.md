@@ -36,10 +36,12 @@ so look at `ro.product.name`, a brand property (`persist.tcl.client_type` on TCL
 ### 3. Create the profile folder
 
 ```bash
-cp -r profiles/_template profiles/<brand>-<model>-<chip>     # lowercase, e.g. tcl-c845-mt9615
+uv run run.py detect --serial <tv-ip>
+uv run run.py draft          # writes profiles/<brand>-<model>-<chip>/ and changes nothing on the TV
 ```
 
-Fill in `profile.env`:
+It starts from the closest tested cases ([how](docs/how-it-works.md#a-model-without-a-profile)). By hand, copy
+`profiles/_template`. Either way, check `profile.env`:
 
 ```
 PROFILE_NAME="Brand Model · chip · region"
@@ -50,7 +52,9 @@ ABI=<adb shell getprop ro.product.cpu.abilist, first value>
 
 The engine refuses to touch any TV while `MATCH_VALUE` is `CAMBIAR`.
 
-### 4. Build the lists
+### 4. Refine the lists
+
+The draft leaves at the end of `packages.caution` what had too little evidence. To go further:
 
 - **Start from tested lists:** [cleanyourtv's examples](https://cleanyour.tv/tvs) for Android TV and Google TV (about
   400 models), and [dumbtv's catalogue](https://github.com/humblemuzzu/dumbtv) for Fire OS. Cite them in the profile's

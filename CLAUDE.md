@@ -5,18 +5,19 @@ whenever you want. Android TV and Google TV and Fire OS are supported and tested
 guides and are on the way. Start with [README.md](README.md) and [docs/how-it-works.md](docs/how-it-works.md).
 
 **A new TV ("empezamos", "set up this TV", "haz todo para esta tele"): follow `.claude/skills/optimize-tv/SKILL.md` in
-full.** A model without a profile: `add-tv-model`. A change to this code: `add-feature`.
+full**, also for a model without a profile: `run.py draft` writes it. To publish a profile: `add-tv-model`. A change to
+this code: `add-feature`.
 
 ## Map
 
 ```
-run.py                 single entry point: setup, scan, detect, choose, engine (motor), launcher, stock-home, apps,
-                       check (comprobar), measure (medir), results (resultados), adb
+run.py                 single entry point: setup, scan, detect, draft, choose, engine (motor), launcher, stock-home,
+                       apps, check (comprobar), measure (medir), results (resultados), adb
 apps/catalog.json      third-party apps `run.py apps` can install, each with its package and signing key pinned
 tvopt/cli.py           the list of commands; each one is a module in tvopt/commands/
 tvopt/core/            shared, knows nothing about any TV: contracts, profiles, manifests, answers, i18n, privacy scan
 tvopt/platforms/       TV systems and what each allows (__init__.py); android/ has the ADB client, the engine (snapshot,
-                       plan, apply, rollback, verify), detect, check and measurement
+                       plan, apply, rollback, verify), detect, draft (a profile for a new model), check, measurement
 tvopt/features/        what can be done to a TV: changes/ (one module per kind of change), launcher/, apps, stock_home
 tvopt/setup/           what this computer needs, and finding TVs on the network
 profiles/<tv>/         one folder per TV model: profile.env, packages.remove, packages.caution, settings.conf,
@@ -27,6 +28,7 @@ profiles/_template/    start here for a new model
 ~/.tv-opt/             outside the repo: tools, caches and devices/<profile>-<id>/ with each TV's backups, measurements
                        and answers
 lib/protected.list     packages no profile may touch (the engine refuses them)
+lib/community.json     what cleanyourtv's tested lists know, summarised for `draft` (platforms/android/community.py)
 launcher/              patches on top of cleanyourtv (version in launcher/patches/BASE), shared add-ons and wallpapers
 tests/                 pytest: unit tests and full scenarios against a simulated TV (tests/fake_*.sh)
 docs/guides/           how to enable developer mode or debugging on each system
@@ -71,6 +73,6 @@ No change reaches a real TV before it passes the engine scenarios (`tests/test_e
 
 ## Adding a TV model
 
-Follow [CONTRIBUTING.md](CONTRIBUTING.md): find the exact model (`getprop`), copy `profiles/_template` to
-`profiles/<brand>-<model>-<chip>/`, fill `profile.env`, build the lists from the system guide and the references, dry
-run, apply, measure, write `results.md` with `run.py results --profile <tv>`, and write the model's README.md.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md): `run.py detect` and `run.py draft` write `profiles/<brand>-<model>-<chip>/`,
+refine its lists, dry run, apply, measure, write `results.md` with `run.py results --profile <tv>`, and write the model's
+README.md.

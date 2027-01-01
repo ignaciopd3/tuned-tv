@@ -478,7 +478,27 @@ Files: `before/` (full state, read only) · `audit/wifi.txt` · `audit/packages.
     # ---- datos privados
     "token de GitHub": "GitHub token",
     "clave de AWS": "AWS key",
+    "El wifi de esta tele lo guardó su asistente de instalación, y al quitarlo se borraría la red. "
+    "En la tele: Ajustes > Red, olvida el wifi y vuelve a conectarlo. Después, repite esta orden": (
+        "This TV's Wi-Fi was saved by its setup wizard, and removing it would delete the network. "
+        "On the TV: Settings > Network, forget the Wi-Fi and join it again. Then run this command again"
+    ),
     "clave privada": "private key",
+    "escribe el perfil de un modelo nuevo a partir de los casos anteriores": (
+        "writes a new model's profile from earlier cases"
+    ),
+    "ip:puerto de la tele (por defecto, la última detectada)": "the TV's ip:port (default: the last one detected)",
+    "Ya hay un perfil para esta tele: {profile}": "This TV already has a profile: {profile}",
+    "Perfil escrito en {path}; en la tele no se ha cambiado nada": (
+        "Profile written to {path}; nothing has changed on the TV"
+    ),
+    "La tele no ha dicho qué modelo es ({prop} vacío): no se escribe el perfil": (
+        "The TV did not say which model it is ({prop} is empty): no profile written"
+    ),
+    "No hay ningún perfil de este sistema del que partir": "There is no profile of this system to start from",
+    "Falta adb, y Google no lo publica para este procesador. Instálalo con: sudo apt install adb": (
+        "adb is missing, and Google does not publish it for this processor. Install it with: sudo apt install adb"
+    ),
     "Busca datos privados en los archivos del repo": "Looks for private data in the repo's files",
     "reglas propias, una expresión regular por línea": "your own rules, one regular expression per line",
     "Sin datos privados": "No private data",

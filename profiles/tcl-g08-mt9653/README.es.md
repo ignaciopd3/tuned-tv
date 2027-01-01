@@ -99,6 +99,8 @@ El launcher sustituye al inicio de Google TV (`launcherx`). Sus ajustes van en `
 - `com.tcl.ttvs`, `com.tcl.interactive` y `com.mediatek.backgrounddetection` se quedan, al revés que en otras TCL: en
   esta placa llevan los paneles de la TV en directo y el reposo. `com.tcl.ttvs` lleva además el actualizador del
   firmware.
+- Por wifi, la red guardada puede ser del asistente de primer arranque (`setupwraith`), y deshabilitarlo la borraría. El
+  motor lo comprueba y dice qué hacer. Esta tele iba por cable.
 - La voz necesita `com.google.android.katniss` (el botón del micro) y `com.google.android.tts` (el dictado dentro de las
   apps): se conservan con `--keep voice`.
 - Con el ayudante del mando activo, mantener pulsado el volumen sube un paso la primera vez; tras un toque, repite como

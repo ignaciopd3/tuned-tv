@@ -178,3 +178,38 @@ def test_check_wrong_device_exits_3(fake_tv: FakeTv, check: Check) -> None:
 def test_check_invalid_profile_exits_2(fake_tv: FakeTv, check: Check) -> None:
     _append(fake_tv.profile / "settings.conf", "global clave con espacios\n")
     assert check().returncode == 2
+
+
+SETUP = "com.google.android.tungsten.setupwraith"
+
+
+def _with_setup_wizard(fake_tv: FakeTv, owner: str, *, cable: bool = False) -> None:
+    _append(fake_tv.tv / "pkgs", f"{SETUP} enabled s\n")
+    _append(fake_tv.profile / "packages.remove", f"{SETUP}   # asistente de primer arranque\n")
+    (fake_tv.tv / "wifi").write_text(f" ID: 0 SSID: casa\n cuid=1000 cname={owner} luid=1000\n", encoding="utf-8")
+    if cable:
+        (fake_tv.tv / "eth0").write_text("    inet 192.0.2.7/24 scope global eth0\n", encoding="utf-8")
+
+
+def test_the_setup_wizard_stays_while_it_owns_the_wifi(engine: Engine, fake_tv: FakeTv) -> None:
+    # Android borra las redes que guardó una app al deshabilitarla: la tele se quedaría sin wifi a mitad de limpieza.
+    _with_setup_wizard(fake_tv, SETUP)
+    result = engine("--action", "all")
+    assert result.returncode == 0, result.stderr
+    assert fake_tv.pkg_state(SETUP) == "enabled"
+    assert fake_tv.pkg_state("com.bloat.ads") == "disabled", "lo demás se limpia igual"
+    assert "vuelve a conectar" in result.stdout + result.stderr
+    dry = engine("--action", "all", "--dry-run", "--json")
+    assert '"rejoin_wifi":true' in dry.stdout.replace(" ", "")
+
+
+def test_the_setup_wizard_goes_when_the_wifi_is_not_its_own(engine: Engine, fake_tv: FakeTv) -> None:
+    _with_setup_wizard(fake_tv, "com.android.tv.settings")
+    assert engine("--action", "all").returncode == 0
+    assert fake_tv.pkg_state(SETUP) == "disabled"
+
+
+def test_the_setup_wizard_goes_when_the_tv_is_on_a_cable(engine: Engine, fake_tv: FakeTv) -> None:
+    _with_setup_wizard(fake_tv, SETUP, cable=True)
+    assert engine("--action", "all").returncode == 0
+    assert fake_tv.pkg_state(SETUP) == "disabled"

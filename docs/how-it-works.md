@@ -30,6 +30,27 @@ means "nothing of that kind".
 `lib/protected.list` lists packages that no profile can touch: launchers, keyboards, Wi-Fi, HDMI, DRM, the TV app and
 Prime Video on Fire OS. The engine also protects whichever keyboard is active on each TV.
 
+### A model without a profile
+
+`uv run run.py draft` writes its profile, without changing anything on the TV. It reads the model and its packages, and
+looks for whoever was there before. For each package, the first one that names it decides:
+
+1. a profile here of the same board (`G08`, `MiTV-MOSR4`…);
+2. one of the same brand;
+3. the other profiles, by majority;
+4. the community: [`lib/community.json`](../lib/community.json) sums up the lists of about 490 TVs tested for
+   cleanyourtv, the same board first, then the brand, then all of them.
+
+A `# KEEP` in a profile of the board or the brand beats any list. The community needs a written reason and clearly more
+TVs that removed the package than TVs that kept it. Whatever has too little evidence stays as it is, noted at the end
+of `packages.caution`; Android's core, keyboards, inputs, DRM and live TV never enter a draft, and neither do the apps
+the household installed. Settings, permissions and the clean home come from the closest profile, without the inputs of
+another board. The remote's app buttons, which some TVs lose with the stock home, come from owners of the same board or
+from three of the same brand that agree.
+
+`tests/test_draft.py` hides each tested profile in turn and checks that the draft still finds at least 80 % of what it
+removes.
+
 ### Costs and levels
 
 A package that someone may miss carries its cost: `apps` (a factory app), `home` (only serves the stock home), `voice`,
@@ -58,6 +79,9 @@ What is marked `home` goes at any level if the clean home was chosen, and stays 
    log properties, read in one round trip.
 3. **Audit and plan:** compare the profile with the snapshot. Only the differences go into the plan, so running a
    profile twice changes nothing the second time. Packages that do not exist on that TV are skipped with a warning.
+   The first-boot wizard (`setupwraith`) stays while it owns the saved Wi-Fi: Android deletes the networks of an app
+   when it is disabled, and the TV would drop off halfway. The engine says so, and it goes once the Wi-Fi has been
+   forgotten and joined again in the TV's settings, or by cable.
 4. **Apply** (without `--dry-run`): `rollback.sh` is written *before* anything changes, then the whole plan runs as
    one batch on the TV.
 5. **Verify:** a second snapshot (`after/`) checks every change. Exit code 4 if something did not take.

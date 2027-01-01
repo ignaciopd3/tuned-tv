@@ -165,3 +165,13 @@ def test_the_current_tv_fills_in_serial_and_profile(fake_tv: FakeTv, monkeypatch
     assert cli.main(["medir"]) == 0
     monkeypatch.setenv("TV_SERIAL", "otra:5555")
     assert current.serial() == "otra:5555" and current.serial("dada:1") == "dada:1"
+
+
+def test_a_phone_is_told_to_install_its_own_adb(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Google solo publica adb para PC: el de un móvil o una Raspberry no arrancaría.
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.delenv("ADB", raising=False)
+    monkeypatch.setattr(deps.sys, "platform", "linux")
+    monkeypatch.setattr(deps.platform, "machine", lambda: "aarch64")
+    with pytest.raises(Fail, match="apt install adb"):
+        deps.ensure_adb(Log(), lambda url: pytest.fail(f"no debe descargar {url}"))
