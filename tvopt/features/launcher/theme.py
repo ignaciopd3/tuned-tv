@@ -16,7 +16,7 @@ import json
 import posixpath
 import re
 import uuid
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import cast
 
@@ -68,12 +68,21 @@ def stock_home(theme_dir: Path) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-def household(theme_dir: Path, overrides: Mapping[str, object], out: Path) -> Path:
-    """config.json con lo que cambia en esta casa, escrito en out; sin cambios, el del perfil."""
-    if not overrides:
+def household(theme_dir: Path, overrides: Mapping[str, object], out: Path, removed: Iterable[str] = ()) -> Path:
+    """config.json con lo que cambia en esta casa, escrito en out; sin cambios, el del perfil.
+
+    Lo que se quita de la tele (removed) también se oculta: hay firmwares que lo reactivan al actualizarse, y su ficha
+    aparecería en el inicio.
+    """
+    removed = sorted(removed)
+    if not overrides and not removed:
         return _file(theme_dir, "config.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps({**config(theme_dir), **overrides}, ensure_ascii=False, indent=2) + "\n"
+    merged = {**config(theme_dir), **overrides}
+    hidden = cast("list[str]", merged.get("hidden_apps") or [])
+    if removed:
+        merged["hidden_apps"] = [*hidden, *(pkg for pkg in removed if pkg not in hidden)]
+    text = json.dumps(merged, ensure_ascii=False, indent=2) + "\n"
     out.write_text(text, encoding="utf-8", newline="\n")
     return out
 

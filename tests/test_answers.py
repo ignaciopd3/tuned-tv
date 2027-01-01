@@ -141,3 +141,11 @@ def test_the_launcher_config_of_the_house(tmp_path: Path) -> None:
     assert theme.household(tmp_path, {}, out) == tmp_path / "config.json" and not out.exists()
     merged = theme.household(tmp_path, {"dock_apps": ["com.b"]}, out)
     assert json.loads(merged.read_text(encoding="utf-8")) == {"dock_apps": ["com.b"], "columns": 7}
+
+
+def test_what_was_removed_has_no_tile_if_the_firmware_brings_it_back(tmp_path: Path) -> None:
+    # com.tcl.ttvs reactivó T-Exhibition al actualizarla y su ficha salió en el inicio.
+    (tmp_path / "config.json").write_text('{"hidden_apps": ["com.a"]}', encoding="utf-8")
+    out = tmp_path / "casa" / "config.json"
+    merged = theme.household(tmp_path, {"hidden_apps": ["com.b"]}, out, ["com.c", "com.b"])
+    assert json.loads(merged.read_text(encoding="utf-8")) == {"hidden_apps": ["com.b", "com.c"]}

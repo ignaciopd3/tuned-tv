@@ -12,7 +12,8 @@
 | Memory | 2.4 GB of RAM and 900 MB of swap |
 | ABI | `armeabi-v7a` (32-bit: any APK you install needs an ARMv7 build) |
 | Connection | ADB over the network ([Android TV guide](../../docs/guides/android-tv.md)) |
-| Tested | December 2026 |
+| Also fits | TCL C7L (55"), which reports the same identifier, board and chip |
+| Tested | December 2026 (C755) and January 2027 (C7L) |
 
 ## What this profile does
 
@@ -96,6 +97,15 @@ The launcher replaces Google TV's home (`launcherx`). Its settings are in `launc
 
 - `com.tcl.ttvs`, `com.tcl.interactive` and `com.mediatek.backgrounddetection` stay on, unlike on other TCL sets: they
   carry the live TV panels and standby on this board. `com.tcl.ttvs` also holds the firmware updater.
+- **Packages that come back:** `com.tcl.ttvs` also updates TCL's apps and enables what it updates. On a new TV it brought
+  back `com.tcl.exhibit`, `com.tcl.channelplus` and `com.tcl.messagebox` about an hour after the clean-up. The clean home
+  hides what was removed, so no tile shows up, but after TCL updates its apps run `check`, and the engine again if
+  something is missing.
+- **Ads in the Source menu:** the newer `com.tcl.suspension` adds "Apps" and "Free channels" next to the inputs. It is
+  protected (it is the Source button) and clearing its data does not help: it downloads them again within seconds. Home
+  and its tiles do the same job without ads.
+- **A set-top box and the TV's remote:** the TV passes the arrows and OK over HDMI-CEC only if the box shows up in
+  `dumpsys hdmi_control`. Even then the box decides: one operator's box acknowledged every key and ignored them all.
 - By Wi-Fi, the saved network may belong to the first-boot wizard (`setupwraith`), and disabling it would delete the
   network. The engine checks it and says what to do. This TV was on a cable.
 - Voice needs both `com.google.android.katniss` (the mic button) and `com.google.android.tts` (dictation inside apps):

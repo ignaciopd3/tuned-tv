@@ -12,7 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from tvopt.core.i18n import tr
@@ -52,6 +52,10 @@ class Source:
             addons.append((fields[0], fields[1]))
         patches = tuple(sorted((launcher_dir / "patches").glob("*.patch")))
         return cls(parts[0], parts[1], patches, tuple(addons), base_line, addons_text)
+
+    def with_household(self, folder: Path) -> Source:
+        """Con los parches de esta casa detrás (devices/<tele>/launcher/patches): lo que no puede ir en el repo."""
+        return replace(self, patches=(*self.patches, *sorted(folder.glob("*.patch"))))
 
     def fingerprint(self, signing_key: bytes) -> str:
         """Huella de todo lo que decide los APK: BASE, cada parche, ADDONS y la clave de firma."""

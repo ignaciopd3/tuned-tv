@@ -138,7 +138,9 @@ con un vídeo puesto las cifras no se pueden comparar.
    firma. Si no, los pasos 2 y 3.
 2. **Código:** cleanyourtv en el commit de `launcher/patches/BASE`, más `launcher/patches/*.patch` en orden, más los
    complementos de `launcher/patches/ADDONS`. Se preparan en el clon de cleanyourtv, en una rama
-   `tv-opt-<perfil>`.
+   `tv-opt-<perfil>`. Lo que solo quiere una casa, como una ficha con su propia imagen, va en parches en
+   `~/.tv-opt/devices/<perfil>-<id>/launcher/patches/`, que se aplican al final; con ellos, el launcher siempre se
+   compila aquí.
 3. **Compilar** con Gradle, con las pruebas unitarias del launcher. Los APK se guardan en `~/.tv-opt/cache` con una
    huella de los parches, los complementos y la clave de firma, así que un launcher sin cambios no se vuelve a
    compilar.
@@ -146,7 +148,8 @@ con un vídeo puesto las cifras no se pueden comparar.
    el launcher. Espera a que el inicio de la tele esté delante, porque instalar reinicia el inicio y no debe cortar lo
    que se está viendo.
 5. **Tema:** `config.json`, los fondos y sus créditos se envían por el proveedor de contenido del launcher, solo si
-   cambiaron. Después se reinicia el inicio y se vuelven a conectar sus ayudantes del mando.
+   cambiaron. Lo que el motor quita de esa tele también se oculta, así que una app que el firmware reactive no tiene
+   ficha. Después se reinicia el inicio y se vuelven a conectar sus ayudantes del mando.
 6. **Extras de Fire OS:** Fire OS reserva el inicio a su launcher, así que el perfil pone `stock_home_redirect` y el
    servicio de accesibilidad del launcher devuelve a su sitio el inicio de Amazon. Con `restore_key_services`,
    `run.py launcher` da además los permisos que reponen la accesibilidad tras un cierre forzado (GuardRevival).

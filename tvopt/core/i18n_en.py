@@ -593,6 +593,7 @@ roles.json (in CASA_DIR, outside the repo): role in Casa → name in Smart Life,
         '"{name}" is not on the TV (or no copies are left) for dial {dial}'
     ),
     "Comprobación final: quedan {left}; replanifico": "Final check: {left} left; planning again",
+    "El orden no ha quedado como el mapa: no oculto nada": "The order does not match the map: nothing is hidden",
     "ocultar {dial} {name}: {result}": "hide {dial} {name}: {result}",
     "{dial} {name} ya estaba oculto": "{dial} {name} was already hidden",
     "OK (comprobado)": "OK (checked)",

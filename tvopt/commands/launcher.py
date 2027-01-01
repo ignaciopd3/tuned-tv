@@ -76,6 +76,7 @@ def run(args: argparse.Namespace) -> int:
         answers = device_folder.answers
         if answers.clean_home is False:
             raise Fail(2, tr("En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)"))
+        src = src.with_household(device_folder.path / "launcher" / "patches")
         ready = prebuilt.load(SHARED_LAUNCHER, src)
         if ready and prebuilt.fits(adb, ready, [device.LAUNCHER, *(pkg for _name, pkg in src.addons)]):
             apks = prebuilt.fetch(ready, cache.root, UrllibHttp(), log)
@@ -87,7 +88,10 @@ def run(args: argparse.Namespace) -> int:
         wanted[device.LAUNCHER] = apks["launcher"]
         homes = (device.LAUNCHER, stock) if stock else (device.LAUNCHER,)
         device.install(adb, wanted, {pkg for _name, pkg in src.addons}, log, force=args.forzar, homes=homes)
-        config_file = theme.household(launcher_dir, answers.launcher, device_folder.path / "launcher" / "config.json")
+        removed = engine.select(engine.load_wants(launcher_dir.parent, "debloat"), False, answers).pkgs
+        config_file = theme.household(
+            launcher_dir, answers.launcher, device_folder.path / "launcher" / "config.json", removed
+        )
         theme.apply(adb, launcher_dir, log, force=args.forzar, shared=SHARED_LAUNCHER, config_file=config_file)
         config = theme.config(launcher_dir)
         if config.get("restore_key_services") is True:

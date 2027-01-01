@@ -106,3 +106,14 @@ def test_builds_when_gradlew_cannot_be_executed(tmp_path: Path) -> None:
     (module / "gradlew").write_text(f"#!/bin/sh\nmkdir -p {out} && : > {out}/app-release.apk\n", encoding="utf-8")
     (module / "gradlew").chmod(0o644)
     assert source.build(tmp_path, "addons/casa", Log()).is_file()
+
+
+def test_household_patches_go_last_and_change_what_is_built(tmp_path: Path) -> None:
+    src = source.Source.load(_profile(tmp_path))
+    folder = tmp_path / "casa"
+    assert src.with_household(folder) == src  # sin carpeta, nada cambia y sirve el launcher ya compilado
+    folder.mkdir()
+    (folder / "0001-ficha.patch").write_text("ficha\n", encoding="utf-8")
+    ours = src.with_household(folder)
+    assert [p.name for p in ours.patches] == ["0001-a.patch", "0001-ficha.patch"]
+    assert ours.content_id() != src.content_id()
