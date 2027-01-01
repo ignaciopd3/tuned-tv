@@ -55,10 +55,10 @@ Also:
    casa scan                  # finds them on the home network (local IP and protocol version)
    ```
 2. **Say which device is which** in `roles.json`, inside the Casa folder, with their names in the app. Drop the lines
-   for what you don't have. The keys are Casa's roles and stay as they are (`luz` light, `calefactor` heater, `puerta`
-   door, `gas`, `clima` climate):
+   for what you don't have. The keys are Casa's roles and stay as they are (`luz` light, `lampara` a second light with its
+   own icon, `calefactor` heater, `puerta` door, `gas`, `clima` climate):
    ```json
-   {"luz": "Living room light", "calefactor": "Heater", "puerta": "Front door", "gas": "Gas sensor", "clima": "Thermometer"}
+   {"luz": "Living room light", "lampara": "Lamp", "calefactor": "Heater", "puerta": "Front door", "gas": "Gas sensor", "clima": "Thermometer"}
    ```
    **Several doors** (up to 6, in different homes too): instead of `puerta`, a list with the home and the name the
    alert will say (`casa` home, `nombre` name, `aparato` the device's name in the app). For example "Beach house:
@@ -81,7 +81,8 @@ Also:
    "casa_row": "io.github.ignaciopd3.casa",
    "app_keys": ["KEYCODE_PROG_YELLOW:io.github.ignaciopd3.casa/.LuzActivity"]
    ```
-   `app_keys` is optional: here the yellow button switches the light. For the heater, `.CalefactorActivity`. Then
+   `app_keys` is optional: here the yellow button switches the light. For the second light,
+   `.LamparaActivity`; for the heater, `.CalefactorActivity`. Home shows only the buttons of what you have. Then
    `uv run run.py launcher --profile <profile>`.
 5. **Try the alerts** without opening the real door:
    ```bash
@@ -101,6 +102,8 @@ Also:
 
 ## Limits
 
+- **The plugs are in another home?** Skip `casa scan`: `casa push` sends them without an address and the TV looks for
+  them on its Wi-Fi the first time you press the button (up to 10 seconds).
 - Smart Life / Tuya here. **With Home Assistant**, any brand, plus a doorbell card with live video and buttons to
   open the gate or the door: see the [Home Assistant guide](home-assistant.md).
 - Alerts need the TV to be on.

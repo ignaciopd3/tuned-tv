@@ -1,0 +1,26 @@
+# Nivel precaución: solo con --include-caution o el nivel elegido con run.py choose.
+# Formato: paquete [disable|uninstall] [coste]   # motivo
+
+# KEEP com.google.android.apps.mediashell          # Chromecast integrado
+# KEEP com.xiaomi.mitv.updateservice               # actualizaciones de Xiaomi
+# KEEP com.google.android.tungsten.setupwraith     # puede ser el dueño del wifi guardado (cleanyourtv); aquí no reclama Inicio
+# KEEP com.mediatek.wwtv.tvcenter                  # la TDT, y también la ventana de los HDMI
+# KEEP com.xiaomi.android.tvsetup.partnercustomizer  # emparejamiento del mando Bluetooth
+# KEEP com.mediatek.hotkey.dispatcher              # teclas del mando, Fuente incluida
+# KEEP com.xiaomi.mitv.mediaexplorer               # abre lo que se conecta por USB
+# KEEP com.mitv.videoplayer                        # vídeos por USB
+
+# Voz: el botón del micro, la búsqueda por voz y el dictado dejan de funcionar
+com.google.android.katniss voice        # Asistente y búsqueda de Google
+com.google.android.tv.assistant voice   # luz y pantallas del Asistente
+com.google.android.tts voice            # texto a voz: sin TalkBack ni Asistente no lo usa nada
+
+# Inicio de serie: recomendaciones, el inicio antiguo y los salvapantallas; el inicio se quita con stock-home off
+com.google.android.tvrecommendations home # recomendaciones del inicio de serie
+com.google.android.leanbacklauncher.recommendations home # recomendaciones del inicio antiguo
+com.mitv.dream home                     # salvapantallas de Xiaomi
+com.google.android.backdrop home        # salvapantallas de fotos de Google
+
+# Apps preinstaladas que alguien puede usar
+com.xiaomi.mimusic2 apps                # música por USB
+com.mitv.gallery apps                   # galería de Xiaomi

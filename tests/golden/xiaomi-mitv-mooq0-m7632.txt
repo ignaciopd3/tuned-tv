@@ -1,0 +1,199 @@
+pkg android.autoinstalls.config.xiaomi.amelie disable enabled
+pkg com.android.backupconfirm disable enabled
+pkg com.android.printspooler disable enabled
+pkg com.android.providers.calendar disable enabled
+pkg com.android.se disable enabled
+pkg com.android.sharedstoragebackup disable enabled
+pkg com.android.wallpaperbackup disable enabled
+pkg com.duokan.factorytest disable enabled
+pkg com.google.android.backdrop disable enabled
+pkg com.google.android.feedback disable enabled
+pkg com.google.android.katniss disable enabled
+pkg com.google.android.leanbacklauncher.recommendations disable enabled
+pkg com.google.android.marvin.talkback disable enabled
+pkg com.google.android.onetimeinitializer disable enabled
+pkg com.google.android.partnersetup disable enabled
+pkg com.google.android.play.games disable enabled
+pkg com.google.android.syncadapters.calendar disable enabled
+pkg com.google.android.syncadapters.contacts disable enabled
+pkg com.google.android.tts disable enabled
+pkg com.google.android.tv.assistant disable enabled
+pkg com.google.android.tv.bugreportsender disable enabled
+pkg com.google.android.tvrecommendations disable enabled
+pkg com.google.android.videos disable enabled
+pkg com.mediatek.wwtv.webview disable enabled
+pkg com.mitv.dream disable enabled
+pkg com.mitv.gallery disable enabled
+pkg com.mitv.tvhome.atv disable enabled
+pkg com.mitv.tvhome.michannel disable enabled
+pkg com.mitv.tvhome.mitvplus disable enabled
+pkg com.miui.tv.analytics disable enabled
+pkg com.mstar.android.tv.disclaimercustomization disable enabled
+pkg com.xiaomi.amazon.alexa disable enabled
+pkg com.xiaomi.floatingframe disable enabled
+pkg com.xiaomi.mimusic2 disable enabled
+pkg com.xiaomi.mitv.tvmanager disable enabled
+pkg com.xiaomi.statistic disable enabled
+pkg com.xiaomo.tv.milegal disable enabled
+pkg com.xm.webcontent disable enabled
+pkg fusion.android.tv.demo disable enabled
+set global window_animation_scale 0.25 __UNSET__
+set global transition_animation_scale 0.25 __UNSET__
+set global animator_duration_scale 0.5 __UNSET__
+set global wifi_scan_always_enabled 0 __UNSET__
+set secure send_action_app_error 0 __UNSET__
+set global user_experience_enabled 0 __UNSET__
+set secure screensaver_components com.gathin.tvhome/.ClockDream __UNSET__
+set secure screensaver_default_component com.gathin.tvhome/.ClockDream __UNSET__
+set global private_dns_mode hostname __UNSET__
+set global private_dns_specifier x-hagezi-ultimate.freedns.controld.com __UNSET__
+set secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService __UNSET__
+set secure accessibility_enabled 1 __UNSET__
+op com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND ignore default
+op com.google.android.youtube.tvkids RUN_ANY_IN_BACKGROUND ignore default
+op com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND ignore default
+op com.crunchyroll.crunchyroid RUN_ANY_IN_BACKGROUND ignore default
+op com.tvup.tivify.app.tv RUN_ANY_IN_BACKGROUND ignore default
+op tv.twitch.android.app RUN_ANY_IN_BACKGROUND ignore default
+op com.hbo.hbonow RUN_ANY_IN_BACKGROUND ignore default
+op com.google.android.apps.tachyon RUN_ANY_IN_BACKGROUND ignore default
+op com.netflix.ninja RUN_ANY_IN_BACKGROUND ignore default
+op com.dazn RUN_ANY_IN_BACKGROUND ignore default
+op com.tennistv.cdtv RUN_ANY_IN_BACKGROUND ignore default
+op com.movistarplus.androidtv RUN_ANY_IN_BACKGROUND ignore default
+op com.disney.disneyplus RUN_ANY_IN_BACKGROUND ignore default
+op com.rtve.androidtv RUN_ANY_IN_BACKGROUND ignore default
+
+# apply
+tvopt_run pm disable-user --user 0 android.autoinstalls.config.xiaomi.amelie
+tvopt_run pm disable-user --user 0 com.android.backupconfirm
+tvopt_run pm disable-user --user 0 com.android.printspooler
+tvopt_run pm disable-user --user 0 com.android.providers.calendar
+tvopt_run pm disable-user --user 0 com.android.se
+tvopt_run pm disable-user --user 0 com.android.sharedstoragebackup
+tvopt_run pm disable-user --user 0 com.android.wallpaperbackup
+tvopt_run pm disable-user --user 0 com.duokan.factorytest
+tvopt_run pm disable-user --user 0 com.google.android.backdrop
+tvopt_run pm disable-user --user 0 com.google.android.feedback
+tvopt_run pm disable-user --user 0 com.google.android.katniss
+tvopt_run pm disable-user --user 0 com.google.android.leanbacklauncher.recommendations
+tvopt_run pm disable-user --user 0 com.google.android.marvin.talkback
+tvopt_run pm disable-user --user 0 com.google.android.onetimeinitializer
+tvopt_run pm disable-user --user 0 com.google.android.partnersetup
+tvopt_run pm disable-user --user 0 com.google.android.play.games
+tvopt_run pm disable-user --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm disable-user --user 0 com.google.android.syncadapters.contacts
+tvopt_run pm disable-user --user 0 com.google.android.tts
+tvopt_run pm disable-user --user 0 com.google.android.tv.assistant
+tvopt_run pm disable-user --user 0 com.google.android.tv.bugreportsender
+tvopt_run pm disable-user --user 0 com.google.android.tvrecommendations
+tvopt_run pm disable-user --user 0 com.google.android.videos
+tvopt_run pm disable-user --user 0 com.mediatek.wwtv.webview
+tvopt_run pm disable-user --user 0 com.mitv.dream
+tvopt_run pm disable-user --user 0 com.mitv.gallery
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.atv
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.michannel
+tvopt_run pm disable-user --user 0 com.mitv.tvhome.mitvplus
+tvopt_run pm disable-user --user 0 com.miui.tv.analytics
+tvopt_run pm disable-user --user 0 com.mstar.android.tv.disclaimercustomization
+tvopt_run pm disable-user --user 0 com.xiaomi.amazon.alexa
+tvopt_run pm disable-user --user 0 com.xiaomi.floatingframe
+tvopt_run pm disable-user --user 0 com.xiaomi.mimusic2
+tvopt_run pm disable-user --user 0 com.xiaomi.mitv.tvmanager
+tvopt_run pm disable-user --user 0 com.xiaomi.statistic
+tvopt_run pm disable-user --user 0 com.xiaomo.tv.milegal
+tvopt_run pm disable-user --user 0 com.xm.webcontent
+tvopt_run pm disable-user --user 0 fusion.android.tv.demo
+tvopt_run settings put global window_animation_scale '0.25'
+tvopt_run settings put global transition_animation_scale '0.25'
+tvopt_run settings put global animator_duration_scale '0.5'
+tvopt_run settings put global wifi_scan_always_enabled '0'
+tvopt_run settings put secure send_action_app_error '0'
+tvopt_run settings put global user_experience_enabled '0'
+tvopt_run settings put secure screensaver_components 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put secure screensaver_default_component 'com.gathin.tvhome/.ClockDream'
+tvopt_run settings put global private_dns_mode 'hostname'
+tvopt_run settings put global private_dns_specifier 'x-hagezi-ultimate.freedns.controld.com'
+tvopt_run settings put secure enabled_accessibility_services 'com.gathin.tvhome/com.gathin.tvhome.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService'
+tvopt_run settings put secure accessibility_enabled '1'
+tvopt_run cmd appops set com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.google.android.youtube.tvkids RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.crunchyroll.crunchyroid RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.tvup.tivify.app.tv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set tv.twitch.android.app RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.hbo.hbonow RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.google.android.apps.tachyon RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.netflix.ninja RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.dazn RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.tennistv.cdtv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.movistarplus.androidtv RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.disney.disneyplus RUN_ANY_IN_BACKGROUND ignore
+tvopt_run cmd appops set com.rtve.androidtv RUN_ANY_IN_BACKGROUND ignore
+
+# undo
+tvopt_run cmd appops set com.rtve.androidtv RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.disney.disneyplus RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.movistarplus.androidtv RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.tennistv.cdtv RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.dazn RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.netflix.ninja RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.google.android.apps.tachyon RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.hbo.hbonow RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set tv.twitch.android.app RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.tvup.tivify.app.tv RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.crunchyroll.crunchyroid RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.amazon.amazonvideo.livingroom RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.google.android.youtube.tvkids RUN_ANY_IN_BACKGROUND default
+tvopt_run cmd appops set com.google.android.youtube.tv RUN_ANY_IN_BACKGROUND default
+tvopt_run settings delete secure accessibility_enabled
+tvopt_run settings delete secure enabled_accessibility_services
+tvopt_run settings delete global private_dns_specifier
+tvopt_run settings delete global private_dns_mode
+tvopt_run settings delete secure screensaver_default_component
+tvopt_run settings delete secure screensaver_components
+tvopt_run settings delete global user_experience_enabled
+tvopt_run settings delete secure send_action_app_error
+tvopt_run settings delete global wifi_scan_always_enabled
+tvopt_run settings delete global animator_duration_scale
+tvopt_run settings delete global transition_animation_scale
+tvopt_run settings delete global window_animation_scale
+tvopt_run pm enable --user 0 fusion.android.tv.demo
+tvopt_run pm enable --user 0 com.xm.webcontent
+tvopt_run pm enable --user 0 com.xiaomo.tv.milegal
+tvopt_run pm enable --user 0 com.xiaomi.statistic
+tvopt_run pm enable --user 0 com.xiaomi.mitv.tvmanager
+tvopt_run pm enable --user 0 com.xiaomi.mimusic2
+tvopt_run pm enable --user 0 com.xiaomi.floatingframe
+tvopt_run pm enable --user 0 com.xiaomi.amazon.alexa
+tvopt_run pm enable --user 0 com.mstar.android.tv.disclaimercustomization
+tvopt_run pm enable --user 0 com.miui.tv.analytics
+tvopt_run pm enable --user 0 com.mitv.tvhome.mitvplus
+tvopt_run pm enable --user 0 com.mitv.tvhome.michannel
+tvopt_run pm enable --user 0 com.mitv.tvhome.atv
+tvopt_run pm enable --user 0 com.mitv.gallery
+tvopt_run pm enable --user 0 com.mitv.dream
+tvopt_run pm enable --user 0 com.mediatek.wwtv.webview
+tvopt_run pm enable --user 0 com.google.android.videos
+tvopt_run pm enable --user 0 com.google.android.tvrecommendations
+tvopt_run pm enable --user 0 com.google.android.tv.bugreportsender
+tvopt_run pm enable --user 0 com.google.android.tv.assistant
+tvopt_run pm enable --user 0 com.google.android.tts
+tvopt_run pm enable --user 0 com.google.android.syncadapters.contacts
+tvopt_run pm enable --user 0 com.google.android.syncadapters.calendar
+tvopt_run pm enable --user 0 com.google.android.play.games
+tvopt_run pm enable --user 0 com.google.android.partnersetup
+tvopt_run pm enable --user 0 com.google.android.onetimeinitializer
+tvopt_run pm enable --user 0 com.google.android.marvin.talkback
+tvopt_run pm enable --user 0 com.google.android.leanbacklauncher.recommendations
+tvopt_run pm enable --user 0 com.google.android.katniss
+tvopt_run pm enable --user 0 com.google.android.feedback
+tvopt_run pm enable --user 0 com.google.android.backdrop
+tvopt_run pm enable --user 0 com.duokan.factorytest
+tvopt_run pm enable --user 0 com.android.wallpaperbackup
+tvopt_run pm enable --user 0 com.android.sharedstoragebackup
+tvopt_run pm enable --user 0 com.android.se
+tvopt_run pm enable --user 0 com.android.providers.calendar
+tvopt_run pm enable --user 0 com.android.printspooler
+tvopt_run pm enable --user 0 com.android.backupconfirm
+tvopt_run pm enable --user 0 android.autoinstalls.config.xiaomi.amelie

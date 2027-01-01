@@ -1,0 +1,42 @@
+# Nivel seguro: telemetría, anuncios y lo que nadie usa. Todo se DESHABILITA (reversible).
+# Formato: paquete [disable|uninstall] [coste]   # motivo   (disable por defecto)
+# Cruzado con los 137 paquetes de esta tele (firmware 5135, 2026-12-31) y con la lista probada xiaomi-mitv-mooq0 de
+# cleanyourtv, que incluye este mismo firmware.
+
+# Telemetría
+com.miui.tv.analytics                   # analítica de Xiaomi
+com.xiaomi.statistic                    # estadísticas de uso para Xiaomi
+com.google.android.feedback             # «Enviar comentarios» a Google
+com.google.android.tv.bugreportsender   # envío de informes de error a Google
+com.google.android.partnersetup         # atribución de apps de partners
+
+# PatchWall, promociones e instalaciones automáticas
+com.mitv.tvhome.atv home                # PatchWall de Xiaomi
+com.mitv.tvhome.michannel               # canal de contenidos de Xiaomi en el inicio
+com.mitv.tvhome.mitvplus                # Xiaomi TV+: canales con anuncios
+com.xm.webcontent                       # contenido web promocional de Xiaomi
+com.xiaomi.floatingframe                # avisos promocionales flotantes
+android.autoinstalls.config.xiaomi.amelie   # instala apps de partners sin preguntar
+fusion.android.tv.demo                  # modo demo de tienda
+
+# Preinstalados sin uso
+com.xiaomi.mitv.tvmanager               # «TV Manager»: limpiador y uso de datos
+com.xiaomi.amazon.alexa                 # puente con Alexa
+com.xiaomo.tv.milegal                   # pantallas legales de Xiaomi
+com.mstar.android.tv.disclaimercustomization    # pantalla de aviso del fabricante
+com.mediatek.wwtv.webview               # visor web del fabricante
+com.duokan.factorytest                  # prueba de fábrica: también se ofrece como inicio
+com.google.android.videos               # Play Películas, servicio cerrado
+com.google.android.play.games apps      # Play Juegos
+com.google.android.marvin.talkback access # lector de pantalla
+com.google.android.onetimeinitializer   # inicializador de un solo uso (ya ejecutado)
+com.google.android.syncadapters.calendar    # sincronización de Google Calendar
+com.android.printspooler                # cola de impresión
+
+# Servicios del sistema que no usa nadie en una tele (también apagados en la Mi Box 3)
+com.android.providers.calendar          # almacén del calendario: casi 2 min de alarmas en el último arranque
+com.google.android.syncadapters.contacts    # sincronización de contactos
+com.android.se                          # Secure Element: no hay NFC ni eSIM
+com.android.backupconfirm               # confirmación de copias por USB
+com.android.sharedstoragebackup         # copia del almacenamiento compartido
+com.android.wallpaperbackup             # copia del fondo de pantalla

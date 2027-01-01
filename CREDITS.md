@@ -66,7 +66,8 @@ all CC BY-SA.
   [Home Assistant](https://github.com/home-assistant/core)'s public client registration (Apache 2.0), the same QR
   flow as Home Assistant's Tuya integration.
 - [Control D](https://controld.com)'s free public resolver `p2.freedns.controld.com` is the private DNS the example
-  profiles set; any DNS-over-TLS resolver works.
+  profiles set; any DNS-over-TLS resolver works. The Google TV Streamer and the Xiaomi Mi TV P1 use its
+  `x-hagezi-ultimate` resolver, with the Ultimate list of [HaGeZi](https://github.com/hagezi/dns-blocklists).
 
 ## Trademarks
 

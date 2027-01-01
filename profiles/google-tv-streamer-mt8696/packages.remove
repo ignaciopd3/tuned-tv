@@ -1,0 +1,27 @@
+# Nivel seguro: telemetría, anuncios y lo que nadie usa. Todo se DESHABILITA (reversible), nada se desinstala.
+# Formato: paquete [disable|uninstall] [coste]   # motivo   (disable por defecto)
+#
+# Fuente: cleanyourtv, examples/google-tv-streamer-4k-kirkwood (dos Streamer con este mismo firmware, UTTK.260317.003),
+# y los perfiles tcl-g08-mt9653 y xiaomi-mitv-mosr4-mt5867. Cruzado con este aparato el 2026-12-31.
+
+# Telemetría, diagnóstico y servicios de anuncios de Android 14
+com.google.android.feedback             # «Enviar comentarios» a Google
+com.android.tv.feedbackconsent          # permiso para enviar esos comentarios
+com.google.android.tv.remotecontrol.logging   # registro de uso del mando; el mando no lo necesita
+com.google.android.partnersetup         # atribución de apps de partners
+com.google.android.adservices.api       # Privacy Sandbox: temas y medición de anuncios
+com.google.android.ext.adservices.api   # Privacy Sandbox, parte ampliada
+com.google.android.ondevicepersonalization.services   # personalización de anuncios en el aparato
+com.google.android.federatedcompute     # aprendizaje federado para esa personalización
+android.autoinstalls.config.google.sabrina   # instala apps de partners sin preguntar
+
+# Preinstalados sin uso
+com.google.android.play.games apps      # Play Juegos
+com.google.android.videos               # tienda Google TV / Play Películas (lo comprado se ve en YouTube)
+com.google.android.marvin.talkback access # lector de pantalla
+com.google.android.syncadapters.calendar      # sincronización de Google Calendar
+com.google.android.healthconnect.controller   # Health Connect: datos de salud, sin sentido en una tele
+com.google.android.health.connect.backuprestore   # copia de esos datos
+
+# Salvapantallas Ambient de Google, sustituido por el reloj del launcher (settings.conf)
+com.google.android.apps.tv.dreamx home  # fotos y contenido de Google

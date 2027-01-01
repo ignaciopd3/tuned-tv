@@ -80,11 +80,18 @@ class Push(unittest.TestCase):
         with self.assertRaises(ValueError):
             cp.push_payload(devs, {"puertas": [{"aparato": "Sensor A", "casa": "x" * 31}]})
 
-    def test_refuses_a_device_without_its_lan_address(self):
+    def test_a_plug_never_seen_on_its_network_goes_without_address(self):
         devs = json.loads(json.dumps(self.DEVS))
-        del devs["b"]["lan_ip"]
-        with self.assertRaises(ValueError):
-            cp.push_payload(devs)
+        del devs["b"]["lan_ip"], devs["b"]["version"]
+        p = cp.push_payload(devs, {"luz": "Luz Salón", "lampara": "Calefactor"})
+        self.assertEqual(p["lampara"], {"id": "cal1", "key": "c" * 16})
+
+    def test_refuses_a_gas_sensor_without_its_lan_address_and_a_plug_without_key(self):
+        devs = json.loads(json.dumps(self.DEVS))
+        del devs["b"]["lan_ip"], devs["c"]["local_key"]
+        for roles in ({"gas": "Calefactor"}, {"lampara": "Enchufe"}):
+            with self.assertRaises(ValueError):
+                cp.push_payload(devs, roles)
 
 
 if __name__ == "__main__":
