@@ -24,6 +24,9 @@ Everything has to come back on its own. For the person:
 Then `uv run run.py detect --json` until it answers, and `uv run run.py check --json`. Something that comes back after
 a reboot has a cause: find it, do not just apply it again.
 
+A new TV updates its own apps during the first hours, and some makers' updaters enable what was removed (TCL's does). Run
+`check` once more right before closing ADB, and tell them it can happen again after an update.
+
 ## 3. Measure
 
 After a few idle minutes at the home screen: `uv run run.py measure` and `uv run run.py results`. Give the figures

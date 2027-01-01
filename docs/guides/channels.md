@@ -17,6 +17,8 @@ each channel's best version on its number, the UHD one if your TV supports it, b
 
 - **A new automatic scan wipes your order.** Keep your list (step 3) so you can apply it again.
 - **Scan again** when channels disappear or have no signal: broadcasts move frequency now and then.
+- **No signal on only some channels,** often the UHD ones: check the aerial cable before anything else, they are the first
+  to go with a bad contact. Turn the TV off and unplug it, then push the connector all the way in at both ends.
 - **If the channel editor will not let you move channels**, turn off *LCN* or *automatic numbering* (on some TVs) and
   scan again.
 
@@ -27,7 +29,8 @@ UHD (4K) terrestrial channels are broadcast in **DVB-T2** with **HEVC (H.265)** 
 
 - **Check your model's spec sheet:** it must list *DVB-T2* and *HEVC* or *H.265*.
 - **Or try it:** tune in a UHD channel after the scan. If it plays, your TV supports them. If it stays black, says
-  "format not supported" or "service not available", or never shows up after the scan, it does not.
+  "format not supported" or "service not available", or never shows up after the scan, it does not. "No signal" is not an
+  answer: check the cable first (step 1).
 
 Then decide:
 

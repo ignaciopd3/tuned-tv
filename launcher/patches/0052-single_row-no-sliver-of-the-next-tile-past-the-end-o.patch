@@ -1,0 +1,93 @@
+From e48005c178ebc7256b33668a49f5daee41797123 Mon Sep 17 00:00:00 2001
+From: ignaciopd3 <210892957+ignaciopd3@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 16:36:10 +0100
+Subject: [PATCH] single_row: no sliver of the next tile past the end of the
+ band
+
+A tile whose whole cell lies past the grid's padding is not drawn, but stays focusable.
+---
+ .../java/com/gathin/tvhome/DockSlots.java     |  5 +++++
+ .../java/com/gathin/tvhome/MainActivity.java  | 19 +++++++++++++++++++
+ .../java/com/gathin/tvhome/DockSlotsTest.java |  9 +++++++++
+ 3 files changed, 33 insertions(+)
+
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/DockSlots.java b/launcher/app/src/main/java/com/gathin/tvhome/DockSlots.java
+index 303a61e5..41731198 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/DockSlots.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/DockSlots.java
+@@ -45,6 +45,11 @@ final class DockSlots {
+         return n;
+     }
+ 
++    /** Whether a single row's cell lies wholly past the padding at either end ; `slack` is what the cells' widths lose to rounding. */
++    static boolean offRow(int left, int right, int start, int end, int slack) {
++        return right <= start + slack || left >= end - slack;
++    }
++
+     /** Whether a tile sits in the dock row: every tile of a single row, else the first `dockSize` of the grid. */
+     static boolean inDockRow(boolean dockRow, boolean singleRow, int position, int dockSize) {
+         return dockRow && (singleRow || position < dockSize);
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+index e7503100..4365d00e 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+@@ -783,12 +783,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+             // Cold start or column count > 4: the first focus can run before the grid has its final width or
+             // padding, leaving the glass at the XML design size until a key is pressed.
+             grid.post(this::refitGlass);
++            hideTilesOffRow();
+         });
+ 
+         // Keep the glass glued to its tile while the grid scrolls.
+         grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+             @Override
+             public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
++                hideTilesOffRow();
+                 if (!glassShown) return;
+                 glassTargetY -= dy;
+                 glassScrollShift -= dy;
+@@ -1946,6 +1948,23 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+         }
+     }
+ 
++    /**
++     * single_row: the next tile's cell starts at the padding line, but its card starts only half a gap later, and the
++     * padding is wider than that, so a sliver of it showed past the end of the band. A tile whose whole cell is past
++     * the padding is not drawn; it stays laid out and focusable, so the remote still reaches it. Every cell's width is
++     * rounded down, so the next one can start up to a pixel per column before the padding.
++     */
++    private void hideTilesOffRow() {
++        if (!singleRow) return;
++        int start = grid.getPaddingLeft();
++        int end = grid.getWidth() - grid.getPaddingRight();
++        for (int i = 0; i < grid.getChildCount(); i++) {
++            View cell = grid.getChildAt(i);
++            boolean off = DockSlots.offRow(cell.getLeft(), cell.getRight(), start, end, COLUMNS);
++            if (off != (cell.getClipBounds() != null)) cell.setClipBounds(off ? new Rect() : null);
++        }
++    }
++
+     /** Refits the glass to the focused holder once the grid layout and tile dimensions settle. */
+     private void refitGlass() {
+         if (isDestroyed() || adapter.appCount() == 0 || libraryFocusPending) return;
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/DockSlotsTest.java b/launcher/app/src/test/java/com/gathin/tvhome/DockSlotsTest.java
+index b0e50e05..ae063943 100644
+--- a/launcher/app/src/test/java/com/gathin/tvhome/DockSlotsTest.java
++++ b/launcher/app/src/test/java/com/gathin/tvhome/DockSlotsTest.java
+@@ -105,4 +105,13 @@ public class DockSlotsTest {
+         assertEquals(4, DockSlots.focusable(4, 3, 1));
+         assertEquals(3, DockSlots.focusable(3, 4, 0));
+     }
++
++    @Test
++    public void aTileIsOffTheRowOnlyWhenItsWholeCellIs() {
++        assertFalse(DockSlots.offRow(1548, 1784, 20, 1784, 7));
++        assertTrue(DockSlots.offRow(1784, 2020, 20, 1784, 7));
++        assertTrue(DockSlots.offRow(1778, 2014, 20, 1784, 7));  // rounding
++        assertFalse(DockSlots.offRow(1700, 1936, 20, 1784, 7)); // half way in while it scrolls
++        assertTrue(DockSlots.offRow(-216, 20, 20, 1784, 7));
++    }
+ }
+-- 
+2.56.1.windows.2
+

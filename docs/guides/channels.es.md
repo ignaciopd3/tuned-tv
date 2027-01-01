@@ -18,6 +18,8 @@ versión de cada canal en su número, la UHD si tu tele la admite, pero nada obl
 - **Una búsqueda automática nueva borra el orden** que hayas hecho. Guarda tu lista (paso 3) para volver a aplicarla.
 - **Vuelve a buscar** cuando desaparezcan canales o salgan sin señal: las emisiones cambian de frecuencia de vez en
   cuando.
+- **Sin señal solo en algunos canales,** a menudo los UHD: antes que nada mira el cable de la antena, son los primeros en
+  caer con un mal contacto. Apaga la tele, desenchúfala y aprieta el conector hasta el fondo en los dos extremos.
 - **Si el editor de canales no te deja moverlos**, desactiva *LCN* o *numeración automática* (en algunas teles) y
   vuelve a buscar.
 
@@ -28,7 +30,8 @@ teles 4K recientes los admiten, pero no todas, y las teles HD casi nunca.
 
 - **Mira la ficha de tu modelo:** tiene que poner *DVB-T2* y *HEVC* o *H.265*.
 - **O pruébalo:** pon un canal UHD tras sintonizar. Si se ve, tu tele los admite. Si sale en negro, con «formato no
-  admitido» o «servicio no disponible», o no aparece tras la búsqueda, no los admite.
+  admitido» o «servicio no disponible», o no aparece tras la búsqueda, no los admite. «Sin señal» no responde a la
+  pregunta: mira antes el cable (paso 1).
 
 Con eso decides:
 

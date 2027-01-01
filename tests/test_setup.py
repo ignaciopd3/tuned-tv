@@ -16,7 +16,7 @@ import pytest
 from conftest import FakeTv
 
 from tvopt import cli
-from tvopt.core import current
+from tvopt.core import current, tools
 from tvopt.core.log import Fail, Log
 from tvopt.core.tools import adb_name, tools_dir
 from tvopt.platforms.android import detect
@@ -66,6 +66,21 @@ def test_installs_adb_once(monkeypatch: pytest.MonkeyPatch) -> None:
     adb = deps.ensure_adb(Log(), get)
     assert Path(adb).read_bytes() == b"adb"
     assert deps.ensure_adb(Log(), get) == adb and len(asked) == 2, "la segunda vez no descarga nada"
+
+
+def test_an_adb_too_old_does_not_count(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Un adb 1.0.32 olvidado en el PATH rompía la medida, y setup lo daba por bueno.
+    monkeypatch.delenv("ADB", raising=False)
+    monkeypatch.setattr(tools.shutil, "which", lambda _name: "viejo")
+    release: list[int | None] = [32]
+    monkeypatch.setattr(tools, "adb_release", lambda _path: release[0])
+    assert tools.find_adb() is None
+    own = tools_dir() / "platform-tools" / adb_name()
+    own.parent.mkdir(parents=True)
+    own.write_bytes(b"adb")
+    assert tools.find_adb() == str(own)
+    for release[0] in (41, None):  # moderno, o no dice su versión: se usa el de siempre
+        assert tools.find_adb() == "viejo"
 
 
 def test_a_wrong_checksum_installs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:

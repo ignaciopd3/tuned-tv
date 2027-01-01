@@ -29,8 +29,12 @@ Entorno: ADB (ruta a adb), TV_SERIAL (ip:puerto).
 """
 ADB = find_adb() or "adb"
 SERIAL = os.environ.get("TV_SERIAL") or sys.exit(tr("Indica la tele con la variable TV_SERIAL (ip:puerto)"))
-ROWS = 7                                  # casillas por columna en la cuadrícula
-MANAGER = "com.tcl.tv/.channelmanager.ChannelManagerActivity"
+ROWS = 7                                  # casillas por columna en la cuadrícula; detect_layout() la ajusta
+# El editor, según la versión de com.tcl.tv: placa G05 (Android 11) y placa G08 (Android 14, 6 filas).
+MANAGERS = (
+    "com.tcl.tv/.channelmanager.ChannelManagerActivity",
+    "com.tcl.tv/.channellist.ui.activity.ChannelManagerActivity",
+)
 ID = "com.tcl.tv:id/"
 
 
@@ -47,7 +51,7 @@ def key(name, pause=0.35):
 
 def screen():
     """Volcado: casillas {dial: (nombre, oculto)}, dial con el cursor y texto de la cabecera."""
-    xml = sh("uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml")
+    xml = sh("rm -f /data/local/tmp/u.xml; uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml")
     cells, cursor, header = {}, None, ""
     try:
         root = ET.fromstring(xml)
@@ -81,24 +85,45 @@ def is_open():
     return "ChannelManager" in sh("dumpsys window | grep -m1 mCurrentFocus")
 
 
+def detect_layout():
+    """Cuenta las casillas de la columna más larga, que no son las mismas en todas las versiones del editor."""
+    global ROWS
+    xml = sh("cat /data/local/tmp/u.xml")
+    try:
+        cells = [n.get("bounds", "") for n in ET.fromstring(xml).iter("node")
+                 if n.get("resource-id") == ID + "channel_manager_item_content"]
+    except ET.ParseError:
+        return
+    lefts = [b.split(",")[0] for b in cells]
+    if lefts:
+        ROWS = max(lefts.count(left) for left in lefts)
+
+
 def open_editor():
     """Abre el editor (o cancela un intercambio a medias) y devuelve el dial con el cursor."""
     if is_open():
         _, cur, header = screen()
         if header != "Confirmar" and cur:
+            detect_layout()
             return cur
         key("BACK", 1.2)                  # cancela el modo intercambio
         if is_open():
             _, cur, _ = screen()
             if cur:
+                detect_layout()
                 return cur
             key("BACK", 1.5)
-    sh(f"am start -n {MANAGER} >/dev/null 2>&1")
+    for manager in MANAGERS:
+        if "does not exist" not in sh(f"am start -n {manager} 2>&1"):
+            break
     time.sleep(3)
     for _ in range(4):
-        _, cur, _ = screen()
+        cells, cur, _ = screen()
         if cur:
+            detect_layout()
             return cur
+        if cells:                         # en la G08 el cursor empieza en las pestañas de arriba
+            key("DPAD_DOWN")
         time.sleep(0.8)
     sys.exit(tr("No encuentro el cursor en el editor de canales"))
 
@@ -106,6 +131,7 @@ def open_editor():
 def move(c, t):
     """Teclas de c a t: columnas de ROWS casillas; sube antes de cambiar de columna (la última es más corta)."""
     cc, cr, tc, tr = (c - 1) // ROWS, (c - 1) % ROWS, (t - 1) // ROWS, (t - 1) % ROWS
+    # De una en una: si llegan varias en una sola orden, la tele se salta algunas.
     for _ in range(max(cr - tr, 0)):
         key("DPAD_UP")
     for _ in range(abs(tc - cc)):
@@ -185,9 +211,10 @@ def swap(cur, p, q, tv_names):
     key("DPAD_CENTER", 1.3)
     cells, real, _ = screen()
     expect_q, expect_p = tv_names[p], tv_names[q]
-    if q in cells and cells[q][0] != expect_q:
+    # una columna asomando por el borde sale sin nombres: esa casilla no dice nada
+    if cells.get(q, ("", False))[0] not in ("", expect_q):
         return real or q, f"en {q} hay «{cells[q][0]}» (esperaba «{expect_q}»)"
-    if p in cells and cells[p][0] != expect_p:
+    if cells.get(p, ("", False))[0] not in ("", expect_p):
         return real or q, f"en {p} hay «{cells[p][0]}» (esperaba «{expect_p}»)"
     tv_names[p], tv_names[q] = expect_p, expect_q
     return real or q, None
@@ -244,6 +271,8 @@ def main():
     if dry:
         return
     names = {p: v[0] for p, v in tv.items()}
+    if any(names.get(p) != order[p - 1] for p in hide):
+        sys.exit(tr("El orden no ha quedado como el mapa: no oculto nada"))
     for p in hide:
         if not is_open():
             cur = open_editor()

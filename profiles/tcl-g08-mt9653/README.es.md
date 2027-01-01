@@ -12,7 +12,8 @@
 | Memoria | 2,4 GB de RAM y 900 MB de intercambio |
 | ABI | `armeabi-v7a` (32 bits: cualquier APK que instales debe tener build ARMv7) |
 | Conexión | ADB por la red ([guía de Android TV](../../docs/guides/android-tv.es.md)) |
-| Probado | Diciembre de 2026 |
+| También sirve para | TCL C7L (55"), que da el mismo identificador, placa y chip |
+| Probado | Diciembre de 2026 (C755) y enero de 2027 (C7L) |
 
 ## Qué hace este perfil
 
@@ -99,6 +100,15 @@ El launcher sustituye al inicio de Google TV (`launcherx`). Sus ajustes van en `
 - `com.tcl.ttvs`, `com.tcl.interactive` y `com.mediatek.backgrounddetection` se quedan, al revés que en otras TCL: en
   esta placa llevan los paneles de la TV en directo y el reposo. `com.tcl.ttvs` lleva además el actualizador del
   firmware.
+- **Paquetes que vuelven:** `com.tcl.ttvs` también actualiza las apps de TCL y activa lo que actualiza. En una tele
+  nueva devolvió `com.tcl.exhibit`, `com.tcl.channelplus` y `com.tcl.messagebox` alrededor de una hora después de la limpieza. El
+  inicio limpio oculta lo que se quitó, así que no sale ninguna ficha, pero cuando TCL actualice sus apps pasa `check`,
+  y otra vez el motor si falta algo.
+- **Anuncios en el menú Source:** el `com.tcl.suspension` más nuevo añade «Apps» y «Canales gratuitos» junto a las
+  entradas. Está protegido (es el botón Source) y borrar sus datos no sirve: los descarga otra vez en segundos. El
+  inicio y sus fichas hacen lo mismo sin anuncios.
+- **Un descodificador y el mando de la tele:** la tele solo le pasa las flechas y el OK por HDMI-CEC si aparece en
+  `dumpsys hdmi_control`. Aun así decide el aparato: el de una operadora confirmaba cada tecla y las ignoraba todas.
 - Por wifi, la red guardada puede ser del asistente de primer arranque (`setupwraith`), y deshabilitarlo la borraría. El
   motor lo comprueba y dice qué hacer. Esta tele iba por cable.
 - La voz necesita `com.google.android.katniss` (el botón del micro) y `com.google.android.tts` (el dictado dentro de las

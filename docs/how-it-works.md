@@ -137,14 +137,16 @@ home screen: a playing video makes numbers incomparable.
    TV has another signature. Otherwise, steps 2 and 3.
 2. **Source:** cleanyourtv at the commit in `launcher/patches/BASE`, plus `launcher/patches/*.patch` in order, plus
    the add-ons listed in `launcher/patches/ADDONS`. They are checked out in the cleanyourtv clone on a
-   `tv-opt-<profile>` branch.
+   `tv-opt-<profile>` branch. What only one household wants, like a tile with its own picture, goes as patches in
+   `~/.tv-opt/devices/<profile>-<id>/launcher/patches/`, applied last; with them the launcher is always compiled here.
 3. **Build** with Gradle, with the launcher's unit tests. APKs are cached under `~/.tv-opt/cache`, keyed by a
    fingerprint of the patches, the add-ons and the signing key, so an unchanged launcher is never rebuilt.
 4. **Install only what changed** (compared by hash with what the TV has), add-ons first and the launcher last. It
    waits until the TV's home screen is in front, because installing restarts the home screen and must not interrupt
    what is being watched.
 5. **Theme:** `config.json`, the wallpapers and their captions are pushed through the launcher's content provider,
-   only if they changed. The home screen then restarts and its key helpers are bound again.
+   only if they changed. What the engine removes from that TV is hidden too, so an app that the firmware enables again
+   has no tile. The home screen then restarts and its key helpers are bound again.
 6. **Fire OS extras:** Fire OS keeps Home to its own launcher, so the profile sets `stock_home_redirect`, and the
    launcher's accessibility service sends Amazon's home back to it. With `restore_key_services`, `run.py launcher`
    also grants the permissions that bring accessibility back after a force stop (GuardRevival).

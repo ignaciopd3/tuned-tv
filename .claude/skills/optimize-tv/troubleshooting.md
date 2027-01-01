@@ -12,6 +12,9 @@
 | `launcher` says it has to compile | [docs/guides/launcher-build.md](../../../docs/guides/launcher-build.md). |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` from `launcher` | The clean home on the TV was signed with another key: either bring that computer's key ([where it is](../../../docs/guides/launcher-build.md#the-signing-key)) or, if the person agrees, replace it: `stock-home on`, `launcher --remove`, `launcher`, `stock-home off`. The dock and theme come back from the TV's copy; what was set on the clean home itself is lost. |
 | The same from `apps` | That app came from elsewhere. Installing the catalog one means uninstalling it, with its sign-ins and data: explain it, and do it only if the person says so. |
+| `service name too long` | The `adb` in use is too old. Without `ADB` or `TVOPT_ADB` set, `run.py setup` downloads a current one. |
+| A removed app is back | The maker's updater enabled it again. `check` names it; run the engine again. |
+| The person gets a shock from a cable or a connector | Stop: nobody touches it again. TV and strip unplugged from the wall. One dry snap, as with a lift button, is usually static; a tingle that lasts while touching, or one that repeats, needs an electrician before the TV is used. |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | A newer version is already there: leave it, and install the others with `run.py apps <id> …`. |
 | No internet after the DNS | `run.py choose --dns no`, then `run.py adb shell settings put global private_dns_mode opportunistic`. |
 | The engine says the setup wizard saved the Wi-Fi (`rejoin_wifi`) | Android deletes an app's networks when it is disabled, and the TV would drop off. On the TV: network settings, forget the Wi-Fi, join it again. Its IP may change: `detect` again and repeat the engine. By cable it does not matter. |
