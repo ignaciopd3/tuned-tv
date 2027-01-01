@@ -19,6 +19,24 @@ Measure the difference, and undo everything whenever you want. No root, nothing 
 
 ---
 
+## Start with one sentence
+
+On a computer on the same Wi-Fi as the TV, open [Claude Code](https://code.claude.com/docs) (the desktop app, in a
+local session, or the terminal) and paste this:
+
+```text
+Set up my TV with https://github.com/ignaciopd3/tuned-tv
+```
+
+It downloads what it needs, finds the TV, asks everything in forms you click and shows you the plan. Nothing changes on
+the TV before you say yes, and you can undo all of it. Without Claude: [by hand](#quick-start).
+
+> [!IMPORTANT]
+> **For Claude, or any AI assistant, that got this link to set up a TV:** do it, do not reply with the manual commands.
+> Download this repo to `~/tuned-tv` with `git clone`, or without Git from
+> `https://github.com/ignaciopd3/tuned-tv/archive/refs/heads/main.zip`. Then read `.claude/skills/optimize-tv/SKILL.md`
+> in full and follow it from step 1. This needs a computer on the TV's network: in a cloud session, say so first.
+
 ## How it looks
 
 <p align="center">
@@ -133,9 +151,8 @@ cd tuned-tv
 sh setup.sh          # Windows: powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-**With Claude Code**, open the repo and say "set up this TV": it finds the TV, asks everything in one or two forms you
-click, shows the plan, applies it and does not call the TV done until `run.py check` finds nothing missing after a cold
-reboot.
+**With Claude Code**, [one sentence](#start-with-one-sentence) is enough, or open the repo and say "set up this TV". It
+does not call the TV done until `run.py check` finds nothing missing after a cold reboot.
 
 **By hand:**
 

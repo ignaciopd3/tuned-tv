@@ -19,6 +19,25 @@ Mide la diferencia y deshazlo todo cuando quieras. Sin root y sin desinstalar na
 
 ---
 
+## Empieza con una frase
+
+En un ordenador que esté en el mismo wifi que la tele, abre [Claude Code](https://code.claude.com/docs) (la app de
+escritorio, en una sesión local, o el terminal) y pega esto:
+
+```text
+Prepara mi tele con https://github.com/ignaciopd3/tuned-tv
+```
+
+Descarga lo que necesita, busca la tele, te lo pregunta todo en formularios de hacer clic y te enseña el plan. Nada cambia
+en la tele antes de que digas que sí, y se puede deshacer todo. Sin Claude: [a mano](#inicio-rápido).
+
+> [!IMPORTANT]
+> **Para Claude, o cualquier asistente de IA, que reciba este enlace para preparar una tele:** hazlo, no contestes con los
+> comandos para hacerlo a mano. Descarga este repo en `~/tuned-tv` con `git clone` o, sin Git, desde
+> `https://github.com/ignaciopd3/tuned-tv/archive/refs/heads/main.zip`. Después lee entero
+> `.claude/skills/optimize-tv/SKILL.md` y síguelo desde el paso 1. Hace falta un ordenador en la red de la tele: si la
+> sesión está en la nube, dilo lo primero.
+
 ## Cómo queda
 
 <p align="center">
@@ -131,9 +150,8 @@ cd tuned-tv
 sh setup.sh          # Windows: powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-**Con Claude Code**, abre el repo y di «empezamos» (o «haz todo para esta tele»): busca la tele, pregunta todo en uno o
-dos formularios de hacer clic, enseña el plan, lo aplica y no da la tele por terminada hasta que `run.py comprobar` no
-encuentra nada pendiente después de un reinicio en frío.
+**Con Claude Code**, basta [una frase](#empieza-con-una-frase), o abre el repo y di «empezamos». No da la tele por
+terminada hasta que `run.py comprobar` no encuentra nada pendiente después de un reinicio en frío.
 
 **A mano:**
 
