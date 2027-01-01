@@ -11,8 +11,8 @@ this code: `add-feature`.
 ## Map
 
 ```
-run.py                 single entry point: setup, scan, detect, draft, choose, engine (motor), launcher, stock-home,
-                       apps, check (comprobar), measure (medir), results (resultados), adb
+run.py                 single entry point: setup, scan, detect, draft, form, choose, engine (motor), launcher,
+                       stock-home, apps, check (comprobar), measure (medir), results (resultados), adb
 apps/catalog.json      third-party apps `run.py apps` can install, each with its package and signing key pinned
 tvopt/cli.py           the list of commands; each one is a module in tvopt/commands/
 tvopt/core/            shared, knows nothing about any TV: contracts, profiles, manifests, answers, i18n, privacy scan
@@ -47,6 +47,8 @@ if a message has no translation or bypasses `tr()`.
 - **Never change a TV without a plan first.** Every change goes through
   `uv run run.py engine --profile <tv> --action <...> --dry-run`, is shown, and is applied only when the person agrees.
   The engine takes a snapshot first and every run can be undone with `--action rollback`.
+- **Always ask first, in Claude and not on the TV.** `run.py form` says what to ask about that TV, depending on its
+  state; the engine and the launcher refuse until `run.py choose` has the answers. Never answer for the person.
 - **Disable, never uninstall** system packages. The exception is a persistent package that restarts while disabled;
   then `uninstall` (`pm uninstall -k --user 0`, reversible with `install-existing`), with the reason in the line.
 - **Respect `lib/protected.list`**: launchers, keyboards, Wi-Fi, HDMI, DRM, the TV app, updaters the person relies on.

@@ -66,8 +66,19 @@ saved for that TV, decides what goes:
 What is marked `home` goes at any level if the clean home was chosen, and stays if it was refused. Without a level,
 `packages.remove` goes whole and `packages.caution` only with `--include-caution`, as always.
 
-`run.py choose` keeps what each household wants (level, what stays, apps, dock, DNS) in
-`~/.tv-opt/devices/<profile>-<id>/answers.json`. The profile is never edited for one house.
+### What each household wants
+
+Nothing is applied to a TV until someone has said what they want on it. The questions are asked by whoever prepares it,
+on their computer or phone; the TV's screen shows nothing.
+
+1. `run.py form` reads how the TV is now and says what has to be decided: how many packages each level would remove, what
+   stops working among what this TV has, its DNS, its apps, which privacy switches are still on and what is plugged
+   into the HDMI inputs. What is already done, or this TV does not have, is not asked.
+2. `run.py choose` saves the answers in `~/.tv-opt/devices/<profile>-<id>/answers.json`. The first time it refuses if
+   something was left out; after that, what is not named does not change.
+3. The engine and the launcher refuse to touch a TV without answers. By hand, `--level` counts as one.
+
+The profile is never edited for one house: what someone chose for theirs does not reach another TV.
 
 ## The engine
 

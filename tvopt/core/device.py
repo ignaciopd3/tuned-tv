@@ -50,6 +50,11 @@ class Device:
     def answers(self) -> Answers:
         return answers.load(self.path / "answers.json")
 
+    def must_have_answers(self) -> None:
+        """Nada se aplica a una tele sin saber qué quiere quien la usa."""
+        if not (self.path / "answers.json").is_file():
+            raise Fail(2, tr("Nadie ha dicho qué quiere en esta tele: pregúntalo (run.py form) y guárdalo (choose)"))
+
     @property
     def backups(self) -> Path:
         return self.path / "backups"

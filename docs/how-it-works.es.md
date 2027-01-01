@@ -66,8 +66,19 @@ o `access` (lector de pantalla). `--level`, o lo que guardó `run.py choose` par
 Lo marcado `home` se quita en cualquier nivel si se eligió el inicio limpio, y se queda si se rechazó. Sin nivel,
 `packages.remove` va entero y `packages.caution` solo con `--include-caution`, como siempre.
 
-`run.py choose` guarda lo que quiere cada casa (nivel, lo que se queda, apps, inicio, DNS) en
-`~/.tv-opt/devices/<perfil>-<id>/answers.json`. El perfil no se edita nunca para una casa.
+### Lo que quiere cada casa
+
+Nada se aplica a una tele hasta que alguien ha dicho qué quiere en ella. Las preguntas las hace quien la prepara, en su
+ordenador o en su móvil; en la pantalla de la tele no sale nada.
+
+1. `run.py form` lee cómo está la tele y dice qué hay que decidir: cuántos paquetes quitaría cada nivel, qué dejaría de
+   funcionar de lo que tiene esa tele, su DNS, sus apps, qué interruptores de privacidad siguen encendidos y qué hay en
+   los HDMI. Lo que ya está hecho, o esa tele no tiene, no se pregunta.
+2. `run.py choose` guarda las respuestas en `~/.tv-opt/devices/<perfil>-<id>/answers.json`. La primera vez se niega si
+   falta alguna; después, lo que no se nombra no cambia.
+3. El motor y el inicio limpio se niegan a tocar una tele sin respuestas. A mano, `--level` cuenta como una.
+
+El perfil no se edita nunca para una casa: lo que alguien eligió para la suya no llega a otra tele.
 
 ## El motor
 

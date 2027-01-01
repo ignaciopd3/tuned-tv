@@ -14,6 +14,7 @@ from tvopt.commands import (
     choose,
     detect,
     draft,
+    form,
     home,
     launcher,
     measure,
@@ -24,7 +25,7 @@ from tvopt.commands import (
 )
 from tvopt.core.i18n import localize_argparse, tr
 
-COMMANDS = (setup, scan, detect, draft, choose, measure, results, launcher, stock_home, apps, check, home)
+COMMANDS = (setup, scan, detect, draft, form, choose, measure, results, launcher, stock_home, apps, check, home)
 
 
 def build_parser() -> argparse.ArgumentParser:

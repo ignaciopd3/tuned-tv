@@ -108,6 +108,10 @@ def test_another_computer_drafts_the_same_and_knows_the_tv(
     root = _is(fake_tv, TCL, monkeypatch)
     first = _run(capsys, "draft")
     assert first["seen_before"] is False
+    asked = _run(capsys, "form")["ask"]
+    assert isinstance(asked, dict) and {"level", "keep", "dock", "privacy"} <= set(asked), "también sin perfil anterior"
+    answers = ("--level", "moderate", "--clean-home", "yes", "--dns", "yes", "--dock", "--apps", "--privacy")
+    assert cli.main(["choose", *answers]) == 0
     assert engine.main(["--profile", str(first["profile"]), "--action", "debloat", "--json"]) == 0
     assert fake_tv.pkg_state("com.tcl.esticker") == "disabled"
     capsys.readouterr()

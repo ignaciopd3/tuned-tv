@@ -105,6 +105,7 @@ dumpsys() {
     "meminfo -c") command cat "$FAKE_TV/perf/meminfo-c.txt" ;;
     wifi) command cat "$FAKE_TV/wifi" 2>/dev/null || echo "fake dumpsys wifi" ;; # $FAKE_TV/wifi: las redes guardadas
     tv_input) command cat "$FAKE_TV/inputs" 2>/dev/null ;; # $FAKE_TV/inputs: la antena y los HDMI
+    hdmi_control) command cat "$FAKE_TV/hdmi" 2>/dev/null ;; # $FAKE_TV/hdmi: lo que responde por HDMI-CEC
     *) echo "fake dumpsys $*" ;;
   esac
 }

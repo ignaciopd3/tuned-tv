@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from tvopt.core.bash import find_bash
+from tvopt.core.device import Device, fingerprint
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKE_ADB = ROOT / "tests" / "fake_adb.sh"
@@ -164,6 +165,10 @@ def fake_tv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeTv]
         "TVOPT_ADB": shlex.join([Path(find_bash()).as_posix(), FAKE_ADB.as_posix()]),
     }.items():
         monkeypatch.setenv(key, value)
+    # Una tele a la que ya se le preguntó: sin esto el motor no aplica nada (tests/test_form.py).
+    answered = Device("test", fingerprint({"ro.serialno": "SERIE-1"})).path
+    answered.mkdir(parents=True)
+    _write(answered / "answers.json", "{}")
     yield FakeTv(tmp_path, tv, tmp_path / "tv.orig", profiles, profile)
     _make_writable(tmp_path)
 

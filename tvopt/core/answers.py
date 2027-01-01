@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Container, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, cast
@@ -18,6 +18,8 @@ from tvopt.core.manifests import COSTS, PKG_RE
 from tvopt.core.profile import ProfileError
 
 LEVELS = ("safe", "moderate", "aggressive")
+PRIVACY = ("microphone", "location", "ads", "usage")  # lo que la casa quiere apagado; lo apaga quien la prepara
+ASKED = "form.txt"  # en la carpeta del aparato: qué hay que decidir en esta tele (run.py form)
 _HOST_RE = re.compile(r"^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$", re.IGNORECASE)
 
 
@@ -32,6 +34,7 @@ class Answers:
     dns: bool | str | None = None  # False: sin DNS privado; un nombre: ese en vez del del perfil
     keep: tuple[str, ...] = ()  # paquetes, o un coste entero (voice, cast…)
     apps: tuple[str, ...] | None = None  # ids del catálogo, en vez de apps.conf
+    privacy: tuple[str, ...] | None = None  # de PRIVACY
     launcher: dict[str, Any] = field(default_factory=_no_launcher)  # claves de config.json que cambian en esta casa
 
     @property
@@ -78,7 +81,16 @@ def parse(data: object) -> Answers:
     if not all(k in COSTS or PKG_RE.match(k) for k in keep):
         raise _bad("keep")
     apps = None if values.get("apps") is None else _strings(values, "apps")
-    return Answers(level, home, dns, keep, apps, overrides)
+    privacy = None if values.get("privacy") is None else _strings(values, "privacy")
+    if not set(privacy or ()) <= set(PRIVACY):
+        raise _bad("privacy")
+    return Answers(level, home, dns, keep, apps, privacy, overrides)
+
+
+def missing(asked: Iterable[str], chosen: Answers, named: Container[str]) -> list[str]:
+    """Lo que pregunta esta tele y nadie ha contestado. Lo que no viene a cuento con lo elegido no falta."""
+    beside = {"dock": chosen.clean_home is not False, "keep": chosen.level == "aggressive"}
+    return [name for name in asked if name not in named and beside.get(name, True)]
 
 
 def load(path: Path) -> Answers:
@@ -91,8 +103,10 @@ def load(path: Path) -> Answers:
 
 
 def to_dict(answers: Answers) -> dict[str, Any]:
-    """Solo lo contestado: lo vacío no se guarda ni se enseña."""
-    return {k: v for k, v in asdict(answers).items() if v is not None and v != () and v != {}}
+    """Solo lo contestado. «Ninguna app» y «nada que apagar» también son respuestas."""
+    data = asdict(answers)
+    lists = {name: list(getattr(answers, name) or ()) for name in ("keep", "apps", "privacy")}
+    return {k: lists.get(k, v) for k, v in data.items() if v is not None and (v or k not in ("keep", "launcher"))}
 
 
 def save(path: Path, answers: Answers) -> None:

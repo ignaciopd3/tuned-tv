@@ -24,6 +24,8 @@ def add(sub: Subparsers) -> None:
     parser.add_argument("--apps", nargs="*", metavar="ID", help=tr("apps del catálogo que se instalan"))
     parser.add_argument("--dock", nargs="*", metavar="PKG", help=tr("apps del inicio, en orden"))
     parser.add_argument("--hide", nargs="*", metavar="PKG", help=tr("apps que van solo a la biblioteca"))
+    privacy_help = tr("lo que se quiere apagado (sin nada detrás, nada): {names}", names=", ".join(answers.PRIVACY))
+    parser.add_argument("--privacy", nargs="*", choices=answers.PRIVACY, metavar="X", help=privacy_help)
     parser.set_defaults(run=run)
 
 
@@ -32,7 +34,11 @@ def run(args: argparse.Namespace) -> int:
     if device is None:
         Log().error(tr("No hay tele actual con perfil: ejecuta run.py detect"))
         return 2
-    path = device.path / "answers.json"
+    path, asked = device.path / "answers.json", device.path / answers.ASKED
+    first = not path.is_file()
+    if first and not asked.is_file():
+        Log().error(tr("Antes, run.py form: dice qué hay que preguntar en esta tele, según cómo está"))
+        return 2
     try:
         old = answers.load(path)
         launcher = dict(old.launcher)
@@ -50,15 +56,18 @@ def run(args: argparse.Namespace) -> int:
             new = replace(new, keep=tuple(args.keep))
         if args.apps is not None:
             new = replace(new, apps=tuple(args.apps))
-        # Por el mismo validador que la lectura: nunca se guarda algo que luego no se pueda leer.
-        new = answers.parse({**answers.to_dict(new), "keep": list(new.keep), "apps": _list(new.apps)})
+        if args.privacy is not None:
+            new = replace(new, privacy=tuple(args.privacy))
+        if first:
+            named = {name for name, value in vars(args).items() if value is not None}
+            if left := answers.missing(asked.read_text(encoding="utf-8").split(), new, named):
+                options = ", ".join(f"--{name.replace('_', '-')}" for name in left)
+                Log().error(tr("Sin contestar: {options}. Pregúntalo y repite la orden con todo", options=options))
+                return 2
+        new = answers.parse(answers.to_dict(new))  # nunca se guarda algo que luego no se pueda leer
         answers.save(path, new)
     except ProfileError as e:
         Log().error(str(e))
         return e.exit_code
     emit(answers.to_dict(new))
     return 0
-
-
-def _list(apps: tuple[str, ...] | None) -> list[str] | None:
-    return None if apps is None else list(apps)

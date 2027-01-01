@@ -169,7 +169,8 @@ does not call the TV done until `run.py check` finds nothing missing after a col
 3. **Choose how much to clean:** `safe` (ads and tracking), `moderate` (also factory apps that are not on your home
    screen) or `aggressive` (also the voice assistant, screen mirroring and the maker's updaters):
    ```bash
-   uv run run.py choose --level moderate --clean-home yes --dns yes
+   uv run run.py form                      # what there is to decide on this TV, read only
+   uv run run.py choose --level moderate --clean-home yes --dns yes --dock com.netflix.ninja --privacy --apps
    ```
 4. **Measure first**, with the TV idle at its home screen: `uv run run.py measure`
 5. **See the plan.** Nothing changes yet:
