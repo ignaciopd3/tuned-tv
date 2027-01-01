@@ -23,6 +23,7 @@ from tvopt.core.profile import PROFILE_ID_RE, ROOT, ProfileError, load_env, prof
 from tvopt.features.changes import BY_NAME
 from tvopt.platforms.android import audit, memory, perf, plan, snapshot
 from tvopt.platforms.android.adb import Adb, AdbError
+from tvopt.platforms.android.draft import SETUP_WIZARD
 
 PROTECTED_LIST = ROOT / "lib" / "protected.list"
 RUN_RE = re.compile(r"^\d{8}-\d{6}(-\d+)?$")
@@ -275,8 +276,10 @@ def _main(argv: list[str], log: Log) -> int:
     backups = device.backups
     to_factory = o.action == "factory"
     wants = everything if to_factory else select(everything, o.include_caution, device.answers, o.level)
+    rejoin = False
     if wants.pkgs and not to_factory:
         protect_active_keyboard(adb, wants.pkgs)
+        rejoin = keep_wifi(adb, wants.pkgs, log)
     if o.action == "rollback":
         if o.dry_run:
             for run_dir in _to_undo(o, backups):
@@ -324,7 +327,9 @@ def _main(argv: list[str], log: Log) -> int:
         p = plan.build(wants.by_kind(), snap, absent.append if o.json else log.warn)
         plan.write(p, run_dir)
         if o.json:
-            output.emit(summary(p.lines, wants.costs, absent, run_dir, o.dry_run))
+            output.emit(
+                summary(p.lines, wants.costs, absent, run_dir, o.dry_run) | ({"rejoin_wifi": True} if rejoin else {})
+            )
         else:
             print(plan.describe(p.lines), end="", flush=True)
         if not p.lines:
@@ -408,6 +413,37 @@ def protect_active_keyboard(adb: Adb, want_pkgs: dict[str, str]) -> None:
     keyboard = current.split("/", 1)[0]
     if keyboard in want_pkgs:
         raise Fail(2, tr("{keyboard} es el teclado activo de esta TV: no se puede quitar", keyboard=keyboard))
+
+
+def keep_wifi(adb: Adb, want_pkgs: dict[str, str], log: Log) -> bool:
+    """Deja el asistente de primer arranque mientras el wifi sea suyo; True si hay que volver a conectarlo.
+
+    Al deshabilitar una app, Android borra las redes que guardó. Las de una tele recién instalada son de ese asistente:
+    sin él, la tele se queda sin wifi, y sin ADB, a mitad de limpieza. Con cable no importa.
+    """
+    if SETUP_WIZARD not in want_pkgs:
+        return False
+    try:
+        got = adb.batch(
+            {
+                "on": f"pm list packages -e {SETUP_WIZARD}",
+                "owners": "dumpsys wifi | grep -o 'cname=[^ ]*'",
+                "cable": "ip -4 addr show eth0",
+            }
+        )
+    except AdbError as e:
+        raise Fail(1, str(e)) from e
+    wired = "inet " in got.get("cable", "")
+    if wired or SETUP_WIZARD not in got.get("on", "") or SETUP_WIZARD not in got.get("owners", ""):
+        return False
+    del want_pkgs[SETUP_WIZARD]
+    log.warn(
+        tr(
+            "El wifi de esta tele lo guardó su asistente de instalación, y al quitarlo se borraría la red. "
+            "En la tele: Ajustes > Red, olvida el wifi y vuelve a conectarlo. Después, repite esta orden"
+        )
+    )
+    return True
 
 
 def _run_script(adb: Adb, script: Path) -> tuple[int, str]:

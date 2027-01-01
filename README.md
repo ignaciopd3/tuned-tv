@@ -136,14 +136,16 @@ Roku, Hisense VIDAA and anything that needs root are out of scope.
 
 Sorted by brand, then system. Every profile brings its `results.md`, made by `run.py results` from its measurements before and after.
 
-Your model is not here? It can still work: start from the closest profile or from `profiles/_template`, and send it
-back when it runs well.
+**Your model is not here?** That is the normal case. `uv run run.py draft` writes its profile from whoever was there
+before: a tested profile of the same board or brand, and some 490 TVs of the cleanyourtv community. What nobody knows is
+left alone. [How it decides](docs/how-it-works.md#a-model-without-a-profile). Send it back when it runs well.
 
 ## Quick start
 
 **You need:** a computer with Windows, macOS or Linux on the same network as the TV. Nothing else: the first step
 installs what is missing ([uv](https://docs.astral.sh/uv/), which brings its own Python, and Android's `adb`), without
-administrator rights.
+administrator rights. A recent Pixel may do instead of the computer: [from the phone](docs/guides/phone.md), not tried on
+a TV yet.
 
 ```bash
 git clone https://github.com/ignaciopd3/tuned-tv.git
@@ -162,6 +164,7 @@ does not call the TV done until `run.py check` finds nothing missing after a col
    ```bash
    uv run run.py scan
    uv run run.py detect --serial <tv-ip>
+   uv run run.py draft                     # only if detect gives no profile
    ```
 3. **Choose how much to clean:** `safe` (ads and tracking), `moderate` (also factory apps that are not on your home
    screen) or `aggressive` (also the voice assistant, screen mirroring and the maker's updaters):

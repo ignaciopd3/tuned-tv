@@ -1,6 +1,6 @@
 ---
 name: add-tv-model
-description: Creates and publishes the Tuned TV profile of a TV model that does not have one yet - builds its package and settings lists from the TV itself and the closest profile, tests it, writes its README and opens the pull request. Use when run.py detect returns no profile, or when someone asks to add, create or publish a profile for a TV model.
+description: Creates and publishes the Tuned TV profile of a TV model that does not have one yet - drafts it from earlier cases with one command, refines its lists, tests it, writes its README and opens the pull request. Use when someone asks to add, create, improve or publish a profile for a TV model. To set up a TV whose model is new, use optimize-tv, which drafts the profile by itself.
 ---
 
 # A profile for a new model
@@ -8,56 +8,45 @@ description: Creates and publishes the Tuned TV profile of a TV model that does 
 A profile describes a **model**, for anyone who has it. Nothing of the household goes in: no names, city, Wi-Fi,
 accounts, IP addresses (write `<tv-ip>`) or serials, and no choices of this house (those are `run.py choose`).
 
-## 1. Create it
+## 1. Draft it
 
-`uv run run.py detect --json` gives brand, model, chip and `similar`, the closest profiles.
+`uv run run.py detect --serial <tv-ip> --json`, and with `profile` null, `uv run run.py draft --json`. It changes
+nothing on the TV. It writes `profiles/<brand>-<model>-<chip>/` whole, from whoever was there before: a profile of the
+same board, one of the brand, the others, and the community's TVs (`lib/community.json`). `based_on` says which.
 
-1. Copy `profiles/_template` to `profiles/<brand>-<model>-<chip>`, lowercase.
-2. `profile.env`: `PROFILE_NAME`, `ABI`, and `MATCH_PROP` with its `MATCH_VALUE`: the most specific property
-   (`ro.product.model` if it names the model; else `ro.product.name`, a brand property or the fingerprint).
-3. `uv run run.py detect --json` must now return it as `profile`.
-4. `uv run run.py engine --action audit` saves the package list, read only, in
-   `~/.tv-opt/devices/<profile>-<id>/backups/<run>/before/packages.installed`.
+Afterwards `detect` must return it as `profile`. Check `MATCH_VALUE` in `profile.env`: it has to name this model, not a
+whole range.
 
-## 2. Fill the lists
+## 2. Refine the lists
 
-Cross that package list **with a script**, not by reading it, with:
+Only to publish it or if the person asks: the draft is already safe to use. Read the end of `packages.caution`, what had
+too little evidence, and look up each one:
 
-- the `similar` profiles, and those of the same system (`xiaomi-mitv-mosr4-mt5867` and `tcl-c845-mt9615` for Google TV,
-  `fire-tv-4k-2-aftkm` for Fire OS);
-- cleanyourtv's tested lists: `examples/<model>/debloat.txt` and `docs/devices/` in
-  https://github.com/Gathin23/cleanyourtv;
-- for Fire OS, dumbtv's catalogue (https://github.com/humblemuzzu/dumbtv, CC BY-SA 4.0: cite it in the README).
-
-Read only what matches nothing, and look those packages up. When in doubt, leave a package alone.
+- in the `based_on` lists: `examples/<model>/` in https://github.com/Gathin23/cleanyourtv, whose comments and README say
+  what broke; for Fire OS, https://github.com/humblemuzzu/dumbtv (CC BY-SA 4.0: cite it in the README);
+- on the TV: `uv run run.py adb shell dumpsys package <package>` shows what it listens to.
 
 One package per line: `package [disable|uninstall] [cost]   # reason`.
 
 - `packages.remove`: ads, telemetry, demos and what nobody misses.
 - `packages.caution`: what someone may miss, with its cost: `apps` (a factory app), `home` (only serves the stock
   home), `voice`, `cast`, `updates`, `remote` (pairing Bluetooth remotes), `access` (screen reader).
-- `# KEEP package   # why` for what looks removable and is not.
+- `# KEEP package   # why` for what looks removable and is not. It also protects the drafts of other TVs: write one for
+  everything that broke.
 - Never: `lib/protected.list`, picture, sound, inputs, tuner, DRM or firmware updates.
 - `uninstall` only for a persistent package that restarts while disabled.
 
-`settings.conf`, `appops.conf`, `props.conf`, `remap.conf` and `launcher/config.json`: start from the closest profile
-and keep only what this TV has. The clean home's key services go in `remap.conf`
-(`secure enabled_accessibility_services com.gathin.tvhome/.HomeKeyService` and `secure accessibility_enabled 1`), and
-`"restore_key_services": true` in `config.json`. The stock home stays as a commented line: `run.py stock-home off`
-disables it.
-
-A first `README.md` with the model table, and `uv run pytest tests/test_profiles_catalog.py -q`.
+Then `uv run pytest tests/test_profiles_catalog.py -q`.
 
 ## 3. Test it
 
-Follow the skill `optimize-tv` from its step 4, the form included: a new model does not skip it. A package reported as
-not on this TV is a typo in the profile: fix it.
+Follow the skill `optimize-tv` from its step 4. A package reported as not on this TV is a typo in the profile: fix it.
 
 ## 4. Write it up
 
-`README.md` and `README.es.md` like `profiles/xiaomi-mitv-mosr4-mt5867/`: model table, what it does and what it costs,
-results, remote buttons, good to know, how to use and undo it. Add the model's row to "Tested models" in both root
-READMEs, with the figures of `results.md`. Pin its plan:
+`README.md` and `README.es.md` like `profiles/xiaomi-mitv-mosr4-mt5867/`, instead of the draft's: model table, what it
+does and what it costs, results, remote buttons, good to know, how to use and undo it. Add the model's row to "Tested
+models" in both root READMEs, with the figures of `results.md`. Pin its plan:
 `TVOPT_UPDATE_GOLDEN=1 uv run pytest tests/test_golden_plans.py` (PowerShell: `$env:TVOPT_UPDATE_GOLDEN=1` first).
 
 ## 5. Publish it

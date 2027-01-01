@@ -2,7 +2,7 @@
 
 | Symptom | What to do |
 |---|---|
-| `scan` finds nothing | The TV is on and on the same network, not a guest one. Otherwise its settings show the IP: `detect --serial <ip>`. |
+| `scan` finds nothing | The TV is on and on the same network, not a guest one. Otherwise its settings show the IP: `detect --serial <ip>`. On a phone it is always so: its Linux has a network of its own. |
 | `unauthorized` | The person accepts the prompt on the TV (it comes back after days without use). |
 | `connection refused` | Debugging is off, the IP changed, or the TV rebooted with wireless debugging, which changes port (`run.py adb mdns services` shows it). |
 | Only pairing with a code | `run.py adb pair <ip>:<pairing port> <code>`, then `run.py detect --serial <ip>:<port>`. |
@@ -14,4 +14,5 @@
 | The same from `apps` | That app came from elsewhere. Installing the catalog one means uninstalling it, with its sign-ins and data: explain it, and do it only if the person says so. |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | A newer version is already there: leave it, and install the others with `run.py apps <id> …`. |
 | No internet after the DNS | `run.py choose --dns no`, then `run.py adb shell settings put global private_dns_mode opportunistic`. |
-| `stock-home off` goes back by itself | Another app took Home, usually the first-boot wizard. The engine must disable it first; the README gives the order. |
+| The engine says the setup wizard saved the Wi-Fi (`rejoin_wifi`) | Android deletes an app's networks when it is disabled, and the TV would drop off. On the TV: network settings, forget the Wi-Fi, join it again. Its IP may change: `detect` again and repeat the engine. By cable it does not matter. |
+| `stock-home off` goes back by itself | Another app took Home, usually the first-boot wizard. The engine must disable it first (see the row above); the README gives the order. |

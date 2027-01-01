@@ -15,6 +15,9 @@ Tuned TV se apoya en estos proyectos. ¡Gracias!
 - **Android TV debloat lists:** the TCL C845 profile starts from cleanyourtv's G05 examples (65C735, 55C728, 65C935,
   65C745 and 55C735). Its model catalogue at [cleanyour.tv/tvs](https://cleanyour.tv/tvs) is the recommended starting
   point for new Android TV profiles.
+- **What hundreds of people learned about their TVs:** [`lib/community.json`](lib/community.json) is a summary of its
+  `examples/`, which `run.py draft` reads for a model without a profile. It names the commit it comes from and stays
+  under cleanyourtv's MIT licence, whose text is in [`launcher/CREDITS.md`](launcher/CREDITS.md).
 
 ## dumbtv · code MIT, device catalogue CC BY-SA 4.0 · © 2026 dumbtv contributors
 

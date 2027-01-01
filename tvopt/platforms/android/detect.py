@@ -4,10 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tvopt.core import current
 from tvopt.core.device import SERIAL_PROPS, Device, fingerprint
+from tvopt.core.log import Log
 from tvopt.core.profile import ProfileError, load_env
 from tvopt.features.launcher import device as launcher_device
+from tvopt.platforms.android import memory
 from tvopt.platforms.android.adb import Adb
+from tvopt.platforms.android.draft import codes
 
 PROPS = {
     "brand": "ro.product.manufacturer",
@@ -47,8 +51,8 @@ def profiles(root: Path) -> dict[str, dict[str, str]]:
 
 
 def similar(info: dict[str, str], known: dict[str, dict[str, str]]) -> list[str]:
-    """Los perfiles más parecidos, por chip y marca: el punto de partida para un modelo nuevo."""
-    words = [w for w in (info["chip"].lower(), info["brand"].lower()) if w]
+    """Los perfiles más parecidos, por placa, chip y marca: el punto de partida para un modelo nuevo."""
+    words = [w.lower() for w in (*codes(info), info["chip"], info["brand"]) if w]
     scored = [(sum(w in f"{name} {env}".lower() for w in words), name) for name, env in known.items()]
     return [name for score, name in sorted(scored, key=lambda s: (-s[0], s[1])) if score]
 
@@ -72,3 +76,13 @@ def detect(adb: Adb, profiles_root: Path) -> dict[str, object]:
         "seen_before": device is not None and device.path.is_dir(),
         "apps": sorted(_apps(got.get("apps", "")) or _third(got.get("third", ""))),
     }
+
+
+def remember(adb: Adb, info: dict[str, object], log: Log) -> None:
+    """La deja como la tele actual y trae lo que lleve encima de otro ordenador (sus copias y lo elegido)."""
+    profile, device = info["profile"], info["device"]
+    if profile and device:
+        folder = Device(str(profile), str(device))
+        memory.load(adb, folder, log)
+        info["seen_before"] = folder.path.is_dir()
+    current.save(adb.serial, str(profile) if profile else None, str(device) if device else None)

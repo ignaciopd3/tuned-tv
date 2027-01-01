@@ -36,10 +36,12 @@ como último recurso, `ro.build.fingerprint`.
 ### 3. Crea la carpeta del perfil
 
 ```bash
-cp -r profiles/_template profiles/<marca>-<modelo>-<chip>     # en minúsculas, p. ej. tcl-c845-mt9615
+uv run run.py detect --serial <ip-de-la-tele>
+uv run run.py draft          # escribe profiles/<marca>-<modelo>-<chip>/ y no cambia nada en la tele
 ```
 
-Rellena `profile.env`:
+Parte de los casos probados más cercanos ([cómo](docs/how-it-works.es.md#un-modelo-sin-perfil)). A mano, copia
+`profiles/_template`. En los dos casos, revisa `profile.env`:
 
 ```
 PROFILE_NAME="Marca Modelo · chip · región"
@@ -50,7 +52,9 @@ ABI=<adb shell getprop ro.product.cpu.abilist, el primero>
 
 El motor se niega a tocar ninguna tele mientras `MATCH_VALUE` sea `CAMBIAR`.
 
-### 4. Arma las listas
+### 4. Afina las listas
+
+El borrador deja al final de `packages.caution` lo que no tenía pruebas bastantes. Para ir más lejos:
 
 - **Parte de listas probadas:** los [ejemplos de cleanyourtv](https://cleanyour.tv/tvs) para Android TV y Google TV
   (unos 400 modelos) y el [catálogo de dumbtv](https://github.com/humblemuzzu/dumbtv) para Fire OS. Cítalos en el README

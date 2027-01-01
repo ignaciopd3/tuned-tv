@@ -135,14 +135,16 @@ Roku, Hisense VIDAA y lo que necesite root quedan fuera.
 
 Por marca y, dentro de cada una, por sistema. Cada perfil trae su `results.md`, hecho con `run.py resultados` a partir de sus medidas de antes y de después.
 
-¿No está tu modelo? Puede funcionar igual: parte del perfil más parecido o de `profiles/_template`, y compártelo
-cuando vaya bien.
+**¿No está tu modelo?** Es lo normal. `uv run run.py draft` escribe su perfil a partir de quien ya ha pasado por ahí: un
+perfil probado de la misma placa o de la misma marca, y unas 490 teles de la comunidad de cleanyourtv. Lo que nadie
+conoce no se toca. [Cómo decide](docs/how-it-works.es.md#un-modelo-sin-perfil). Compártelo cuando vaya bien.
 
 ## Inicio rápido
 
 **Necesitas:** un ordenador con Windows, macOS o Linux en la misma red que la tele. Nada más: el primer paso instala lo
 que falte ([uv](https://docs.astral.sh/uv/), que trae su propio Python, y el `adb` de Android), sin permisos de
-administrador.
+administrador. Un Pixel reciente puede servir en lugar del ordenador: [desde el móvil](docs/guides/phone.es.md), sin
+probar todavía con una tele.
 
 ```bash
 git clone https://github.com/ignaciopd3/tuned-tv.git
@@ -161,6 +163,7 @@ terminada hasta que `run.py comprobar` no encuentra nada pendiente después de u
    ```bash
    uv run run.py scan
    uv run run.py detect --serial <ip-de-la-tele>
+   uv run run.py draft                     # solo si detect no da perfil
    ```
 3. **Elige cuánto limpiar:** `safe` (anuncios y rastreo), `moderate` (también las apps de fábrica que no estén en tu
    inicio) o `aggressive` (también el asistente de voz, duplicar la pantalla y los actualizadores de la marca):
