@@ -23,9 +23,20 @@
 - **Se quedan** Chromecast, la TDT, los HDMI, los reproductores de USB, el actualizador y el emparejamiento del mando
   Bluetooth.
 - **Ajustes:** animaciones más rápidas, sin buscar redes wifi de fondo, sin informes de errores, fuera del programa de
-  experiencia de usuario de Xiaomi, el reloj del launcher como salvapantallas y un DNS privado con la lista HaGeZi Ultimate, que bloquea anuncios y rastreadores.
+  experiencia de usuario de Xiaomi, el reloj del launcher como salvapantallas y un DNS privado con la lista HaGeZi
+  Ultimate, que bloquea anuncios y rastreadores.
 - **Permisos (`appops.conf`):** las apps que se ponían en marcha solas no trabajan hasta que alguien las abre. Spotify y
-  YouTube Music quedan fuera para que sigan sonando.
+  YouTube Music quedan fuera para que sigan sonando. Google Meet ya no avisa de las llamadas si está cerrada.
+
+## Resultados
+
+En [`results.md`](results.md): el intercambio en uso baja de 400 MB, lleno del todo, a 101 MB, y la memoria disponible
+sube de 348 a 938 MB. Con 1,8 GB de RAM, el intercambio lleno es la causa probable de que fuera lenta.
+
+> **La comparación no es equivalente.** La medida de antes tenía una entrada HDMI en pantalla, no el inicio, así que parte
+> de la bajada de CPU (del 38,2 % al 4,0 %) puede venir de ahí.
+
+**Sin probar:** los botones del mando (Fuente, Netflix, Prime Video, el volumen mantenido) y enviar vídeo desde el móvil.
 
 ## Conviene saber
 
@@ -36,11 +47,11 @@
   del inicio limpio, con `volume_pauses_filter` para que el volumen mantenido siga repitiendo (notas de cleanyourtv).
 - **HbbTV se apaga con el mando:** el ajuste global `hbbtv_support` no lo cambia. Está en TDT → botón de ajustes o
   `am start -a mitv.action.launch.livetv.settings` → *Ajustes HbbTV* → *Soporte HbbTV* y *No rastrear*.
-- **Orden de los canales:** TDT → `KEYCODE_SETTINGS` → *Editar canales* → *Mover canal*. OK coge el canal, las flechas lo
-  llevan, OK lo suelta y los demás se corren un puesto. `uiautomator dump` lee la lista, así que se puede manejar por ADB.
-  La numeración conserva los huecos de los canales borrados.
-- **PatchWall tiene su propio interruptor:** *Ajustes → Preferencias del dispositivo → PatchWall → Establecer PatchWall como
-  interfaz por defecto*. Se apaga a mano, igual que *Uso y diagnósticos* y el ID de publicidad de Google
+- **Orden de los canales:** TDT → `KEYCODE_SETTINGS` → *Editar canales* → *Mover canal*. OK coge el canal, las flechas
+  lo llevan, OK lo suelta y los demás se corren un puesto. `uiautomator dump` lee la lista, así que se puede manejar por
+  ADB. La numeración conserva los huecos de los canales borrados.
+- **PatchWall tiene su propio interruptor:** *Ajustes → Preferencias del dispositivo → PatchWall → Establecer PatchWall
+  como interfaz por defecto*. Se apaga a mano, igual que *Uso y diagnósticos* y el ID de publicidad de Google
   (`am start -a com.google.android.gms.settings.ADS_PRIVACY`).
 - **Al encenderse vuelve a la última fuente**, no al inicio (notas de cleanyourtv).
 

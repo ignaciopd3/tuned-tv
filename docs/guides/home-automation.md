@@ -55,8 +55,8 @@ Also:
    casa scan                  # finds them on the home network (local IP and protocol version)
    ```
 2. **Say which device is which** in `roles.json`, inside the Casa folder, with their names in the app. Drop the lines
-   for what you don't have. The keys are Casa's roles and stay as they are (`luz` light, `lampara` a second light, `calefactor` heater, `puerta`
-   door, `gas`, `clima` climate):
+   for what you don't have. The keys are Casa's roles and stay as they are (`luz` light, `lampara` a second light with its
+   own icon, `calefactor` heater, `puerta` door, `gas`, `clima` climate):
    ```json
    {"luz": "Living room light", "lampara": "Lamp", "calefactor": "Heater", "puerta": "Front door", "gas": "Gas sensor", "clima": "Thermometer"}
    ```

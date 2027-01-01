@@ -21,10 +21,21 @@
 - **With `aggressive`**, also Google's Assistant and voice (no voice search or dictation), the stock home's
   recommendations, both stock screensavers, Mi Music and Mi Gallery (`packages.caution`).
 - **Keeps** Chromecast, live TV, HDMI, the USB players, the updater and the Bluetooth remote's pairing.
-- **Settings:** faster animations, no background Wi-Fi scanning, no error reports, out of Xiaomi's user experience program,
-  the launcher's clock as the screensaver and a private DNS with the HaGeZi Ultimate list, which blocks ads and trackers.
+- **Settings:** faster animations, no background Wi-Fi scanning, no error reports, out of Xiaomi's user experience
+  program, the launcher's clock as the screensaver and a private DNS with the HaGeZi Ultimate list, which blocks ads
+  and trackers.
 - **Permissions (`appops.conf`):** the apps that used to start by themselves do no work until someone opens them. Spotify
-  and YouTube Music are left out so that they keep playing.
+  and YouTube Music are left out so that they keep playing. Google Meet no longer rings while it is closed.
+
+## Results
+
+In [`results.md`](results.md): swap in use drops from 400 MB, completely full, to 101 MB, and available memory rises from
+348 MB to 938 MB. With 1.8 GB of RAM, the full swap is the likely reason why it was slow.
+
+> **Not like for like.** The measurement before had an HDMI input on screen, not Home, so part of the CPU drop (38.2% to
+> 4.0%) may come from that.
+
+**Not tried:** the remote's own buttons (Input, Netflix, Prime Video, a held volume) and casting from a phone.
 
 ## Good to know
 
@@ -36,10 +47,10 @@
 - **HbbTV is turned off with the remote:** the global setting `hbbtv_support` does not change it. It is in live TV → the
   settings button, or `am start -a mitv.action.launch.livetv.settings` → *HbbTV settings* → support and *Do not track*.
 - **Channel order:** live TV → `KEYCODE_SETTINGS` → *Edit channels* → *Move channel*. OK picks a channel up, the arrows
-  carry it, OK drops it and the others shift by one. `uiautomator dump` reads the list, so ADB can drive it. The numbering
-  keeps the gaps left by deleted channels.
-- **PatchWall has its own switch:** *Settings → Device Preferences → PatchWall → Set PatchWall as the default interface*. Turn
-  it off by hand, like *Usage & diagnostics* and Google's advertising ID
+  carry it, OK drops it and the others shift by one. `uiautomator dump` reads the list, so ADB can drive it. The
+  numbering keeps the gaps left by deleted channels.
+- **PatchWall has its own switch:** *Settings → Device Preferences → PatchWall → Set PatchWall as the default
+  interface*. Turn it off by hand, like *Usage & diagnostics* and Google's advertising ID
   (`am start -a com.google.android.gms.settings.ADS_PRIVACY`).
 - **After power-on the TV returns to its last source**, not to Home (cleanyourtv's notes).
 

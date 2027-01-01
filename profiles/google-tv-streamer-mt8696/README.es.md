@@ -20,7 +20,16 @@
 - **Se quedan** Chromecast, el mando del móvil, las actualizaciones del sistema y el firmware del mando.
 - **Ajustes:** animaciones a 0.25, sin escaneo wifi de fondo, sin informes de errores, reloj del launcher como
   salvapantallas y DNS privado con la lista HaGeZi Ultimate, que bloquea anuncios y rastreadores.
-- **Permisos (`appops.conf`):** las apps de vídeo que trabajaban solas no hacen nada hasta que alguien las abre. Spotify queda fuera.
+- **Permisos (`appops.conf`):** las apps de vídeo que trabajaban solas no hacen nada hasta que alguien las abre. Spotify
+  queda fuera.
+
+## Resultados
+
+En [`results.md`](results.md): la CPU baja del 18,6 % al 5,8 % y hay 130 MB más de memoria disponible, con una medida
+antes y otra después. El DNS y los límites de las apps llegaron más tarde y están sin medir.
+
+**Sin probar:** los botones del mando (Inicio, YouTube, Netflix, el volumen mantenido), enviar vídeo desde el móvil y las
+apps con el DNS HaGeZi Ultimate: solo que sus servidores responden.
 
 ## El inicio de Google se tapa, no se quita
 

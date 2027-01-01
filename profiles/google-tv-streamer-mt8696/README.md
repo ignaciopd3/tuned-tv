@@ -20,7 +20,16 @@
 - **Keeps** Chromecast, the phone remote, system updates and the remote's firmware updater.
 - **Settings:** animations at 0.25, no background Wi-Fi scanning, no error reports, the launcher's clock as the
   screensaver and a private DNS with the HaGeZi Ultimate list, which blocks ads and trackers.
-- **Permissions (`appops.conf`):** the video apps that worked by themselves do nothing until someone opens them. Spotify is left out.
+- **Permissions (`appops.conf`):** the video apps that worked by themselves do nothing until someone opens them. Spotify
+  is left out.
+
+## Results
+
+In [`results.md`](results.md): CPU from 18.6% to 5.8% and 130 MB more available memory, with one measurement before and
+one after. The DNS and the app limits came later and have not been measured.
+
+**Not tried:** the remote's own buttons (Home, YouTube, Netflix, a held volume), casting from a phone, and the apps with
+the HaGeZi Ultimate DNS: only that their servers answer.
 
 ## Google's home is covered, not removed
 

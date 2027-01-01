@@ -1,7 +1,8 @@
 # Results · Google TV Streamer · kirkwood · MT8696
 
-Measured with `run.py measure`, idle on the home screen: median of 1 measurement before the first change
-(2026-12-31) and 1 after the last one (2026-12-31).
+Measured with `run.py measure`, idle on the home screen: 1 measurement before the first change and 1 after the clean-up
+and the clean home (both on 2026-12-31). The stricter DNS and the limits in `appops.conf` came later and are not in
+these figures.
 
 | | Before | After | Change |
 |---|---|---|---|
