@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from conftest import Engine, FakeTv
 
-from tvopt.core.device import Device
+from tvopt.core.device import Device, fingerprint
 from tvopt.core.log import Log
 from tvopt.features.launcher import source
 from tvopt.platforms.android import memory
@@ -39,6 +39,9 @@ def _tar(path: Path, files: dict[str, bytes], mtime: int = 1) -> None:
 
 def test_another_computer_can_undo_everything(engine: Engine, fake_tv: FakeTv, monkeypatch: pytest.MonkeyPatch) -> None:
     first = _computer(monkeypatch, fake_tv, "uno")
+    answered = Device("test", fingerprint({"ro.serialno": "SERIE-1"})).path
+    answered.mkdir(parents=True)
+    (answered / "answers.json").write_text("{}", encoding="utf-8")
     assert engine("--action", "debloat").returncode == 0
     assert engine("--action", "optimize").returncode == 0
     second = _computer(monkeypatch, fake_tv, "dos")

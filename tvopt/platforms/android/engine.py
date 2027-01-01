@@ -273,6 +273,8 @@ def _main(argv: list[str], log: Log) -> int:
     connect(adb, log)
     check_device(adb, env, log)
     device = device_of(adb, pdir, log)
+    if _ACTIONS[o.action] and o.action != "factory" and not (o.dry_run or o.level or o.include_caution):
+        device.must_have_answers()  # a mano, --level ya es una respuesta
     backups = device.backups
     to_factory = o.action == "factory"
     wants = everything if to_factory else select(everything, o.include_caution, device.answers, o.level)

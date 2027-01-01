@@ -27,7 +27,7 @@ The TV idle at its home screen.
      `uv run run.py adb shell settings get global private_dns_specifier`.
 4. If they want it gone: `uv run run.py launcher --remove`. It refuses while the stock home is not back.
 5. Catalog apps are theirs: ask before uninstalling any.
-6. The privacy switches, if any was turned off: [guided.md](guided.md#privacy-switches-and-weather-city), last column.
+6. The privacy switches, if any was turned off: [after.md](after.md), last column.
 
 ## 3. Check
 

@@ -11,8 +11,7 @@ Follow the steps in order. Talk to the person in their language. Run everything 
 
 - **Every question is an `AskUserQuestion` form**, never a list to read and answer in text. At most 4 questions per
   form and 4 options per question; put the recommended option first; "Other" is always there for free text. Group the
-  questions: one form in Quick mode (two with Aggressive), up to three in Guided. Never ask what `scan` or `detect`
-  already answered.
+  questions, and never ask what `scan`, `detect` or `form` already answered.
 - What only the person can do goes in short numbered steps, then wait.
 - Use the scripts, with `--json` where they have it. Do not read package lists, plans or `backups/` unless a step
   fails. `uv run run.py adb …`, not `adb`.
@@ -57,38 +56,27 @@ From here the other commands know the TV and its profile.
 - `profile` null: a new model, the usual case. `uv run run.py draft --json` writes its profile from earlier cases, the
   same board first. Say in one line what it started from (`based_on`) and go on: look nothing up, ask nothing.
 - `seen_before` true (also from `draft`): this TV was already set up, here or on another computer, and has just handed
-  over its backups and choices. Ask with a form: **Change something** (step 4; what is not named stays) ·
+  over its backups and choices. Ask with a form: **Change something** (step 4, only what they name) ·
   **Check and repair** (step 6.7) · **Leave it as it came** ([undo.md](undo.md)).
 
 ## 4. The form
 
-**Always send it, before any `choose`**, also when they said "do everything" or the model is new. What they already
-said decides which option goes first; it does not answer the form. "As clean as possible" is not a yes to losing the
-voice or AirPlay.
+**Always, and here in Claude: nothing is asked on the TV.** Also when they said "do everything", when the model is new
+and when another TV is just like it. What they already said decides which option goes first; it does not answer the
+form. "As clean as possible" is not a yes to losing the voice or AirPlay.
 
-One `AskUserQuestion` call:
+`uv run run.py form --json` reads how this TV is now and gives `ask`, what has to be decided on it. Ask all of it, with
+[the options of each one](questions.md), in `AskUserQuestion` calls of up to 4 questions, the recommended option first.
+Without that tool, write the same questions and wait for the answer. Never answer for them.
 
-1. **Mode** — *Quick*: the recommended choice for the rest · *Guided*: decide each thing.
-2. **Clean-up** — *Moderate (recommended)*: ads, tracking and factory apps that are not on the home screen ·
-   *Safe*: only ads, tracking and what nobody misses · *Aggressive*: also voice assistant, AirPlay, screen mirroring
-   and the maker's updaters. If they pick it, ask form 2 of [guided.md](guided.md) too, also in Quick mode.
-3. **Extras** (several) — *Clean home screen* · *Ad-blocking DNS* · *Catalog apps* · *Smart home*. Say in the question
-   that the first two are recommended.
-4. **Privacy** (several) — *Microphone off* · *Location off* · *Personalised ads off* · *Usage and error reports off*.
-   Say in the question that all four are recommended, and that the microphone off also silences the remote's.
-
-Guided: go on with [guided.md](guided.md). Catalog apps or smart home: its forms 3 and 4, also in Quick mode. Clean home
-screen: ask the weather city too, in the next form. It is where the TV will live, which may not be this house.
-
-Save it all with one command (what is not named keeps its value):
+Save it all with one command (later, what is not named keeps its value):
 
 ```
-uv run run.py choose --level moderate --clean-home yes --dns yes --dock <pkg> <pkg> … --hide <pkg> …
+uv run run.py choose --level moderate --clean-home yes --dns yes --dock <pkg> … --hide <pkg> … --apps --privacy location
 ```
 
-- `--dock`: only the apps they use, from `apps` in `detect`: live TV first, then streaming. An app on the dock is never
-  disabled. Every other app goes to `--hide`: it stays in the library. Leave no gaps.
-- DNS not wanted: `--dns no`. Clean home not wanted: `--clean-home no`, and skip step 6.2 and 6.4.
+It refuses while something in `ask` has no answer, and the launcher and the engine refuse without it. Clean home not
+wanted: skip step 6.2 and 6.4.
 
 ## 5. The plan and the go
 
@@ -111,7 +99,7 @@ The TV idle at its home screen.
 3. `uv run run.py engine --action all --json`
 4. `uv run run.py stock-home off` — Home goes to the clean one; if it does not, it undoes itself and says why.
 5. `uv run run.py apps`, if any were chosen.
-6. The privacy switches they picked and the weather city: [guided.md](guided.md#privacy-switches-and-weather-city).
+6. The privacy switches they picked and the weather city: [after.md](after.md).
 7. `uv run run.py check --json` — fix each entry of `missing` by running its step again.
 
 If the model's README gives another order, it wins.

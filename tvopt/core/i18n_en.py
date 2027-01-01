@@ -37,6 +37,20 @@ EN: dict[str, str] = {
     "guarda lo elegido para la tele actual (lo que no se nombra, no cambia)": (
         "saves what was chosen for the current TV (what is not named does not change)"
     ),
+    "qué hay que decidir en esta tele, según cómo está; solo lee": (
+        "what has to be decided on this TV, depending on its state; read only"
+    ),
+    "Guarda lo elegido con run.py choose y esas opciones": "Save the choices with run.py choose and those options",
+    "lo que se quiere apagado (sin nada detrás, nada): {names}": "what is wanted off (empty: nothing): {names}",
+    "Antes, run.py form: dice qué hay que preguntar en esta tele, según cómo está": (
+        "First, run.py form: it says what to ask about this TV, depending on its state"
+    ),
+    "Sin contestar: {options}. Pregúntalo y repite la orden con todo": (
+        "Not answered: {options}. Ask, and run the command again with everything"
+    ),
+    "Nadie ha dicho qué quiere en esta tele: pregúntalo (run.py form) y guárdalo (choose)": (
+        "Nobody has said what they want on this TV: ask (run.py form) and save it (choose)"
+    ),
     "cuánto se limpia": "how much is cleaned",
     "cambiar el inicio de serie por el limpio": "replace the stock home with the clean one",
     "yes (el del perfil), no (ninguno) o un servidor DNS privado": (

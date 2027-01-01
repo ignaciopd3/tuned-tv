@@ -72,6 +72,7 @@ def run(args: argparse.Namespace) -> int:
         if args.quitar:
             device.remove(adb, [device.LAUNCHER, *(pkg for _name, pkg in src.addons)], log)
             return 0
+        device_folder.must_have_answers()
         answers = device_folder.answers
         if answers.clean_home is False:
             raise Fail(2, tr("En esta tele se eligió conservar el inicio de serie (run.py choose --clean-home yes)"))

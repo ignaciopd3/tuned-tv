@@ -168,7 +168,8 @@ terminada hasta que `run.py comprobar` no encuentra nada pendiente después de u
 3. **Elige cuánto limpiar:** `safe` (anuncios y rastreo), `moderate` (también las apps de fábrica que no estén en tu
    inicio) o `aggressive` (también el asistente de voz, duplicar la pantalla y los actualizadores de la marca):
    ```bash
-   uv run run.py choose --level moderate --clean-home yes --dns yes
+   uv run run.py form                      # qué hay que decidir en esta tele; solo lee
+   uv run run.py choose --level moderate --clean-home yes --dns yes --dock com.netflix.ninja --privacy --apps
    ```
 4. **Mide primero**, con la tele quieta en su inicio: `uv run run.py medir`
 5. **Mira el plan.** Todavía no cambia nada:
